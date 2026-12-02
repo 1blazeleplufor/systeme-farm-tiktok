@@ -145,15 +145,17 @@ def mk(role, kind, x, y, s, turn=0.0, **kw):
 
 
 def make_cast():
+    """9 potes + le héros. Vues variées : face, 3/4, profil, dos."""
     return [
-        mk("appel", "coffre", 150, 1262, 0.74, 0.4),                       # assis sur le coffre de la Golf
-        mk("vaper", "debout", 1290, 1430, 0.74, -0.4),
-        mk("talker", "debout", 640, 1560, 0.98, 0.75),                      # face à face
-        mk("laugher", "debout", 795, 1578, 0.98, -0.75),
-        mk("clope", "debout", 1440, 1455, 0.78, -0.3, outfit="survet", stripe="blanc"),
-        mk("phone", "chaise", 1565, 1608, 0.95, -0.35, chair=(0.12, 0.17, 0.32)),
-        mk("foot", "debout", 1830, 1470, 0.84, 0.0, hat="bonnet"),
-        mk("listen2", "debout", 1995, 1418, 0.72, -0.6),
+        mk("appel", "coffre", 150, 1262, 0.74, 0.4, hat="casquette", hatcol="beige"),                         # 1 assis sur le coffre
+        mk("clope", "debout", 410, 1446, 0.76, 0.5, view="3/4", hat="bonnet", hatcol="rouge"),               # 2 clope, contre la Golf
+        mk("clope", "debout", 585, 1552, 0.96, 0, view="profil", facing=1, outfit="survet", stripe="blanc", hat="casquette_dos", hatcol="noir"),   # 3 clope, face à face
+        mk("talker", "debout", 760, 1556, 0.96, 0, view="profil", facing=-1, hat=None, beard="courte"),       # 4 il lui parle
+        mk("listen2", "debout", 290, 1700, 1.05, 0, back=True, hat="bonnet", hatcol="noir"),                 # 5 de dos, devant
+        mk("clope", "debout", 1320, 1430, 0.72, -0.4, hat=None, outfit="doudoune"),                          # 6 clope derrière
+        mk("phone", "chaise", 1565, 1608, 0.95, -0.35, chair=(0.12, 0.17, 0.32), hat="bonnet", hatcol="bleu"),   # 7 sur sa chaise, téléphone
+        mk("foot", "debout", 1810, 1478, 0.84, 0.3, hat="bonnet", hatcol="vert", outfit="coupevent"),        # 8 la brésilienne
+        mk("foot2", "debout", 2030, 1468, 0.84, 0, view="profil", facing=-1, hat=None),                       # 9 son partenaire
         dict(mk("listener", "chaise", 1100, 1645, 1.08, 0.0, outfit="doudoune", hat="bonnet", hatcol=K_HERO_HAT, shoes=ACCENTS["blanc"],
                 beard="rase", armrest=True, chair=(0.15, 0.32, 0.26)), hero=True),
     ]
@@ -756,12 +758,12 @@ def draw_puffs(c, t):
 from persos import person, seated, vape_cloud, camping_chair   # remplace les anciennes versions définies plus haut
 
 SHOTS = {
-    "W": (1100, 1160, 1.14, 1.22, 0),      # plan large
+    "W": (1060, 1110, 1.1, 1.17, 0),      # plan large
     "M": (1100, 1300, 1.7, 1.85, 1),      # lui sur sa chaise, les potes autour
     "C": (1100, 1090, 3.0, 3.3, 2),       # gros plan visage, écouteurs
-    "L": (390, 1230, 1.6, 1.75, 1),       # coffre + vape + face à face
-    "R": (1640, 1250, 1.6, 1.75, 1),      # clope, chaise, foot
-    "F": (1850, 1180, 2.2, 2.4, 2),       # la brésilienne
+    "L": (520, 1250, 1.45, 1.6, 1),       # coffre + vape + face à face
+    "R": (1700, 1250, 1.55, 1.7, 1),      # chaise, foot
+    "F": (1920, 1190, 2.0, 2.15, 2),      # la brésilienne + le partenaire
 }
 PATTERN = ["W", "M", "L", "C", "R", "F", "W", "C", "L", "M", "R", "C"]
 DURB = {"W": 12, "M": 10, "L": 8, "C": 10, "R": 8, "F": 6}
@@ -891,7 +893,7 @@ def draw_world(c, t, shot, u, k_shot):
     g.add_color_stop_rgba(0, 0.45, 0.4, 0.6, 0.0); g.add_color_stop_rgba(0.4, 0.45, 0.4, 0.6, 0.08); g.add_color_stop_rgba(1, 0.2, 0.15, 0.3, 0.0)
     c.set_source(g); c.rectangle(0, 1380, WW, 320); c.fill()
     c.restore()
-    if shot == "W":                                                          # premier plan flou : un pote de dos, bouge plus vite
+    if False:                                                                # (ancien premier plan flou, remplacé par le pote de dos) : un pote de dos, bouge plus vite
         fg = cairo.ImageSurface(cairo.FORMAT_ARGB32, W // 6, H // 6)
         fc = cairo.Context(fg); fc.scale(1 / 6, 1 / 6)
         fc.translate(W / 2, H / 2); fc.rotate(rot); fc.scale(z * 1.12, z * 1.12); fc.translate(-(1100 + (cx - 1100) * 1.6) + hx * 1.5, -cy + hy)
