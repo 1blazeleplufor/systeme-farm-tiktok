@@ -124,7 +124,7 @@ import persos as PS
 from persos import person, seated, vape_cloud, camping_chair, BLACKS, ACCENTS
 for _k, _v in (("RIM", PS.RIM),):
     pass
-HATS = ["capuche", "bonnet", "bonnet", "casquette", "casquette", "casquette_dos", None]
+HATS = ["capuche", "bonnet", "bonnet", "casquette", "capuche"]
 HATCOLS = ["rouge", "beige", "vert", "bleu", "creme", "orange", "noir", "blanc"]
 SHOES = ["blanc", "blanc", "gris", "rouge", "orange", "beige", "noir"]
 
@@ -144,13 +144,13 @@ def mk(role, kind, x, y, s, turn=0.0, **kw):
 
 def make_cast():
     return [
-        mk("appel", "coffre", 205, 1335, 0.8, 0.4),                       # assis sur le coffre de la Golf
-        mk("vaper", "debout", 470, 1440, 0.78, 0.55),
+        mk("appel", "coffre", 150, 1262, 0.74, 0.4),                       # assis sur le coffre de la Golf
+        mk("vaper", "debout", 1290, 1430, 0.74, -0.4),
         mk("talker", "debout", 640, 1560, 0.98, 0.75),                      # face à face
         mk("laugher", "debout", 795, 1578, 0.98, -0.75),
-        mk("clope", "debout", 1330, 1428, 0.76, -0.3, outfit="survet", stripe="blanc"),
+        mk("clope", "debout", 1440, 1455, 0.78, -0.3, outfit="survet", stripe="blanc"),
         mk("phone", "chaise", 1565, 1608, 0.95, -0.35, chair=(0.12, 0.17, 0.32)),
-        mk("foot", "debout", 1830, 1470, 0.84, 0.0, hat="casquette_dos"),
+        mk("foot", "debout", 1830, 1470, 0.84, 0.0, hat="bonnet"),
         mk("listen2", "debout", 1995, 1418, 0.72, -0.6),
         dict(mk("listener", "chaise", 1100, 1645, 1.08, 0.0, outfit="doudoune", hat="bonnet", hatcol=K_HERO_HAT, shoes=ACCENTS["blanc"],
                 beard="rase", armrest=True, chair=(0.15, 0.32, 0.26)), hero=True),
@@ -260,8 +260,8 @@ def build_bg():
     for i in range(-2, 20):
         x = i * 130
         c.move_to(x, 1405); c.line_to(x + 18, 1405); c.line_to(x - 72, 1560); c.line_to(x - 92, 1560); c.close_path(); c.fill()
-    draw_car(c, 330, 1425, 500, "hatch", (0.07, 0.07, 0.09), True)      # golf noire (derrière le groupe à gauche)
-    draw_car(c, 1940, 1420, 540, "suv", (0.55, 0.56, 0.6), False)
+    draw_car(c, 560, 1430, 1040, "hatch", (0.07, 0.07, 0.09), True)      # golf noire (derrière le groupe à gauche)
+    draw_car(c, 1930, 1425, 1080, "suv", (0.55, 0.56, 0.6), False)
     for (lx, ly) in LAMPS:
         piece(c, lambda lx=lx, ly=ly: rrect(c, lx - 11, LAMP_TOP, 22, ly - LAMP_TOP, 6), (0.2, 0.2, 0.26), lw=3, shadow=False)
         piece(c, lambda lx=lx: rrect(c, lx - 80, LAMP_TOP - 14, 100, 26, 12), (0.2, 0.2, 0.26), lw=3, shadow=False)
@@ -757,7 +757,7 @@ SHOTS = {
     "W": (1100, 1160, 1.14, 1.22, 0),      # plan large
     "M": (1100, 1300, 1.7, 1.85, 1),      # lui sur sa chaise, les potes autour
     "C": (1100, 1090, 3.0, 3.3, 2),       # gros plan visage, écouteurs
-    "L": (440, 1250, 1.6, 1.75, 1),       # coffre + vape + face à face
+    "L": (390, 1230, 1.6, 1.75, 1),       # coffre + vape + face à face
     "R": (1640, 1250, 1.6, 1.75, 1),      # clope, chaise, foot
     "F": (1850, 1180, 2.2, 2.4, 2),       # la brésilienne
 }
@@ -841,8 +841,8 @@ def draw_member(c, p, t, sh):
         c.save(); c.translate(p["x"], p["y"] - 262 * sc); c.scale(sc, sc)
         c.save(); c.scale(1, 0.2); c.translate(0, 262 * 5); glow(c, 0, 0, 200, (0, 0, 0), 0.6); c.restore()
         camping_chair(c, True, p["chair"])
+        camping_chair(c, False, p["chair"])                      # cadre + toile + accoudoirs derrière lui : il est assis dessus
         seated(c, p, t, sh, "avant")
-        camping_chair(c, False, p["chair"])
         if p.get("hero"):                                       # canette posée dans le porte-gobelet + sac par terre
             K_ = (171, -96)
             piece(c, lambda: rrect(c, K_[0] - 18, K_[1] - 10, 36, 62, 6), (0.75, 0.12, 0.15), lw=2.5, shadow=False)
