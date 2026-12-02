@@ -183,6 +183,12 @@ python pipeline.py tiktok <nom> <debut> [duree]# recale l'extrait sur le son Tik
 
 ## 7. Les villes
 
+Méthode des décors (v2, décembre 2026) : chaque plan vitre montre **un monument entier et reconnaissable** qui glisse lentement (`D.drift`), devant le ciel et derrière la rue/l'eau ; reflets dans l'eau avec `D.reflets`. C'est ce qui fait la qualité de Rotterdam : la réutiliser pour toute nouvelle ville.
+- `paris` : tour Eiffel (phare + scintillement), Champs-Élysées + Arc de Triomphe illuminés, pyramide du Louvre, Seine + pont Alexandre III, Sacré-Cœur au loin.
+- `miami` : hôtel Art déco « CORAL », Miami Tower (gradins qui changent de couleur), cabane de sauveteur arc-en-ciel, paquebot + causeway.
+- `las_vegas` : panneau Welcome (ampoules qui courent) + Strat, Bellagio + fontaines qui dansent sur les basses, Luxor + faisceau, Sphere (œil / planète).
+- `los_angeles` : U.S. Bank Tower + Wilshire Grand, HOLLYWOOD + Capitol Records, jetée de Santa Monica (grande roue LED), observatoire Griffith.
+- `casablanca` (**de jour**, utiliser `--heure 15:36` ou une heure de journée) : Corniche, mosquée Hassan II, Twin Center + tramway, boulevard Art déco.
 Disponibles (`--ville`) : `rotterdam` (pont Erasmus, Markthal, maisons cubes, port, Willemsbrug), `miami` (Ocean Drive, Brickell, plage, baie), `paris` (La Défense/Paris), `las_vegas`, `los_angeles` (downtown, Hollywood, jetée de Santa Monica avec grande roue, observatoire Griffith, palmiers). Le nom affiché en haut est la ville en majuscules.
 
 **Créer une nouvelle ville** (avec l'utilisateur) :

@@ -160,3 +160,40 @@ def recolor_blocks(rr, cols, neons, low=None):
             b["h"] = max(8, b["h"] * low[0]) if b["z"] % 3 else b["h"] * low[1]
         b["col"] = rr.choice(cols)
         b["ncol"] = rr.choice(neons)
+
+
+# ---------------------------------------------------------------- monuments « héros » des vitres (méthode Paris v2)
+def local_t(t):
+    """Temps écoulé depuis le début du plan en cours."""
+    start = max([0.0] + [float(x) for x in getattr(P, "cuts", []) if x <= t])
+    return t - start
+
+
+def drift(t, side, speed=50, span=260):
+    """Abscisse d'un monument lointain : il traverse lentement la vitre pendant le plan (toujours visible en entier)."""
+    return 540 + side * (span - speed * local_t(t))
+
+
+def reflets(c, items, top, t):
+    """Reflets verticaux qui ondulent dans l'eau sous chaque lumière : items = [(x, largeur, couleur)]."""
+    for x, wd, col in items:
+        for k in range(16):
+            y = top + 12 + k * 18
+            ww = wd * (1 - k / 22) * (0.75 + 0.25 * math.sin(t * 3 + k * 1.7 + x * 0.01))
+            c.rectangle(x - ww / 2 + 6 * math.sin(t * 2 + k), y, ww, 5)
+            c.set_source_rgba(*col, 0.5 * (1 - k / 16)); c.fill()
+
+
+def night_water(c, top, h=600, a=(0.14, 0.09, 0.26), b=(0.03, 0.03, 0.09)):
+    g = cairo.LinearGradient(0, top, 0, top + h * 0.7)
+    g.add_color_stop_rgb(0, *a); g.add_color_stop_rgb(1, *b)
+    c.rectangle(0, top, W, h); c.set_source(g); c.fill()
+
+
+def bulbs(c, pts, t, col=(1, 0.88, 0.55), r=4, chase=True):
+    """Rangée d'ampoules qui « courent » (enseignes de casino)."""
+    for i, (x, y) in enumerate(pts):
+        on = (not chase) or ((i + int(t * 10)) % 3 != 0)
+        c.arc(x, y, r, 0, 2 * math.pi); c.set_source_rgba(*col, 1 if on else 0.25); c.fill()
+        if on:
+            glow(c, x, y, r * 4, col, 0.35)

@@ -426,3 +426,189 @@ def shot_window_scene(c, t, side):
 
 
 P.shot_window = shot_window_scene
+
+
+# =============================================================== v2 : un monument entier par vitre (méthode Paris v2)
+import decor_commun as D
+
+
+def us_bank(c, cx, base, h, t):
+    """U.S. Bank Tower : cylindre à gradins, couronne de verre illuminée."""
+    rr = random.Random(11)
+    for k, (w, hh) in enumerate(((170, h * 0.62), (150, h * 0.2), (126, h * 0.12))):
+        y = base - sum(x[1] for x in ((170, h * 0.62), (150, h * 0.2), (126, h * 0.12))[:k])
+        g = cairo.LinearGradient(cx - w / 2, 0, cx + w / 2, 0)
+        g.add_color_stop_rgb(0, 0.06, 0.07, 0.15); g.add_color_stop_rgb(0.45, 0.2, 0.22, 0.34); g.add_color_stop_rgb(1, 0.05, 0.06, 0.13)
+        c.rectangle(cx - w / 2, y - hh, w, hh); c.set_source(g); c.fill()
+        D.windows(c, rr, cx - w / 2, y - hh, w, hh, 0.5, cols=(1, 0.85, 0.6), cell=(12, 15))
+    top = base - h * 0.94
+    cw = 110  # couronne de verre
+    c.move_to(cx - cw / 2, top); c.line_to(cx - cw / 2 + 8, top - h * 0.08); c.line_to(cx + cw / 2 - 8, top - h * 0.08); c.line_to(cx + cw / 2, top); c.close_path()
+    col = [(0.4, 0.9, 1), (1, 0.4, 0.7), (1, 0.85, 0.4)][int(t / 4) % 3]
+    c.set_source_rgb(*col); c.fill()
+    glow(c, cx, top - h * 0.04, 150, col, 0.55)
+
+
+def wilshire_grand(c, cx, base, h, t):
+    """Wilshire Grand Center : tour de verre effilée, voile lumineuse et flèche."""
+    w = 160
+    c.move_to(cx - w / 2, base); c.line_to(cx - w / 2 + 6, base - h); c.line_to(cx + w / 2 - 30, base - h - 30); c.line_to(cx + w / 2, base); c.close_path()
+    g = cairo.LinearGradient(cx - w / 2, 0, cx + w / 2, 0); g.add_color_stop_rgb(0, 0.08, 0.12, 0.26); g.add_color_stop_rgb(1, 0.18, 0.28, 0.46)
+    c.set_source(g); c.fill()
+    for j in range(int(h / 14)):  # bandes LED qui défilent sur la façade
+        a = 0.25 + 0.55 * (0.5 + 0.5 * math.sin(t * 2 - j * 0.35))
+        c.rectangle(cx - w / 2 + 6, base - 10 - j * 14, w - 12, 3); c.set_source_rgba(0.55, 0.85, 1, a); c.fill()
+    c.move_to(cx + w / 2 - 30, base - h - 30); c.line_to(cx + w / 2 - 44, base - h - 150); c.line_to(cx + w / 2 - 40, base - h - 28); c.close_path()
+    c.set_source_rgb(0.85, 0.9, 1); c.fill()
+    glow(c, cx + w / 2 - 42, base - h - 140, 40, (0.7, 0.9, 1), 0.7)
+
+
+def downtown_cluster(c, cx, base, t):
+    rr = random.Random(21)
+    for dx, w, h in ((-420, 120, 280), (-300, 110, 330), (330, 130, 300), (450, 110, 250), (-520, 90, 200), (540, 100, 220)):
+        tower(c, cx + dx - w / 2, base, w, h, (0.07, 0.07, 0.17), 0.35)
+    wilshire_grand(c, cx + 170, base, 360, t)
+    us_bank(c, cx - 130, base, 420, t)
+
+
+def hollywood(c, cx, base, t):
+    """Collines d'Hollywood, lettres blanches sous un projecteur, Capitol Records au premier plan."""
+    rr = random.Random(31)
+    for k, (col, amp, yb) in enumerate((((0.09, 0.06, 0.16), 200, base - 120), ((0.06, 0.04, 0.11), 150, base - 40))):
+        c.move_to(cx - 1400, base)
+        for i in range(0, 2801, 40):
+            x = cx - 1400 + i
+            y = yb - amp * (0.55 + 0.45 * math.sin(i * 0.0045 + k * 1.3)) * (0.7 + 0.3 * math.sin(i * 0.013))
+            c.line_to(x, y)
+        c.line_to(cx + 1400, base); c.close_path(); c.set_source_rgb(*col); c.fill()
+        for _ in range(90 if k else 40):  # lumières des maisons dans les collines
+            x = cx + rr.uniform(-1300, 1300)
+            c.arc(x, rr.uniform(yb - amp * 0.6, base), rr.uniform(1.2, 2.6), 0, 2 * math.pi); c.set_source_rgba(*rr.choice(SODIUM), 0.8); c.fill()
+    lx, ly = cx - 40, base - 270  # lettres
+    glow(c, lx + 240, ly - 40, 420, (1, 0.95, 0.85), 0.28)
+    c.select_font_face(S.FONT_TITLE, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD); c.set_font_size(78)
+    x = lx - 180
+    for i, ch in enumerate("HOLLYWOOD"):
+        c.save(); c.move_to(x, ly + 10 * math.sin(i * 0.5)); c.set_source_rgb(0.95, 0.95, 0.93); c.show_text(ch); c.restore()
+        x += c.text_extents(ch).x_advance + 6
+    px = cx + 600  # Capitol Records : disques empilés
+    for k in range(11):
+        y = base + 40 - k * 34
+        rad = 110 - k * 3
+        c.save(); c.translate(px, y); c.scale(rad, 12); c.arc(0, 0, 1, 0, math.pi); c.restore(); c.set_source_rgb(0.72, 0.72, 0.78); c.fill()
+        c.rectangle(px - rad * 0.92, y - 30, rad * 1.84, 30); c.set_source_rgb(0.12, 0.12, 0.2); c.fill()
+        for q in range(9):
+            c.rectangle(px - rad * 0.8 + q * rad * 0.19, y - 24, rad * 0.11, 16); c.set_source_rgba(1, 0.85, 0.55, 0.85 if (q + k) % 3 else 0.25); c.fill()
+    top = base + 40 - 11 * 34
+    c.save(); c.translate(px, top); c.scale(70, 22); c.arc(0, 0, 1, math.pi, 2 * math.pi); c.restore(); c.set_source_rgb(0.75, 0.75, 0.8); c.fill()
+    c.rectangle(px - 3, top - 150, 6, 140); c.set_source_rgb(0.8, 0.8, 0.85); c.fill()
+    glow(c, px, top - 152, 30, (1, 0.15, 0.2), 0.95 if (t % 1.2) < 0.6 else 0.15)
+
+
+def ferris(c, cx, cy, r, t):
+    """Grande roue de Santa Monica : rayons LED animés, nacelles."""
+    glow(c, cx, cy, r * 1.4, (1, 0.5, 0.7), 0.25)
+    rot = t * 0.18
+    for k in range(20):
+        a = rot + k * math.pi / 10
+        col = NEON[(k + int(t * 3)) % 4]
+        c.move_to(cx, cy); c.line_to(cx + r * math.cos(a), cy + r * math.sin(a)); c.set_source_rgba(*col, 0.9); c.set_line_width(4); c.stroke()
+    for rr_, col in ((r, NEON[int(t * 2) % 4]), (r * 0.66, NEON[(int(t * 2) + 1) % 4]), (r * 0.33, NEON[(int(t * 2) + 2) % 4])):
+        c.arc(cx, cy, rr_, 0, 2 * math.pi); c.set_source_rgb(*col); c.set_line_width(6); c.stroke()
+    for k in range(20):  # nacelles
+        a = rot + k * math.pi / 10
+        gx, gy = cx + r * math.cos(a), cy + r * math.sin(a)
+        c.rectangle(gx - 11, gy + 2, 22, 18); c.set_source_rgb(0.9, 0.9, 0.95); c.fill()
+    for sx in (-1, 1):
+        c.move_to(cx, cy); c.line_to(cx + sx * r * 0.55, cy + r + 70); c.set_source_rgb(0.75, 0.75, 0.82); c.set_line_width(10); c.stroke()
+    c.arc(cx, cy, 18, 0, 2 * math.pi); c.set_source_rgb(1, 1, 1); c.fill()
+
+
+def pier(c, cx, base, t):
+    deck = base - 70
+    c.rectangle(cx - 1400, deck, 2800, 22); c.set_source_rgb(0.25, 0.18, 0.2); c.fill()
+    for k in range(-30, 31):  # pilotis
+        c.rectangle(cx + k * 46 - 5, deck + 22, 10, 90); c.set_source_rgb(0.12, 0.08, 0.12); c.fill()
+    for k in range(-14, 15):  # guirlande de la jetée
+        c.arc(cx + k * 95, deck - 12, 4, 0, 2 * math.pi); c.set_source_rgb(1, 0.85, 0.55); c.fill()
+        glow(c, cx + k * 95, deck - 12, 30, (1, 0.8, 0.5), 0.4)
+    rx = cx - 360  # montagnes russes
+    c.move_to(rx - 220, deck)
+    c.curve_to(rx - 160, deck - 260, rx - 80, deck - 260, rx - 20, deck - 120)
+    c.curve_to(rx + 40, deck - 20, rx + 120, deck - 220, rx + 200, deck - 150)
+    c.set_source_rgb(0.95, 0.25, 0.35); c.set_line_width(7); c.stroke()
+    for k in range(10):
+        x = rx - 200 + k * 42
+        c.move_to(x, deck); c.line_to(x, deck - 40 - 140 * math.sin(math.pi * k / 9)); c.set_source_rgba(0.7, 0.7, 0.78, 0.7); c.set_line_width(3); c.stroke()
+    ferris(c, cx + 160, deck - 280, 220, t)
+    c.select_font_face(S.FONT_TITLE); c.set_font_size(30)  # arche d'entrée
+    txt = "SANTA MONICA"
+    e = c.text_extents(txt)
+    ax = cx + 560
+    c.move_to(ax - 180, deck); c.curve_to(ax - 180, deck - 140, ax + 180, deck - 140, ax + 180, deck); c.set_source_rgb(0.3, 0.75, 0.75); c.set_line_width(14); c.stroke()
+    c.move_to(ax - e.x_advance / 2, deck - 70); c.set_source_rgb(1, 0.9, 0.5); c.show_text(txt)
+    glow(c, ax, deck - 80, 160, (1, 0.85, 0.5), 0.4)
+
+
+def griffith(c, cx, base, t):
+    """Observatoire Griffith sur sa colline, la ville qui scintille en contrebas jusqu'à l'horizon."""
+    rr = random.Random(41)
+    hx = cx
+    c.move_to(hx - 700, base - 80); c.curve_to(hx - 320, base - 330, hx + 320, base - 330, hx + 700, base - 80); c.line_to(hx + 700, base); c.line_to(hx - 700, base); c.close_path()
+    c.set_source_rgb(0.07, 0.04, 0.11); c.fill()
+    ox, oy = hx, base - 262
+    stone = cairo.LinearGradient(0, oy - 130, 0, oy + 10); stone.add_color_stop_rgb(0, 0.55, 0.52, 0.58); stone.add_color_stop_rgb(1, 0.92, 0.86, 0.76)
+    dome = cairo.LinearGradient(ox - 80, 0, ox + 80, 0); dome.add_color_stop_rgb(0, 0.12, 0.2, 0.2); dome.add_color_stop_rgb(0.4, 0.4, 0.5, 0.46); dome.add_color_stop_rgb(1, 0.1, 0.16, 0.17)
+    glow(c, ox, oy - 60, 260, (1, 0.92, 0.8), 0.25)
+    c.rectangle(ox - 190, oy - 50, 380, 58); c.set_source(stone); c.fill()
+    for i in range(8):
+        c.rectangle(ox - 172 + i * 46, oy - 38, 16, 30); c.set_source_rgba(1, 0.85, 0.55, 0.9); c.fill()
+    c.rectangle(ox - 60, oy - 105, 120, 60); c.set_source(stone); c.fill()
+    for i in range(6):
+        c.rectangle(ox - 52 + i * 20, oy - 98, 6, 50); c.set_source_rgba(0.35, 0.3, 0.32, 0.6); c.fill()
+    c.arc(ox, oy - 105, 64, math.pi, 2 * math.pi); c.set_source(dome); c.fill()
+    for sx in (-1, 1):
+        c.rectangle(ox + sx * 165 - 26, oy - 82, 52, 36); c.set_source(stone); c.fill()
+        c.arc(ox + sx * 165, oy - 82, 28, math.pi, 2 * math.pi); c.set_source(dome); c.fill()
+    c.rectangle(ox - 3, oy - 200, 6, 32); c.set_source_rgb(0.7, 0.7, 0.72); c.fill()
+    for _ in range(1100):  # la ville en contrebas
+        y = rr.uniform(base - 120, base)
+        x = rr.uniform(-60, W + 60)
+        c.arc(x, y, rr.uniform(0.8, 2.6) * (0.5 + (y - base + 120) / 120), 0, 2 * math.pi)
+        c.set_source_rgba(*rr.choice(SODIUM + [(0.9, 0.95, 1)]), rr.uniform(0.4, 1)); c.fill()
+    glow(c, 540, base - 50, 900, (1, 0.6, 0.35), 0.15)
+
+
+def shot_window_scene_v2(c, t, side):
+    name = getattr(P, "_SCENE", "downtown")
+    tt = t * 6
+    c.save(); c.translate(0, -120)
+    c.set_source_surface(S.SKY, 0, 0); c.paint()
+    if name == "santa_monica":
+        c.set_source_surface(S.FAR, _scroll(S.FAR.get_width(), 6, 300, tt, side), -80); c.paint()
+        D.night_water(c, 930, a=(0.14, 0.07, 0.24))
+        x = D.drift(t, side, 45, 220)
+        pier(c, x, 1000, t)
+        D.reflets(c, [(x + 160, 220, (1, 0.45, 0.75)), (x + 560, 80, (1, 0.85, 0.5))] + [(x + k * 95, 14, (1, 0.85, 0.55)) for k in range(-6, 7)], 960, t)
+    elif name == "griffith":
+        griffith(c, D.drift(t, side, 40, 200), 1000, t)
+        c.rectangle(0, 1000, W, 600); c.set_source_rgb(0.04, 0.03, 0.07); c.fill()
+    else:
+        c.set_source_surface(S.FAR, _scroll(S.FAR.get_width(), 8, 300, tt, side), 0); c.paint()
+        if name == "downtown":
+            downtown_cluster(c, D.drift(t, side, 45, 200), 1000, t)
+        else:
+            hollywood(c, D.drift(t, side, 35, 160), 1000, t)
+        D.street(c, t, side, NEON if name == "hollywood" else None)
+    if name in ("santa_monica", "griffith"):
+        D.railing(c, t, side)
+    else:
+        for k in range(2):
+            x = (k * 720 - side * t * 520) % 1500 - 260
+            palm(c, x, 1330, 880, -side * 40, 10 * math.sin(t + k), rim=(1, 0.6, 0.4))
+    D.lamps(c, t, side, (1, 0.74, 0.4))
+    D.cars(c, t, side)
+    c.restore()
+
+
+P.shot_window = shot_window_scene_v2

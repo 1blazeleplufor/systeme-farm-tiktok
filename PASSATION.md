@@ -94,3 +94,4 @@ Villes disponibles : rotterdam, los_angeles, miami, paris, las_vegas (outils com
 - Titre trop long : la police se réduit pour tenir dans le cadre.
 - `look` dans projet.json : impose un look (ex. {"grl_hair":"chignon"}).
 - PNL – Le monde ou rien : pas de son officiel dans la bibliothèque TikTok → son du mp3 (offset `-`).
+- Décors v2 (Miami, Las Vegas, Los Angeles, Casablanca) : un monument entier par vitre, comme Paris v2 et Rotterdam (inchangé). Las Vegas : ORDER = welcome, fontaines, luxor, sphere.

@@ -239,8 +239,6 @@ def make_hassan2():
     for k in range(40):
         x = (k * 173) % 2800
         c.rectangle(x, base - 220 + (k * 37) % 150, 50, 4); c.set_source_rgba(1, 1, 1, 0.5); c.fill()
-    salle_priere(c, 900, base - 40, 1300, 260)
-    minaret(c, 2200, base - 40, 150, 880)
     c.rectangle(0, base - 50, 2800, 70); c.set_source_rgb(0.90, 0.86, 0.78); c.fill()  # esplanade
     for ax in range(0, 2800, 120):  # arcades de l'esplanade
         c.move_to(ax + 12, base + 20); c.line_to(ax + 12, base - 20); c.arc(ax + 60, base - 20, 48, math.pi, 0); c.line_to(ax + 108, base + 20); c.close_path()
@@ -267,9 +265,7 @@ def make_twin_center():
     base = 1000
     x = 0
     while x < 2800:
-        if 1050 < x < 1500:
-            x = 1500
-        w, h = rr.uniform(140, 240), rr.uniform(260, 620)
+        w, h = rr.uniform(140, 240), rr.uniform(200, 380)
         if rr.random() < 0.4:  # tour de bureaux vitrée (Casablanca Finance City)
             c.rectangle(x, base - h, w, h); c.set_source_rgb(*VERRE); c.fill()
             for j in range(int(h / 30)):
@@ -279,8 +275,6 @@ def make_twin_center():
         else:
             immeuble(c, rr, x, base, w, h, volets=0.15)
         x += w + rr.uniform(10, 40)
-    tour_twin(c, 1080, base, 170, 900)
-    tour_twin(c, 1300, base, 170, 900)
     return s
 
 
@@ -456,6 +450,14 @@ def shot_window_scene(c, t, side):
     c.set_source_surface(S.FAR, D.scroll(S.FAR.get_width(), 10, 300, tt, side), 0); c.paint()
     sf = SCENES[name]
     c.set_source_surface(sf, D.scroll(sf.get_width(), 60, 200, tt, side), 0); c.paint()
+    if name == "hassan2":  # la mosquée entière, minaret compris, qui glisse lentement
+        x = D.drift(t, side, 40, 200)
+        salle_priere(c, x - 480, 955, 620, 150)
+        minaret(c, x + 250, 955, 74, 340)
+    elif name == "twin_center":
+        x = D.drift(t, side, 45, 220)
+        tour_twin(c, x - 110, 1000, 150, 470)
+        tour_twin(c, x + 110, 1000, 150, 470)
     if name == "corniche":
         mer(c, t, side)
     else:

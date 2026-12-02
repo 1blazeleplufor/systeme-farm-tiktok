@@ -8,7 +8,7 @@ import decor_commun as D
 R = random.Random(91)
 NEON = [(1, 0.25, 0.55), (1, 0.8, 0.2), (0.3, 0.9, 1), (0.75, 0.35, 1), (1, 0.45, 0.15)]
 LIGHTS = [(1, 0.35, 0.6), (1, 0.8, 0.3), (0.4, 0.9, 1)]
-ORDER = ["strip", "fontaines", "pyramide", "desert"]
+ORDER = ["welcome", "fontaines", "luxor", "sphere"]
 
 
 def casino(c, rr, x, base, w, h, col):
@@ -207,3 +207,192 @@ def shot_window_scene(c, t, side):
 
 
 P.shot_window = shot_window_scene
+
+
+# =============================================================== v2 : un monument entier par vitre (méthode Paris v2)
+def welcome_sign(c, cx, base, t):
+    """Panneau « Welcome to Fabulous Las Vegas » : losange blanc, ampoules qui courent, étoile rouge."""
+    w, h = 560, 340
+    top = base - 450
+    for sx in (-1, 1):  # deux poteaux
+        c.rectangle(cx + sx * 120 - 9, top + h - 20, 18, base - top - h + 20); c.set_source_rgb(0.75, 0.75, 0.8); c.fill()
+    glow(c, cx, top + h / 2, w, (1, 0.95, 0.8), 0.35)
+    c.move_to(cx, top); c.line_to(cx + w / 2, top + h * 0.42); c.line_to(cx, top + h); c.line_to(cx - w / 2, top + h * 0.42); c.close_path()
+    c.set_source_rgb(0.96, 0.95, 0.9); c.fill()
+    pts = []
+    corners = [(cx, top + 14), (cx + w / 2 - 24, top + h * 0.42), (cx, top + h - 14), (cx - w / 2 + 24, top + h * 0.42)]
+    for k in range(4):
+        a, b = corners[k], corners[(k + 1) % 4]
+        for q in range(10):
+            u = q / 10
+            pts.append((a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u))
+    D.bulbs(c, pts, t, (1, 0.85, 0.35), 6)
+    c.select_font_face(S.FONT_SUB); c.set_font_size(26)
+    for txt, y, sz, col in (("WELCOME", top + h * 0.37, 56, (0.85, 0.1, 0.2)), ("TO FABULOUS", top + h * 0.5, 26, (0.15, 0.3, 0.75)),
+                            ("LAS VEGAS", top + h * 0.67, 50, (0.85, 0.1, 0.2))):
+        c.select_font_face(S.FONT_TITLE); c.set_font_size(sz)
+        e = c.text_extents(txt); c.move_to(cx - e.x_advance / 2, y); c.set_source_rgb(*col); c.show_text(txt)
+    sy = top - 40  # étoile rouge
+    c.move_to(cx, sy - 40)
+    for j in range(1, 10):
+        a = -math.pi / 2 + j * math.pi / 5
+        r = 40 if j % 2 == 0 else 17
+        c.line_to(cx + r * math.cos(a), sy + r * math.sin(a))
+    c.close_path(); c.set_source_rgb(0.9, 0.12, 0.2); c.fill()
+    glow(c, cx, sy, 70, (1, 0.2, 0.3), 0.6 if int(t * 3) % 2 else 0.3)
+
+
+def strat(c, cx, base, h):
+    """Tour Strat au loin : fût élancé, nacelle lumineuse, flèche."""
+    c.move_to(cx - 22, base); c.line_to(cx - 9, base - h); c.line_to(cx + 9, base - h); c.line_to(cx + 22, base); c.close_path()
+    c.set_source_rgb(0.55, 0.55, 0.62); c.fill()
+    c.save(); c.translate(cx, base - h - 18); c.scale(1, 0.45); c.arc(0, 0, 58, 0, 2 * math.pi); c.restore(); c.set_source_rgb(0.7, 0.7, 0.78); c.fill()
+    for k in range(9):
+        c.rectangle(cx - 50 + k * 12, base - h - 24, 7, 9); c.set_source_rgb(0.4, 0.9, 1); c.fill()
+    glow(c, cx, base - h - 18, 150, (0.4, 0.85, 1), 0.4)
+    c.rectangle(cx - 3, base - h - 110, 6, 90); c.set_source_rgb(0.8, 0.8, 0.86); c.fill()
+    glow(c, cx, base - h - 112, 22, (1, 0.2, 0.25), 0.9)
+
+
+def bellagio(c, cx, base, t):
+    """Hôtel Bellagio : grande façade courbe crème, toits à l'italienne, éclairée par en dessous."""
+    rr = random.Random(5)
+    w, h = 900, 250
+    glow(c, cx, base - h * 0.5, w * 0.7, (1, 0.85, 0.6), 0.22)
+    c.save(); c.translate(cx, base)
+    for px, ty in ((-w * 0.32, -h * 1.05), (0, -h * 1.3), (w * 0.32, -h * 1.05)):  # campaniles (derrière la façade)
+        c.rectangle(px - 38, ty, 76, -ty); c.set_source_rgb(0.62, 0.5, 0.42); c.fill()
+        for q in range(3):
+            c.rectangle(px - 24 + q * 18, ty + 18, 10, 20); c.set_source_rgba(1, 0.85, 0.55, 0.9); c.fill()
+        c.move_to(px - 48, ty); c.line_to(px, ty - 42); c.line_to(px + 48, ty); c.close_path(); c.set_source_rgb(0.45, 0.2, 0.16); c.fill()
+    c.move_to(-w / 2, 0); c.line_to(-w / 2, -h * 0.6); c.curve_to(-w * 0.25, -h * 1.05, w * 0.25, -h * 1.05, w / 2, -h * 0.6); c.line_to(w / 2, 0); c.close_path()
+    g = cairo.LinearGradient(0, -h, 0, 0); g.add_color_stop_rgb(0, 0.32, 0.25, 0.3); g.add_color_stop_rgb(1, 0.72, 0.56, 0.45)
+    c.set_source(g); c.fill()
+    for j in range(14):  # rangées de fenêtres qui suivent la courbe
+        y = -18 - j * 21
+        half = w / 2 if y > -h * 0.6 else w / 2 * math.sqrt(max(0, 1 - ((y + h * 0.6) / (-h * 0.42)) ** 2))
+        n = int(half * 2 / 16)
+        for i in range(n):
+            if rr.random() < 0.6:
+                c.rectangle(-half + 6 + i * 16, y, 9, 11); c.set_source_rgba(1, 0.85, 0.55, rr.uniform(0.55, 1)); c.fill()
+    c.restore()
+
+
+def fountains(c, cx, top, t, w=1000):
+    """Fontaines du Bellagio : jets qui dansent sur les basses de la musique."""
+    bass = S.frame_val(S.BASS, t)
+    env = S.frame_val(S.ENV, t)
+    n = 22
+    for k in range(n):
+        x = cx - w / 2 + k * w / (n - 1)
+        wave = 0.5 + 0.5 * math.sin(t * 2.2 + k * 0.55)
+        hgt = 80 + 320 * (0.35 * wave + 0.4 * bass + 0.25 * env) * (0.7 + 0.3 * math.sin(k * 1.3))
+        g = cairo.LinearGradient(0, top - hgt, 0, top)
+        g.add_color_stop_rgba(0, 1, 1, 1, 0); g.add_color_stop_rgba(0.25, 0.95, 0.97, 1, 0.65); g.add_color_stop_rgba(1, 0.85, 0.92, 1, 0.9)
+        c.move_to(x - 9, top); c.curve_to(x - 6, top - hgt * 0.6, x - 2, top - hgt, x, top - hgt)
+        c.curve_to(x + 2, top - hgt, x + 6, top - hgt * 0.6, x + 9, top); c.close_path(); c.set_source(g); c.fill()
+        glow(c, x, top - hgt, 40, (0.9, 0.95, 1), 0.35)
+    glow(c, cx, top, w * 0.6, (0.85, 0.92, 1), 0.2 + 0.25 * bass)
+
+
+def luxor(c, cx, base, t):
+    """Pyramide du Luxor : verre noir, arêtes lumineuses, faisceau vers le ciel, sphinx."""
+    w, h = 760, 470
+    c.move_to(cx, base - h); c.line_to(cx + w / 2, base); c.line_to(cx - w / 2, base); c.close_path()
+    g = cairo.LinearGradient(cx - w / 2, 0, cx + w / 2, 0); g.add_color_stop_rgb(0, 0.04, 0.04, 0.08); g.add_color_stop_rgb(0.5, 0.12, 0.11, 0.2); g.add_color_stop_rgb(1, 0.05, 0.05, 0.1)
+    c.set_source(g); c.fill()
+    c.save()
+    c.move_to(cx, base - h); c.line_to(cx + w / 2, base); c.line_to(cx - w / 2, base); c.close_path(); c.clip()
+    rr = random.Random(3)
+    for j in range(24):  # fenêtres le long des étages inclinés
+        y = base - 14 - j * 18
+        half = (base - y) / h
+        half = w / 2 * (1 - (base - y) / h)
+        for i in range(int(half * 2 / 13)):
+            if rr.random() < 0.45:
+                c.rectangle(cx - half + 4 + i * 13, y, 7, 6); c.set_source_rgba(1, 0.85, 0.6, 0.85); c.fill()
+    c.restore()
+    c.set_line_width(4); c.set_source_rgb(1, 0.92, 0.75)
+    c.move_to(cx - w / 2, base); c.line_to(cx, base - h); c.line_to(cx + w / 2, base); c.stroke()
+    glow(c, cx, base - h, 60, (1, 1, 0.95), 0.9)
+    bw = 26 + 6 * math.sin(t * 2)  # faisceau
+    g = cairo.LinearGradient(0, base - h, 0, -200); g.add_color_stop_rgba(0, 0.9, 0.95, 1, 0.8); g.add_color_stop_rgba(1, 0.9, 0.95, 1, 0.12)
+    c.move_to(cx - 6, base - h); c.line_to(cx - bw, -200); c.line_to(cx + bw, -200); c.line_to(cx + 6, base - h); c.close_path(); c.set_source(g); c.fill()
+    sx = cx + w * 0.52  # sphinx
+    c.move_to(sx - 120, base); c.line_to(sx - 120, base - 50); c.line_to(sx - 40, base - 60); c.line_to(sx - 30, base - 130); c.line_to(sx + 10, base - 140)
+    c.line_to(sx + 30, base - 120); c.line_to(sx + 40, base - 70); c.line_to(sx + 120, base - 60); c.line_to(sx + 120, base); c.close_path()
+    c.set_source_rgb(0.75, 0.6, 0.4); c.fill()
+    glow(c, sx, base - 80, 160, (1, 0.8, 0.5), 0.35)
+
+
+def sphere(c, cx, base, t):
+    """La Sphere : globe LED géant qui affiche un œil qui regarde autour de lui, puis une planète."""
+    r = 250
+    cy = base - r + 30
+    glow(c, cx, cy, r * 1.6, (0.4, 0.7, 1), 0.3)
+    c.save(); c.arc(cx, cy, r, 0, 2 * math.pi); c.clip()
+    mode = int(t / 8) % 2
+    if mode == 0:  # œil
+        c.set_source_rgb(0.95, 0.93, 0.9); c.paint()
+        g = cairo.RadialGradient(cx, cy, r * 0.6, cx, cy, r); g.add_color_stop_rgba(0, 1, 0.8, 0.8, 0); g.add_color_stop_rgba(1, 0.8, 0.3, 0.35, 0.6)
+        c.set_source(g); c.paint()
+        lx = cx + r * 0.3 * math.sin(t * 0.7)
+        ly = cy + r * 0.12 * math.sin(t * 0.45)
+        ir = cairo.RadialGradient(lx, ly, 10, lx, ly, r * 0.42)
+        ir.add_color_stop_rgb(0, 0.3, 0.8, 0.9); ir.add_color_stop_rgb(0.6, 0.15, 0.45, 0.75); ir.add_color_stop_rgb(1, 0.05, 0.15, 0.3)
+        c.arc(lx, ly, r * 0.42, 0, 2 * math.pi); c.set_source(ir); c.fill()
+        c.arc(lx, ly, r * 0.17, 0, 2 * math.pi); c.set_source_rgb(0.02, 0.02, 0.04); c.fill()
+        c.arc(lx - r * 0.12, ly - r * 0.12, r * 0.06, 0, 2 * math.pi); c.set_source_rgba(1, 1, 1, 0.9); c.fill()
+        bl = (t % 4.0)  # clignement
+        if bl < 0.25:
+            k = math.sin(math.pi * bl / 0.25)
+            c.rectangle(cx - r, cy - r, 2 * r, 2 * r * k); c.set_source_rgb(0.75, 0.55, 0.5); c.fill()
+    else:  # planète bleue qui tourne
+        g = cairo.RadialGradient(cx - r * 0.3, cy - r * 0.3, 10, cx, cy, r); g.add_color_stop_rgb(0, 0.4, 0.75, 1); g.add_color_stop_rgb(1, 0.03, 0.1, 0.35)
+        c.set_source(g); c.paint()
+        rr = random.Random(4)
+        for k in range(9):
+            x = cx - r + ((rr.uniform(0, 2 * r) + t * 40) % (2.6 * r)) - 0.3 * r
+            c.save(); c.translate(x, cy + rr.uniform(-r * 0.7, r * 0.7)); c.scale(rr.uniform(60, 120), rr.uniform(25, 60)); c.arc(0, 0, 1, 0, 2 * math.pi); c.restore()
+            c.set_source_rgba(0.3, 0.65, 0.35, 0.85); c.fill()
+    c.set_source_rgba(0, 0, 0, 0.25)  # trame de pixels LED
+    for k in range(-30, 31):
+        c.rectangle(cx - r, cy + k * 9, 2 * r, 2)
+    c.fill()
+    c.restore()
+    c.arc(cx, cy, r, 0, 2 * math.pi); c.set_source_rgba(1, 1, 1, 0.25); c.set_line_width(3); c.stroke()
+
+
+def shot_window_scene_v2(c, t, side):
+    name = getattr(P, "_SCENE", "welcome")
+    tt = t * 6
+    c.save(); c.translate(0, -120)
+    c.set_source_surface(S.SKY, 0, 0); c.paint()
+    c.set_source_surface(S.FAR, D.scroll(S.FAR.get_width(), 8, 300, tt, side), 0); c.paint()
+    if name == "welcome":
+        strat(c, D.drift(t, side, 15, -300), 1000, 560)
+        welcome_sign(c, D.drift(t, side, 55, 240), 1000, t)
+        D.street(c, t, side, NEON)
+    elif name == "fontaines":
+        x = D.drift(t, side, 40, 200)
+        bellagio(c, x, 900, t)
+        D.night_water(c, 900, a=(0.1, 0.12, 0.3))
+        D.reflets(c, [(x - 300 + k * 100, 40, (1, 0.85, 0.55)) for k in range(7)], 900, t)
+        fountains(c, x, 960, t)
+        D.railing(c, t, side)
+    elif name == "luxor":
+        luxor(c, D.drift(t, side, 45, 220), 1000, t)
+        D.street(c, t, side, NEON)
+    else:
+        sphere(c, D.drift(t, side, 45, 220), 1000, t)
+        D.street(c, t, side, NEON)
+    if name in ("welcome", "luxor"):
+        for k in range(2):
+            x = (k * 720 - side * t * 520) % 1500 - 260
+            D.palm(c, x, 1330, 880, -side * 40, 10 * math.sin(t + k), rim=(1, 0.4, 0.6))
+    D.lamps(c, t, side, (1, 0.6, 0.5))
+    D.cars(c, t, side)
+    c.restore()
+
+
+P.shot_window = shot_window_scene_v2
