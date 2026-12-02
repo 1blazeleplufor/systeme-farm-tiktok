@@ -1,0 +1,62 @@
+{
+  "analyse": {
+    "ok": true,
+    "quand": "2026-12-02 09:58:10",
+    "details": {
+      "duree_chanson": "3:00.77"
+    }
+  },
+  "decoupe": {
+    "ok": true,
+    "quand": "2026-12-02 10:06:42",
+    "details": {
+      "debut": "2:00.03",
+      "fin": "2:56.94",
+      "duree": "56.9s",
+      "tempo": "136bpm",
+      "refrain": "COUPÉ ou absent | 0:42.70-1:23.59, 1:52.27-2:33.18"
+    }
+  },
+  "lipsync": {
+    "ok": true,
+    "quand": "2026-12-02 10:06:42",
+    "details": {
+      "bouches_ouvertes": "78%",
+      "temps": 129
+    }
+  },
+  "plan": {
+    "ok": true,
+    "quand": "2026-12-02 10:06:43",
+    "details": {
+      "plans": "I S0 M L1 I S2 M L3 I",
+      "decors": "ocean_drive, brickell, plage, baie",
+      "danse": "rapide (136 bpm)",
+      "look": "drv_profil=asiatique / drv_skin=doree / drv_hair=buzz / drv_col=gris / drv_haircol=noir / grl_profil=metisse / grl_skin=metisse / grl_hair=tresses / grl_col=sauge / grl_haircol=noir"
+    }
+  },
+  "apercu": {
+    "ok": true,
+    "quand": "2026-12-02 10:06:44",
+    "details": {
+      "planche": "planche.png",
+      "luminosite": "50-66"
+    }
+  },
+  "rendu": {
+    "ok": true,
+    "quand": "2026-12-02 10:09:45",
+    "details": {
+      "fichier": "video.mp4"
+    }
+  },
+  "controle": {
+    "ok": true,
+    "quand": "2026-12-02 10:09:51",
+    "details": {
+      "format": "1080x1920@30",
+      "duree": "56.9s",
+      "son": "-12dB"
+    }
+  }
+}

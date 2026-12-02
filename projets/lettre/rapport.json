@@ -1,0 +1,62 @@
+{
+  "analyse": {
+    "ok": true,
+    "quand": "2026-12-02 09:45:05",
+    "details": {
+      "duree_chanson": "2:38.15"
+    }
+  },
+  "decoupe": {
+    "ok": true,
+    "quand": "2026-12-02 09:57:08",
+    "details": {
+      "debut": "0:43.03",
+      "fin": "1:34.95",
+      "duree": "51.9s",
+      "tempo": "152bpm",
+      "refrain": "entier dans l'extrait | 0:50.60-1:16.56, 1:54.57-2:20.55"
+    }
+  },
+  "lipsync": {
+    "ok": true,
+    "quand": "2026-12-02 09:57:08",
+    "details": {
+      "bouches_ouvertes": "83%",
+      "temps": 128
+    }
+  },
+  "plan": {
+    "ok": true,
+    "quand": "2026-12-02 09:57:09",
+    "details": {
+      "plans": "I S0 M L1 I S2 M L3 I",
+      "decors": "eiffel, champs, seine, defense",
+      "danse": "chill (152 bpm)",
+      "look": "drv_profil=asiatique / drv_skin=doree / drv_hair=buzz / drv_col=noir / drv_haircol=noir / grl_profil=asiatique / grl_skin=doree / grl_hair=carre / grl_col=camel / grl_haircol=noir"
+    }
+  },
+  "apercu": {
+    "ok": true,
+    "quand": "2026-12-02 09:57:09",
+    "details": {
+      "planche": "planche.png",
+      "luminosite": "52-63"
+    }
+  },
+  "rendu": {
+    "ok": true,
+    "quand": "2026-12-02 10:02:57",
+    "details": {
+      "fichier": "video.mp4"
+    }
+  },
+  "controle": {
+    "ok": true,
+    "quand": "2026-12-02 10:03:15",
+    "details": {
+      "format": "1080x1920@30",
+      "duree": "51.9s",
+      "son": "-14dB"
+    }
+  }
+}

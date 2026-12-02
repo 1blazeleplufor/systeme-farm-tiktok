@@ -1,0 +1,40 @@
+{
+ "look": {
+  "drv_profil": "maghrebin",
+  "drv_skin": "mate",
+  "drv_hair": "boucles",
+  "drv_col": "marine",
+  "drv_haircol": "noir",
+  "grl_profil": "africaine",
+  "grl_skin": "foncee",
+  "grl_hair": "afro",
+  "grl_col": "rose",
+  "grl_haircol": "noir"
+ },
+ "seq": [
+  "I",
+  "S0",
+  "M",
+  "L1",
+  "I",
+  "S2",
+  "M"
+ ],
+ "cuts": [
+  8.150204081632653,
+  16.068208616780044,
+  21.849977324263037,
+  29.6518820861678,
+  35.38721088435374,
+  43.21233560090703
+ ],
+ "vapes": [
+  1.6,
+  30.851882086167798
+ ],
+ "decors": [
+  "strip",
+  "fontaines",
+  "pyramide"
+ ]
+}

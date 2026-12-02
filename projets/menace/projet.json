@@ -1,0 +1,27 @@
+{
+  "nom": "menace",
+  "musique": "chanson.mp3",
+  "artiste": "PNL",
+  "morceau": "Menace",
+  "ambiance": "chill",
+  "ville": "rotterdam",
+  "heure": "02:14",
+  "fait": [
+    "analyse",
+    "decoupe",
+    "lipsync",
+    "plan",
+    "apercu",
+    "rendu",
+    "controle"
+  ],
+  "extrait": {
+    "debut": 110.63,
+    "fin": 169.31356009070296,
+    "duree": 58.68356009070297,
+    "tempo": 143.5546875,
+    "seuil_pause_db": 22,
+    "alternatives": []
+  },
+  "tiktok_debut": 110.63
+}

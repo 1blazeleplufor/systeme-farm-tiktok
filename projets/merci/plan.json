@@ -1,0 +1,45 @@
+{
+ "danse": "dansant",
+ "bpm": 136,
+ "look": {
+  "drv_profil": "maghrebin",
+  "drv_skin": "mate",
+  "drv_hair": "buzz",
+  "drv_col": "creme",
+  "drv_haircol": "noir",
+  "grl_profil": "europeenne",
+  "grl_skin": "claire",
+  "grl_hair": "chignon",
+  "grl_col": "rouge",
+  "grl_haircol": "brun"
+ },
+ "seq": [
+  "I",
+  "S0",
+  "M",
+  "L1",
+  "I",
+  "S2",
+  "M",
+  "L3"
+ ],
+ "cuts": [
+  7.058866213151927,
+  14.257052154195012,
+  19.52798185941043,
+  26.51718820861678,
+  31.857777777777777,
+  38.75410430839002,
+  44.04825396825397
+ ],
+ "vapes": [
+  1.6,
+  27.71718820861678
+ ],
+ "decors": [
+  "pont",
+  "markthal",
+  "port",
+  "willems"
+ ]
+}

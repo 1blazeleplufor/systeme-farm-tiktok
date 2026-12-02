@@ -1,0 +1,59 @@
+{
+  "analyse": {
+    "ok": true,
+    "quand": "2026-12-01 06:26:50",
+    "details": {
+      "duree_chanson": "2:51.90"
+    }
+  },
+  "decoupe": {
+    "ok": true,
+    "quand": "2026-12-01 06:44:38",
+    "details": {
+      "debut": "1:50.63",
+      "fin": "2:49.31",
+      "duree": "58.7s",
+      "tempo": "144bpm"
+    }
+  },
+  "lipsync": {
+    "ok": true,
+    "quand": "2026-12-01 06:44:39",
+    "details": {
+      "bouches_ouvertes": "79%",
+      "temps": 142
+    }
+  },
+  "plan": {
+    "ok": true,
+    "quand": "2026-12-01 06:44:39",
+    "details": {
+      "plans": "I S0 M I L1 M I S2 M",
+      "decors": "pont, markthal, port"
+    }
+  },
+  "apercu": {
+    "ok": true,
+    "quand": "2026-12-01 06:44:40",
+    "details": {
+      "planche": "planche.png",
+      "luminosite": "48-60"
+    }
+  },
+  "rendu": {
+    "ok": true,
+    "quand": "2026-12-01 06:47:09",
+    "details": {
+      "fichier": "video.mp4"
+    }
+  },
+  "controle": {
+    "ok": true,
+    "quand": "2026-12-01 06:47:15",
+    "details": {
+      "format": "1080x1920@30",
+      "duree": "58.7s",
+      "son": "-9dB"
+    }
+  }
+}

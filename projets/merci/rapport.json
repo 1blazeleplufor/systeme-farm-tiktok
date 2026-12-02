@@ -1,0 +1,46 @@
+{
+  "analyse": {
+    "ok": true,
+    "quand": "2026-12-02 10:18:07",
+    "details": {
+      "duree_chanson": "2:53.66"
+    }
+  },
+  "decoupe": {
+    "ok": true,
+    "quand": "2026-12-02 10:27:06",
+    "details": {
+      "debut": "2:00.03",
+      "fin": "2:51.93",
+      "duree": "51.9s",
+      "tempo": "136bpm",
+      "refrain": "COUPÉ ou absent | 0:40.38-1:16.58, 1:37.85-2:13.82"
+    }
+  },
+  "lipsync": {
+    "ok": true,
+    "quand": "2026-12-02 10:27:06",
+    "details": {
+      "bouches_ouvertes": "73%",
+      "temps": 115
+    }
+  },
+  "plan": {
+    "ok": true,
+    "quand": "2026-12-02 10:27:06",
+    "details": {
+      "plans": "I S0 M L1 I S2 M L3",
+      "decors": "pont, markthal, port, willems",
+      "danse": "dansant (136 bpm)",
+      "look": "drv_profil=maghrebin / drv_skin=mate / drv_hair=buzz / drv_col=creme / drv_haircol=noir / grl_profil=europeenne / grl_skin=claire / grl_hair=chignon / grl_col=rouge / grl_haircol=brun"
+    }
+  },
+  "apercu": {
+    "ok": true,
+    "quand": "2026-12-02 10:27:07",
+    "details": {
+      "planche": "planche.png",
+      "luminosite": "51-66"
+    }
+  }
+}

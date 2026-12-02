@@ -1,0 +1,42 @@
+{
+ "danse": "calme",
+ "bpm": 108,
+ "look": {
+  "drv_profil": "europeen",
+  "drv_skin": "claire",
+  "drv_hair": "boucles",
+  "drv_col": "gris",
+  "drv_haircol": "chatain",
+  "grl_profil": "africaine",
+  "grl_skin": "ebene",
+  "grl_hair": "afro",
+  "grl_col": "noir",
+  "grl_haircol": "brun"
+ },
+ "seq": [
+  "I",
+  "S0",
+  "M",
+  "L1",
+  "I",
+  "S2",
+  "M"
+ ],
+ "cuts": [
+  8.962902494331066,
+  17.670385487528346,
+  24.38095238095238,
+  33.20453514739229,
+  39.96154195011338,
+  48.94766439909297
+ ],
+ "vapes": [
+  1.6,
+  34.404535147392295
+ ],
+ "decors": [
+  "ocean_drive",
+  "brickell",
+  "plage"
+ ]
+}

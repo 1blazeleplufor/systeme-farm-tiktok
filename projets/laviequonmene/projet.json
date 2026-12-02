@@ -1,0 +1,39 @@
+{
+  "nom": "laviequonmene",
+  "musique": "chanson.mp3",
+  "artiste": "Ninho",
+  "morceau": "La vie qu'on mène",
+  "ambiance": "chill",
+  "ville": "las_vegas",
+  "heure": "02:14",
+  "fait": [
+    "analyse",
+    "decoupe",
+    "lipsync",
+    "plan",
+    "apercu",
+    "rendu",
+    "controle"
+  ],
+  "tiktok_debut": 43.04,
+  "tiktok_duree": 60.0,
+  "extrait": {
+    "debut": 43.04,
+    "fin": 95.83943310657597,
+    "duree": 52.79943310657597,
+    "tempo": 112.34714673913044,
+    "seuil_pause_db": 12,
+    "refrains": [
+      [
+        "2:32.25",
+        "2:52.90"
+      ],
+      [
+        "2:49.20",
+        "3:08.45"
+      ]
+    ],
+    "refrain_entier": false,
+    "alternatives": []
+  }
+}

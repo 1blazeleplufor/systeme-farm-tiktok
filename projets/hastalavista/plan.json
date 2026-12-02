@@ -1,0 +1,40 @@
+{
+ "look": {
+  "drv_profil": "maghrebin",
+  "drv_skin": "mate",
+  "drv_hair": "buzz",
+  "drv_col": "blanc",
+  "drv_haircol": "brun_fonce",
+  "grl_profil": "maghrebine",
+  "grl_skin": "mate",
+  "grl_hair": "boucles",
+  "grl_col": "ciel",
+  "grl_haircol": "noir"
+ },
+ "seq": [
+  "I",
+  "S0",
+  "M",
+  "L1",
+  "I",
+  "S2",
+  "M"
+ ],
+ "cuts": [
+  11.447437641723356,
+  21.060498866213152,
+  28.23546485260771,
+  37.8485260770975,
+  45.04671201814059,
+  54.63655328798186
+ ],
+ "vapes": [
+  1.6,
+  39.048526077097506
+ ],
+ "decors": [
+  "ocean_drive",
+  "brickell",
+  "plage"
+ ]
+}

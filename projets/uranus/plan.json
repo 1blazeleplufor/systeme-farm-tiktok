@@ -1,0 +1,54 @@
+{
+ "look": {
+  "drv_profil": "africain",
+  "drv_skin": "ebene",
+  "drv_hair": "buzz",
+  "drv_col": "kaki",
+  "drv_haircol": "noir",
+  "grl_profil": "africaine",
+  "grl_skin": "foncee",
+  "grl_hair": "tresses",
+  "grl_col": "creme",
+  "grl_haircol": "brun"
+ },
+ "seq": [
+  "I",
+  "S0",
+  "M",
+  "L1",
+  "I",
+  "S2",
+  "M",
+  "L3",
+  "I",
+  "S4",
+  "M",
+  "L5"
+ ],
+ "cuts": [
+  5.363809523809524,
+  10.565079365079365,
+  14.44281179138322,
+  19.690521541950112,
+  23.637913832199548,
+  28.81596371882086,
+  32.74013605442177,
+  37.964625850340134,
+  41.88879818594104,
+  47.06684807256236,
+  50.944580498866216
+ ],
+ "vapes": [
+  1.6,
+  20.89052154195011,
+  39.16462585034014
+ ],
+ "decors": [
+  "pont",
+  "markthal",
+  "port",
+  "willems",
+  "pont",
+  "markthal"
+ ]
+}

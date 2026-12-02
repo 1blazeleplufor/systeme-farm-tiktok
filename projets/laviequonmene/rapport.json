@@ -1,0 +1,62 @@
+{
+  "analyse": {
+    "ok": true,
+    "quand": "2026-12-02 09:50:13",
+    "details": {
+      "duree_chanson": "3:15.67"
+    }
+  },
+  "decoupe": {
+    "ok": true,
+    "quand": "2026-12-02 09:59:24",
+    "details": {
+      "debut": "0:43.04",
+      "fin": "1:35.84",
+      "duree": "52.8s",
+      "tempo": "112bpm",
+      "refrain": "COUPÉ ou absent | 2:32.25-2:52.90, 2:49.20-3:08.45"
+    }
+  },
+  "lipsync": {
+    "ok": true,
+    "quand": "2026-12-02 09:59:25",
+    "details": {
+      "bouches_ouvertes": "85%",
+      "temps": 98
+    }
+  },
+  "plan": {
+    "ok": true,
+    "quand": "2026-12-02 09:59:25",
+    "details": {
+      "plans": "I S0 M L1 I S2 M",
+      "decors": "strip, fontaines, pyramide",
+      "danse": "chill (112 bpm)",
+      "look": "drv_profil=europeen / drv_skin=claire / drv_hair=buzz / drv_col=noir / drv_haircol=blond / grl_profil=maghrebine / grl_skin=mate / grl_hair=queue / grl_col=sauge / grl_haircol=brun"
+    }
+  },
+  "apercu": {
+    "ok": true,
+    "quand": "2026-12-02 09:59:26",
+    "details": {
+      "planche": "planche.png",
+      "luminosite": "54-65"
+    }
+  },
+  "rendu": {
+    "ok": true,
+    "quand": "2026-12-02 10:04:13",
+    "details": {
+      "fichier": "video.mp4"
+    }
+  },
+  "controle": {
+    "ok": true,
+    "quand": "2026-12-02 10:04:24",
+    "details": {
+      "format": "1080x1920@30",
+      "duree": "52.8s",
+      "son": "-11dB"
+    }
+  }
+}

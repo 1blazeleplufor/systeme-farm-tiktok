@@ -1,0 +1,12 @@
+{
+  "nom": "jetlag",
+  "musique": "chanson.mp3",
+  "artiste": "Tiakola & Jorja Smith",
+  "morceau": "Jet Lag",
+  "ambiance": "chill",
+  "ville": "las_vegas",
+  "heure": "02:14",
+  "fait": [
+    "analyse"
+  ]
+}

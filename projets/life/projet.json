@@ -1,0 +1,42 @@
+{
+  "nom": "life",
+  "musique": "chanson.mp3",
+  "artiste": "Hamza",
+  "morceau": "Life",
+  "ambiance": "chill",
+  "ville": "miami",
+  "heure": "02:14",
+  "fait": [
+    "analyse",
+    "decoupe",
+    "lipsync",
+    "plan",
+    "apercu",
+    "rendu",
+    "controle"
+  ],
+  "tiktok_debut": 42.06,
+  "extrait": {
+    "debut": 42.06,
+    "fin": 96.83789115646259,
+    "duree": 54.77789115646259,
+    "tempo": 107.666015625,
+    "seuil_pause_db": 12,
+    "refrains": [
+      [
+        "0:17.93",
+        "0:50.50"
+      ],
+      [
+        "1:30.84",
+        "2:03.44"
+      ],
+      [
+        "2:43.00",
+        "3:15.47"
+      ]
+    ],
+    "refrain_entier": false,
+    "alternatives": []
+  }
+}

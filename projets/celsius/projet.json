@@ -1,0 +1,12 @@
+{
+  "nom": "celsius",
+  "musique": "chanson.mp3",
+  "artiste": "PNL",
+  "morceau": "Celsius",
+  "ambiance": "chill",
+  "ville": "rotterdam",
+  "heure": "02:14",
+  "fait": [
+    "analyse"
+  ]
+}

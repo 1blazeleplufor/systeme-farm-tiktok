@@ -1,0 +1,26 @@
+{
+  "nom": "hypnotise",
+  "musique": "chanson.mp3",
+  "artiste": "Bouss",
+  "morceau": "Hypnotisé",
+  "ambiance": "chill",
+  "ville": "las_vegas",
+  "heure": "02:14",
+  "fait": [
+    "analyse",
+    "decoupe",
+    "lipsync"
+  ],
+  "tiktok_debut": 120.11,
+  "tiktok_duree": 33.0,
+  "extrait": {
+    "debut": 120.11,
+    "fin": 152.07816326530613,
+    "duree": 31.96816326530613,
+    "tempo": 117.45383522727273,
+    "seuil_pause_db": 12,
+    "refrains": [],
+    "refrain_entier": false,
+    "alternatives": []
+  }
+}

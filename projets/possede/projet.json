@@ -1,0 +1,42 @@
+{
+  "nom": "possede",
+  "musique": "chanson.mp3",
+  "artiste": "Djadja & Dinaz",
+  "morceau": "Possédé",
+  "ambiance": "chill",
+  "ville": "rotterdam",
+  "heure": "02:14",
+  "fait": [
+    "analyse",
+    "decoupe",
+    "lipsync",
+    "plan",
+    "apercu",
+    "rendu",
+    "controle"
+  ],
+  "tiktok_debut": 116.43,
+  "extrait": {
+    "debut": 116.43,
+    "fin": 172.0651247165533,
+    "duree": 55.63512471655329,
+    "tempo": 135.99917763157896,
+    "seuil_pause_db": 22,
+    "refrains": [
+      [
+        "0:33.16",
+        "0:55.82"
+      ],
+      [
+        "1:44.28",
+        "2:06.94"
+      ],
+      [
+        "2:55.38",
+        "3:18.04"
+      ]
+    ],
+    "refrain_entier": false,
+    "alternatives": []
+  }
+}

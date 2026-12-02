@@ -1,0 +1,6 @@
+pycairo
+librosa
+soundfile
+numpy
+pillow
+demucs

@@ -1,0 +1,44 @@
+{
+  "nom": "lovestory",
+  "musique": "chanson.mp3",
+  "artiste": "Leto & Tiakola",
+  "morceau": "Love Story",
+  "ambiance": "chill",
+  "ville": "miami",
+  "heure": "02:14",
+  "fait": [
+    "analyse",
+    "decoupe",
+    "lipsync",
+    "plan",
+    "apercu",
+    "rendu",
+    "controle"
+  ],
+  "tiktok_debut": 120.03,
+  "tiktok_duree": 60.0,
+  "extrait": {
+    "debut": 120.03,
+    "fin": 176.94131519274376,
+    "duree": 56.91131519274376,
+    "tempo": 135.99917763157896,
+    "seuil_pause_db": 22,
+    "refrains": [
+      [
+        "0:42.70",
+        "1:23.59"
+      ],
+      [
+        "1:52.27",
+        "2:33.18"
+      ]
+    ],
+    "refrain_entier": false,
+    "alternatives": [
+      {
+        "debut": "2:00.03",
+        "fin": "2:58.57"
+      }
+    ]
+  }
+}

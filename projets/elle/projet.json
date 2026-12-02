@@ -1,0 +1,29 @@
+{
+  "nom": "elle",
+  "musique": "chanson.mp3",
+  "artiste": "Djadja & Dinaz",
+  "morceau": "Elle",
+  "ambiance": "chill",
+  "ville": "los_angeles",
+  "heure": "02:14",
+  "fait": [
+    "analyse",
+    "decoupe",
+    "lipsync",
+    "plan",
+    "apercu",
+    "rendu",
+    "controle"
+  ],
+  "tiktok_debut": 69.7,
+  "extrait": {
+    "debut": 69.7,
+    "fin": 121.57333333333334,
+    "duree": 51.873333333333335,
+    "tempo": 123.046875,
+    "seuil_pause_db": 15,
+    "refrains": [],
+    "refrain_entier": false,
+    "alternatives": []
+  }
+}

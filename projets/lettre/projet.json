@@ -1,0 +1,38 @@
+{
+  "nom": "lettre",
+  "musique": "chanson.mp3",
+  "artiste": "Ninho",
+  "morceau": "Lettre à une femme",
+  "ambiance": "chill",
+  "ville": "paris",
+  "heure": "02:14",
+  "fait": [
+    "analyse",
+    "decoupe",
+    "lipsync",
+    "plan",
+    "apercu",
+    "rendu",
+    "controle"
+  ],
+  "tiktok_debut": 43.03,
+  "extrait": {
+    "debut": 43.03,
+    "fin": 94.94546485260771,
+    "duree": 51.91546485260771,
+    "tempo": 151.99908088235293,
+    "seuil_pause_db": 12,
+    "refrains": [
+      [
+        "0:50.60",
+        "1:16.56"
+      ],
+      [
+        "1:54.57",
+        "2:20.55"
+      ]
+    ],
+    "refrain_entier": true,
+    "alternatives": []
+  }
+}

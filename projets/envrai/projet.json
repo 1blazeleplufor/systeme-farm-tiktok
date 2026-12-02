@@ -1,0 +1,12 @@
+{
+  "nom": "envrai",
+  "musique": "chanson.mp3",
+  "artiste": "Djadja",
+  "morceau": "En vrai",
+  "ambiance": "chill",
+  "ville": "miami",
+  "heure": "02:14",
+  "fait": [
+    "analyse"
+  ]
+}

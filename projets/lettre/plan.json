@@ -1,0 +1,48 @@
+{
+ "danse": "chill",
+ "bpm": 152,
+ "look": {
+  "drv_profil": "asiatique",
+  "drv_skin": "doree",
+  "drv_hair": "buzz",
+  "drv_col": "noir",
+  "drv_haircol": "noir",
+  "grl_profil": "asiatique",
+  "grl_skin": "doree",
+  "grl_hair": "carre",
+  "grl_col": "camel",
+  "grl_haircol": "noir"
+ },
+ "seq": [
+  "I",
+  "S0",
+  "M",
+  "L1",
+  "I",
+  "S2",
+  "M",
+  "L3",
+  "I"
+ ],
+ "cuts": [
+  6.733786848072563,
+  13.142494331065759,
+  17.925804988662133,
+  24.357732426303855,
+  29.23392290249433,
+  35.54975056689342,
+  40.333061224489796,
+  46.74176870748299
+ ],
+ "vapes": [
+  1.6,
+  25.557732426303854,
+  47.94176870748299
+ ],
+ "decors": [
+  "eiffel",
+  "champs",
+  "seine",
+  "defense"
+ ]
+}

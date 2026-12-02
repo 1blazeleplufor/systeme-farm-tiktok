@@ -1,0 +1,45 @@
+{
+ "danse": "dansant",
+ "bpm": 136,
+ "look": {
+  "drv_profil": "maghrebin",
+  "drv_skin": "mate",
+  "drv_hair": "buzz",
+  "drv_col": "noir",
+  "drv_haircol": "brun_fonce",
+  "grl_profil": "europeenne",
+  "grl_skin": "claire",
+  "grl_hair": "carre",
+  "grl_col": "rose",
+  "grl_haircol": "chatain"
+ },
+ "seq": [
+  "I",
+  "S0",
+  "M",
+  "L1",
+  "I",
+  "S2",
+  "M",
+  "L3"
+ ],
+ "cuts": [
+  7.4071655328798185,
+  14.605351473922903,
+  19.71374149659864,
+  26.911927437641722,
+  32.15963718820862,
+  39.3578231292517,
+  44.55909297052154
+ ],
+ "vapes": [
+  1.6,
+  28.11192743764172
+ ],
+ "decors": [
+  "eiffel",
+  "champs",
+  "seine",
+  "defense"
+ ]
+}

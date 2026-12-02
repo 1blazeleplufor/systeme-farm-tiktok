@@ -1,0 +1,42 @@
+{
+  "analyse": {
+    "ok": true,
+    "quand": "2026-12-02 10:08:27",
+    "details": {
+      "duree_chanson": "2:33.26"
+    }
+  },
+  "decoupe": {
+    "ok": true,
+    "quand": "2026-12-02 10:21:34",
+    "details": {
+      "debut": "2:00.11",
+      "fin": "2:32.08",
+      "duree": "32.0s",
+      "tempo": "117bpm",
+      "refrain": "non détecté"
+    }
+  },
+  "lipsync": {
+    "ok": true,
+    "quand": "2026-12-02 10:21:34",
+    "details": {
+      "bouches_ouvertes": "71%",
+      "temps": 52
+    }
+  },
+  "plan": {
+    "ok": false,
+    "quand": "2026-12-02 10:21:35",
+    "details": {
+      "plans": "I S0 M",
+      "decors": "strip",
+      "danse": "calme (117 bpm)",
+      "look": "drv_profil=europeen / drv_skin=claire / drv_hair=boucles / drv_col=gris / drv_haircol=blond / grl_profil=metisse / grl_skin=metisse / grl_hair=boucles / grl_col=rouge / grl_haircol=brun",
+      "problemes": [
+        "pas assez de plans intérieur",
+        "moins de 2 moments cigarette électronique"
+      ]
+    }
+  }
+}

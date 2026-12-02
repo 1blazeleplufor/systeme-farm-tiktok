@@ -1,0 +1,43 @@
+{
+  "nom": "uranus",
+  "musique": "chanson.mp3",
+  "artiste": "PNL",
+  "morceau": "Uranus",
+  "ambiance": "chill",
+  "ville": "rotterdam",
+  "heure": "02:14",
+  "fait": [
+    "analyse",
+    "decoupe",
+    "lipsync",
+    "plan",
+    "apercu",
+    "rendu",
+    "controle"
+  ],
+  "tiktok_debut": 10.38,
+  "extrait": {
+    "debut": 10.38,
+    "fin": 68.74793650793652,
+    "duree": 58.36793650793651,
+    "tempo": 184.5703125,
+    "seuil_pause_db": 22,
+    "refrains": [
+      [
+        "1:15.42",
+        "1:54.87"
+      ],
+      [
+        "2:59.75",
+        "3:38.50"
+      ]
+    ],
+    "refrain_entier": false,
+    "alternatives": [
+      {
+        "debut": "0:10.38",
+        "fin": "1:03.54"
+      }
+    ]
+  }
+}

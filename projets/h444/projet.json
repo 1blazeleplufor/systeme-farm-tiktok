@@ -1,0 +1,39 @@
+{
+  "nom": "h444",
+  "musique": "chanson.mp3",
+  "artiste": "ZZ & Timar",
+  "morceau": "4h44",
+  "ambiance": "chill",
+  "ville": "paris",
+  "heure": "02:14",
+  "fait": [
+    "analyse",
+    "decoupe",
+    "lipsync",
+    "plan",
+    "apercu",
+    "rendu",
+    "controle"
+  ],
+  "tiktok_debut": 48.78,
+  "tiktok_duree": 60.0,
+  "extrait": {
+    "debut": 48.78,
+    "fin": 103.83328798185941,
+    "duree": 55.05328798185941,
+    "tempo": 129.19921875,
+    "seuil_pause_db": 22,
+    "refrains": [],
+    "refrain_entier": false,
+    "alternatives": [
+      {
+        "debut": "0:48.78",
+        "fin": "1:45.64"
+      },
+      {
+        "debut": "0:48.78",
+        "fin": "1:47.92"
+      }
+    ]
+  }
+}

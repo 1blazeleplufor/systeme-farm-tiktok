@@ -1,0 +1,39 @@
+{
+  "nom": "lacourse",
+  "musique": "chanson.mp3",
+  "artiste": "Bouss",
+  "morceau": "La Course",
+  "ambiance": "chill",
+  "ville": "paris",
+  "heure": "02:14",
+  "fait": [
+    "analyse",
+    "decoupe",
+    "lipsync",
+    "plan",
+    "apercu",
+    "rendu",
+    "controle"
+  ],
+  "tiktok_debut": 129.09,
+  "tiktok_duree": 60.0,
+  "extrait": {
+    "debut": 129.09,
+    "fin": 180.261768707483,
+    "duree": 51.17176870748298,
+    "tempo": 135.99917763157896,
+    "seuil_pause_db": 15,
+    "refrains": [
+      [
+        "0:49.37",
+        "1:04.81"
+      ],
+      [
+        "2:15.19",
+        "2:30.86"
+      ]
+    ],
+    "refrain_entier": true,
+    "alternatives": []
+  }
+}

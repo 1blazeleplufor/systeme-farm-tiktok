@@ -1,0 +1,42 @@
+{
+ "danse": "rapide",
+ "bpm": 123,
+ "look": {
+  "drv_profil": "africain",
+  "drv_skin": "foncee",
+  "drv_hair": "boucles",
+  "drv_col": "blanc",
+  "drv_haircol": "noir",
+  "grl_profil": "asiatique",
+  "grl_skin": "claire",
+  "grl_hair": "longs",
+  "grl_col": "rouge",
+  "grl_haircol": "noir"
+ },
+ "seq": [
+  "I",
+  "S0",
+  "M",
+  "L1",
+  "I",
+  "S2",
+  "M"
+ ],
+ "cuts": [
+  8.428843537414966,
+  16.253968253968253,
+  22.337596371882086,
+  30.34848072562358,
+  36.24634920634921,
+  44.04825396825397
+ ],
+ "vapes": [
+  1.6,
+  31.54848072562358
+ ],
+ "decors": [
+  "downtown",
+  "hollywood",
+  "santa_monica"
+ ]
+}

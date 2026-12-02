@@ -1,0 +1,60 @@
+{
+  "analyse": {
+    "ok": true,
+    "quand": "2026-12-01 20:40:51",
+    "details": {
+      "duree_chanson": "5:14.36"
+    }
+  },
+  "decoupe": {
+    "ok": true,
+    "quand": "2026-12-01 21:03:35",
+    "details": {
+      "debut": "0:30.93",
+      "fin": "1:23.31",
+      "duree": "52.4s",
+      "tempo": "123bpm",
+      "refrain": "COUPÉ ou absent | 2:02.51-2:28.19, 4:08.31-4:34.00"
+    }
+  },
+  "lipsync": {
+    "ok": true,
+    "quand": "2026-12-01 21:03:37",
+    "details": {
+      "bouches_ouvertes": "81%",
+      "temps": 107
+    }
+  },
+  "plan": {
+    "ok": true,
+    "quand": "2026-12-01 21:03:37",
+    "details": {
+      "plans": "I S0 M L1 I S2 M",
+      "decors": "downtown, hollywood, santa_monica"
+    }
+  },
+  "apercu": {
+    "ok": true,
+    "quand": "2026-12-01 21:03:38",
+    "details": {
+      "planche": "planche.png",
+      "luminosite": "48-58"
+    }
+  },
+  "rendu": {
+    "ok": true,
+    "quand": "2026-12-01 21:06:05",
+    "details": {
+      "fichier": "video.mp4"
+    }
+  },
+  "controle": {
+    "ok": true,
+    "quand": "2026-12-01 21:06:11",
+    "details": {
+      "format": "1080x1920@30",
+      "duree": "52.4s",
+      "son": "-12dB"
+    }
+  }
+}

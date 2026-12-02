@@ -1,0 +1,11 @@
+# Médias et fichiers lourds : régénérés par le pipeline, ou à fournir par l'utilisateur (musique protégée par le droit d'auteur)
+*.mp3
+*.wav
+*.mp4
+*.npz
+*.png
+*.log
+*.mbtree
+__pycache__/
+projets/*/sep/
+queue.stop

@@ -1,0 +1,31 @@
+{
+ "danse": "calme",
+ "bpm": 117,
+ "look": {
+  "drv_profil": "europeen",
+  "drv_skin": "claire",
+  "drv_hair": "boucles",
+  "drv_col": "gris",
+  "drv_haircol": "blond",
+  "grl_profil": "metisse",
+  "grl_skin": "metisse",
+  "grl_hair": "boucles",
+  "grl_col": "rouge",
+  "grl_haircol": "brun"
+ },
+ "seq": [
+  "I",
+  "S0",
+  "M"
+ ],
+ "cuts": [
+  8.823582766439909,
+  17.22920634920635
+ ],
+ "vapes": [
+  1.6
+ ],
+ "decors": [
+  "strip"
+ ]
+}

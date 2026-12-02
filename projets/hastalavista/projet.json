@@ -1,0 +1,29 @@
+{
+  "nom": "hastalavista",
+  "musique": "chanson.mp3",
+  "artiste": "PNL",
+  "morceau": "Hasta la vista",
+  "ambiance": "chill",
+  "ville": "miami",
+  "heure": "02:14",
+  "fait": [
+    "analyse",
+    "decoupe",
+    "lipsync",
+    "plan",
+    "apercu",
+    "rendu",
+    "controle"
+  ],
+  "tiktok_debut": 0.36,
+  "extrait": {
+    "debut": 0.36,
+    "fin": 60.03426303854875,
+    "duree": 59.67426303854875,
+    "tempo": 99.38401442307692,
+    "seuil_pause_db": 12,
+    "refrains": [],
+    "refrain_entier": false,
+    "alternatives": []
+  }
+}

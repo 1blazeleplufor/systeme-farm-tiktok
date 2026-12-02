@@ -1,0 +1,37 @@
+{
+  "nom": "merci",
+  "musique": "chanson.mp3",
+  "artiste": "Bouss",
+  "morceau": "Merci",
+  "ambiance": "chill",
+  "ville": "rotterdam",
+  "heure": "02:14",
+  "fait": [
+    "analyse",
+    "decoupe",
+    "lipsync",
+    "plan",
+    "apercu"
+  ],
+  "tiktok_debut": 120.03,
+  "tiktok_duree": 60.0,
+  "extrait": {
+    "debut": 120.03,
+    "fin": 171.92580498866215,
+    "duree": 51.89580498866215,
+    "tempo": 135.99917763157896,
+    "seuil_pause_db": 22,
+    "refrains": [
+      [
+        "0:40.38",
+        "1:16.58"
+      ],
+      [
+        "1:37.85",
+        "2:13.82"
+      ]
+    ],
+    "refrain_entier": false,
+    "alternatives": []
+  }
+}

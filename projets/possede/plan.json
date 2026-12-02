@@ -1,0 +1,45 @@
+{
+ "danse": "rapide",
+ "bpm": 136,
+ "look": {
+  "drv_profil": "europeen",
+  "drv_skin": "claire",
+  "drv_hair": "buzz",
+  "drv_col": "noir",
+  "drv_haircol": "blond",
+  "grl_profil": "metisse",
+  "grl_skin": "metisse",
+  "grl_hair": "tresses",
+  "grl_col": "ciel",
+  "grl_haircol": "chatain"
+ },
+ "seq": [
+  "I",
+  "S0",
+  "M",
+  "L1",
+  "I",
+  "S2",
+  "M",
+  "L3"
+ ],
+ "cuts": [
+  7.825124716553288,
+  15.000090702947846,
+  20.271020408163267,
+  27.39954648526077,
+  32.71691609977324,
+  39.938321995464854,
+  45.186031746031745
+ ],
+ "vapes": [
+  1.6,
+  28.59954648526077
+ ],
+ "decors": [
+  "pont",
+  "markthal",
+  "port",
+  "willems"
+ ]
+}

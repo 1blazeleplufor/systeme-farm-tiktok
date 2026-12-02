@@ -1,0 +1,38 @@
+{
+  "nom": "jethaine",
+  "musique": "chanson.mp3",
+  "artiste": "PNL",
+  "morceau": "Je t'haine",
+  "ambiance": "chill",
+  "ville": "los_angeles",
+  "heure": "02:14",
+  "fait": [
+    "analyse",
+    "decoupe",
+    "lipsync",
+    "plan",
+    "apercu",
+    "rendu",
+    "controle"
+  ],
+  "extrait": {
+    "debut": 30.93,
+    "fin": 83.31226757369615,
+    "duree": 52.38226757369615,
+    "tempo": 123.046875,
+    "seuil_pause_db": 12,
+    "refrains": [
+      [
+        "2:02.51",
+        "2:28.19"
+      ],
+      [
+        "4:08.31",
+        "4:34.00"
+      ]
+    ],
+    "refrain_entier": false,
+    "alternatives": []
+  },
+  "tiktok_debut": 30.93
+}

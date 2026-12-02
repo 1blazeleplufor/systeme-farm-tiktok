@@ -1,0 +1,48 @@
+{
+ "danse": "rapide",
+ "bpm": 136,
+ "look": {
+  "drv_profil": "asiatique",
+  "drv_skin": "doree",
+  "drv_hair": "buzz",
+  "drv_col": "gris",
+  "drv_haircol": "noir",
+  "grl_profil": "metisse",
+  "grl_skin": "metisse",
+  "grl_hair": "tresses",
+  "grl_col": "sauge",
+  "grl_haircol": "noir"
+ },
+ "seq": [
+  "I",
+  "S0",
+  "M",
+  "L1",
+  "I",
+  "S2",
+  "M",
+  "L3",
+  "I"
+ ],
+ "cuts": [
+  7.035646258503402,
+  13.978412698412699,
+  19.202902494331067,
+  26.16888888888889,
+  31.37015873015873,
+  38.42902494331066,
+  43.56063492063492,
+  50.48018140589569
+ ],
+ "vapes": [
+  1.6,
+  27.36888888888889,
+  51.680181405895695
+ ],
+ "decors": [
+  "ocean_drive",
+  "brickell",
+  "plage",
+  "baie"
+ ]
+}

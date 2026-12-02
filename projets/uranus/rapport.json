@@ -1,0 +1,61 @@
+{
+  "analyse": {
+    "ok": true,
+    "quand": "2026-12-01 21:32:49",
+    "details": {
+      "duree_chanson": "4:00.20"
+    }
+  },
+  "decoupe": {
+    "ok": true,
+    "quand": "2026-12-01 21:34:17",
+    "details": {
+      "debut": "0:10.38",
+      "fin": "1:08.75",
+      "duree": "58.4s",
+      "tempo": "185bpm",
+      "refrain": "COUPÉ ou absent | 1:15.42-1:54.87, 2:59.75-3:38.50"
+    }
+  },
+  "lipsync": {
+    "ok": true,
+    "quand": "2026-12-01 21:34:18",
+    "details": {
+      "bouches_ouvertes": "70%",
+      "temps": 176
+    }
+  },
+  "plan": {
+    "ok": true,
+    "quand": "2026-12-01 21:34:18",
+    "details": {
+      "plans": "I S0 M L1 I S2 M L3 I S4 M L5",
+      "decors": "pont, markthal, port, willems, pont, markthal",
+      "look": "drv_profil=africain / drv_skin=ebene / drv_hair=buzz / drv_col=kaki / drv_haircol=noir / grl_profil=africaine / grl_skin=foncee / grl_hair=tresses / grl_col=creme / grl_haircol=brun"
+    }
+  },
+  "apercu": {
+    "ok": true,
+    "quand": "2026-12-01 21:34:19",
+    "details": {
+      "planche": "planche.png",
+      "luminosite": "44-60"
+    }
+  },
+  "rendu": {
+    "ok": true,
+    "quand": "2026-12-01 21:37:14",
+    "details": {
+      "fichier": "video.mp4"
+    }
+  },
+  "controle": {
+    "ok": true,
+    "quand": "2026-12-01 21:37:21",
+    "details": {
+      "format": "1080x1920@30",
+      "duree": "58.4s",
+      "son": "-12dB"
+    }
+  }
+}

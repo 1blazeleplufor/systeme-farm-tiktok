@@ -1,0 +1,62 @@
+{
+  "analyse": {
+    "ok": true,
+    "quand": "2026-12-01 22:31:56",
+    "details": {
+      "duree_chanson": "4:13.93"
+    }
+  },
+  "decoupe": {
+    "ok": true,
+    "quand": "2026-12-01 22:32:10",
+    "details": {
+      "debut": "1:32.69",
+      "fin": "2:32.03",
+      "duree": "59.3s",
+      "tempo": "103bpm",
+      "refrain": "entier dans l'extrait | 1:36.11-2:08.68, 3:25.80-3:58.45"
+    }
+  },
+  "lipsync": {
+    "ok": true,
+    "quand": "2026-12-01 22:32:11",
+    "details": {
+      "bouches_ouvertes": "78%",
+      "temps": 101
+    }
+  },
+  "plan": {
+    "ok": true,
+    "quand": "2026-12-02 09:45:45",
+    "details": {
+      "plans": "I S0 M L1 I S2 M",
+      "decors": "ocean_drive, brickell, plage",
+      "danse": "dansant (103 bpm)",
+      "look": "drv_profil=africain / drv_skin=ebene / drv_hair=buzz / drv_col=gris / drv_haircol=noir / grl_profil=europeenne / grl_skin=claire / grl_hair=longs / grl_col=sauge / grl_haircol=chatain"
+    }
+  },
+  "apercu": {
+    "ok": true,
+    "quand": "2026-12-02 09:45:46",
+    "details": {
+      "planche": "planche.png",
+      "luminosite": "48-60"
+    }
+  },
+  "rendu": {
+    "ok": true,
+    "quand": "2026-12-02 09:49:21",
+    "details": {
+      "fichier": "video.mp4"
+    }
+  },
+  "controle": {
+    "ok": true,
+    "quand": "2026-12-02 09:49:25",
+    "details": {
+      "format": "1080x1920@30",
+      "duree": "59.3s",
+      "son": "-11dB"
+    }
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "analyse": {
+    "ok": true,
+    "quand": "2026-12-01 22:22:46",
+    "details": {
+      "duree_chanson": "3:31.40"
+    }
+  },
+  "decoupe": {
+    "ok": true,
+    "quand": "2026-12-01 22:25:44",
+    "details": {
+      "debut": "1:09.70",
+      "fin": "2:01.57",
+      "duree": "51.9s",
+      "tempo": "123bpm",
+      "refrain": "non détecté"
+    }
+  },
+  "lipsync": {
+    "ok": true,
+    "quand": "2026-12-01 22:25:44",
+    "details": {
+      "bouches_ouvertes": "84%",
+      "temps": 105
+    }
+  },
+  "plan": {
+    "ok": true,
+    "quand": "2026-12-01 22:25:45",
+    "details": {
+      "plans": "I S0 M L1 I S2 M",
+      "decors": "downtown, hollywood, santa_monica",
+      "look": "drv_profil=africain / drv_skin=foncee / drv_hair=boucles / drv_col=blanc / drv_haircol=noir / grl_profil=asiatique / grl_skin=claire / grl_hair=longs / grl_col=rouge / grl_haircol=noir"
+    }
+  },
+  "apercu": {
+    "ok": true,
+    "quand": "2026-12-01 22:25:46",
+    "details": {
+      "planche": "planche.png",
+      "luminosite": "49-59"
+    }
+  },
+  "rendu": {
+    "ok": true,
+    "quand": "2026-12-01 22:29:02",
+    "details": {
+      "fichier": "video.mp4"
+    }
+  },
+  "controle": {
+    "ok": true,
+    "quand": "2026-12-01 22:29:11",
+    "details": {
+      "format": "1080x1920@30",
+      "duree": "51.9s",
+      "son": "-12dB"
+    }
+  }
+}

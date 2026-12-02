@@ -1,0 +1,43 @@
+{
+ "look": {
+  "drv_profil": "europeen",
+  "drv_skin": "claire",
+  "drv_hair": "taper",
+  "drv_col": "creme",
+  "drv_haircol": "brun_fonce",
+  "grl_profil": "asiatique",
+  "grl_skin": "claire",
+  "grl_hair": "longs",
+  "grl_col": "rose",
+  "grl_haircol": "noir"
+ },
+ "seq": [
+  "I",
+  "S0",
+  "M",
+  "L1",
+  "I",
+  "S2",
+  "M",
+  "L3"
+ ],
+ "cuts": [
+  9.05578231292517,
+  17.322086167800453,
+  23.54503401360544,
+  31.811337868480727,
+  38.01106575963719,
+  46.300589569161,
+  52.50031746031746
+ ],
+ "vapes": [
+  1.6,
+  33.01133786848073
+ ],
+ "decors": [
+  "downtown",
+  "hollywood",
+  "santa_monica",
+  "griffith"
+ ]
+}
