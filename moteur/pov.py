@@ -122,30 +122,46 @@ def draw_car_front(c, X, z, col, t):
         c.rectangle(hx - 0.22 * sc, hy - 0.04 * sc, 0.44 * sc, 0.08 * sc); c.set_source_rgb(1, 1, 1); c.fill()
 
 
+def car_z(i, d, t):
+    """Distance d'une voiture. Aucune ne surgit ni ne disparaît près de nous :
+    - voie de droite (on les double) : elles sortent par la droite de l'écran (z -> 1.3), puis reviennent tout au fond ;
+    - notre voie (elles s'éloignent) : elles partent au loin et s'effacent, sans jamais réapparaître devant nous ;
+    - en face : elles sortent par la gauche de l'écran, phares compris."""
+    if d["X"] == 0.0 and i == 0:
+        return 8.5 + 2 * math.sin(t * 0.35)
+    if d["v"] > 0:
+        return 6 + (d["z0"] - 6 + d["v"] * t) % 400
+    return 1.3 + (d["z0"] - 1.3 + d["v"] * t) % 88.7
+
+
+def car_alpha(z, zmax=90.0):
+    return max(0.0, min(1.0, (zmax - z) / 12))  # fondu au loin (là où elles sont minuscules) : 0 % au point de réapparition
+
+
 def draw_traffic(c, t):
     cars = []
     for i, d in enumerate(SAME):
-        if d["X"] == 0.0 and i == 0:
-            z = 8.5 + 2 * math.sin(t * 0.35)
-        else:
-            z = 6 + (d["z0"] - 6 + d["v"] * t) % 70
+        z = car_z(i, d, t)
         brake = (math.sin(t * 0.9 + i * 2.3) > 0.75)
         cars.append((z, "r", d, brake))
     for d in ONC:
-        z = 2 + (d["z0"] - (SPEED + 13) * t) % 85
+        z = 0.45 + (d["z0"] - (SPEED + 13) * t) % 86.45
         cars.append((z, "f", d, False))
     # median barrier
     a, b = proj(-2.6, 1.3, 70), proj(-2.6, 1.3, 1)
     a2, b2 = proj(-2.6, 0.5, 70), proj(-2.6, 0.5, 1)
     c.move_to(*a); c.line_to(*b); c.line_to(*b2); c.line_to(*a2); c.close_path(); c.set_source_rgb(0.25, 0.24, 0.3); c.fill()
     for z, kind, d, brake in sorted(cars, key=lambda v: -v[0]):
-        if z < 2.2:
+        a = car_alpha(z, 86.9 if kind == "f" else 90.0)
+        if a <= 0 or z < (1.3 if (kind == "r" and d["X"] != 0.0) else 0.45 if kind == "f" else 2.2):
             continue
         col = CAR_COLS[d["col"]]
+        c.push_group()
         if kind == "r":
             draw_car_rear(c, d["X"], z, col, t, brake)
         else:
             draw_car_front(c, d["X"], z, col, t)
+        c.pop_group_to_source(); c.paint_with_alpha(a)
 
 
 def draw_side_car(c, x, y, k, col, facing):

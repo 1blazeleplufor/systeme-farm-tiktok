@@ -543,6 +543,9 @@ def caption(c, t):
     c.set_font_size(58)
     line = f"{ARTISTE} – {MORCEAU}"
     e = c.text_extents(line)
+    if e.x_advance > W - 220:  # titre long : on réduit la police pour qu'il tienne dans le cadre
+        c.set_font_size(58 * (W - 220) / e.x_advance)
+        e = c.text_extents(line)
     note_w = 70
     tw = e.x_advance + note_w
     x, y = (W - tw) / 2, 300

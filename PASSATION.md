@@ -86,3 +86,11 @@ Villes disponibles : rotterdam, los_angeles, miami, paris, las_vegas (outils com
 ## Prochaines étapes possibles
 - Créer une nouvelle ville = écrire `moteur/<ville>.py` sur le modèle de `rotterdam.py` (décors de vitre + `ORDER`), et adapter la vue pare-brise (pont Erasmus dans `scene.py`/`pov.py`).
 - Première vidéo publiée : « Bouss – Pas de rôle », Rotterdam, chill, extrait 1:54.55–2:52.38 (calé sur le son TikTok), le 2026-12-01.
+
+## Journal — 2026-12-02
+- Circulation (pov.py) : plus aucune voiture qui surgit ou disparaît devant nous (sortie par le bord de l'écran ou fondu au loin). Les vidéos déjà publiées ne sont pas refaites (choix de Noë).
+- Nouvelle ville `casablanca` (DE JOUR, --heure 15:36) : Corniche, mosquée Hassan II, Twin Center + tramway, boulevard Art déco. Les villes de jour posent `JOUR = True` (pas de pluie/bokeh, lumière de soleil dans l'habitacle).
+- Paris v2 : monuments entiers dans les vitres (tour Eiffel avec phare et scintillement, Arc de Triomphe + illuminations rouges, pyramide du Louvre, Seine + pont Alexandre III), Sacré-Cœur au loin.
+- Titre trop long : la police se réduit pour tenir dans le cadre.
+- `look` dans projet.json : impose un look (ex. {"grl_hair":"chignon"}).
+- PNL – Le monde ou rien : pas de son officiel dans la bibliothèque TikTok → son du mp3 (offset `-`).

@@ -50,8 +50,9 @@ def shot_side_classy(c, t, mirrored=False):
     c.set_source(leather(0, H, (0.09, 0.07, 0.11))); c.paint()
     c.save(); win_path(c); c.clip()
     c.save(); c.scale(2, 2); c.set_source_surface(LOW, 0, 0); c.get_source().set_filter(cairo.FILTER_BILINEAR); c.paint(); c.restore()
-    # bokeh of city lights drifting past
-    for (u, v, r, col, sp) in BOKEH:
+    jour = getattr(P, "JOUR", False)
+    # bokeh of city lights drifting past (la nuit seulement)
+    for (u, v, r, col, sp) in ([] if jour else BOKEH):
         x = ((u * 1400 + t * 260 * sp) % 1400) - 150
         y = 360 + v * 800
         g = cairo.RadialGradient(x, y, r * 0.6, x, y, r)
@@ -59,10 +60,13 @@ def shot_side_classy(c, t, mirrored=False):
         c.set_source(g); c.arc(x, y, r, 0, 2 * math.pi); c.fill()
     # glass tint + gradient
     g = cairo.LinearGradient(0, 360, 0, 1190)
-    g.add_color_stop_rgba(0, 0.05, 0.0, 0.12, 0.35); g.add_color_stop_rgba(0.5, 0, 0, 0, 0); g.add_color_stop_rgba(1, 0.1, 0.0, 0.15, 0.35)
+    if jour:  # vitre teintée légère + reflet du soleil
+        g.add_color_stop_rgba(0, 0.1, 0.15, 0.2, 0.18); g.add_color_stop_rgba(0.5, 0, 0, 0, 0); g.add_color_stop_rgba(1, 0.1, 0.12, 0.15, 0.2)
+    else:
+        g.add_color_stop_rgba(0, 0.05, 0.0, 0.12, 0.35); g.add_color_stop_rgba(0.5, 0, 0, 0, 0); g.add_color_stop_rgba(1, 0.1, 0.0, 0.15, 0.35)
     c.set_source(g); c.paint()
     # fine rain: drops sliding backwards with the speed
-    for (u, v, r, sp) in DROPS:
+    for (u, v, r, sp) in ([] if jour else DROPS):
         x = ((u * 1100 + t * 90 * sp) % 1100) - 20
         y = 380 + v * 780 + 6 * math.sin(t * 2 + u * 10)
         c.move_to(x - r * 5 * sp, y + 1); c.line_to(x, y)

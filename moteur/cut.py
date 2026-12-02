@@ -783,10 +783,20 @@ def shot_mirror(c, t):
     c.save(); P.rrect(c, mx, my, mw, mh, 100); c.clip()
     # reflection: interior + rear window with city streaks behind
     g = P.leather(c, 0, my, 0, my + mh, (0.12, 0.09, 0.16)); c.set_source(g); c.paint()
-    c.rectangle(mx + 120, my + 40, mw - 240, 230); c.set_source_rgb(0.08, 0.05, 0.18); c.fill()
-    for i in range(14):
-        x = mx + 120 + ((i * 83 + t * 420) % (mw - 240))
-        glow(c, x, my + 120 + (i * 29) % 120, 26, S.WARM[i % 4], 0.8)
+    if getattr(RT, "JOUR", False):  # lunette arrière de jour : ciel clair, façades qui défilent
+        g2 = cairo.LinearGradient(0, my + 40, 0, my + 270); g2.add_color_stop_rgb(0, 0.55, 0.72, 0.88); g2.add_color_stop_rgb(1, 0.85, 0.82, 0.75)
+        c.rectangle(mx + 120, my + 40, mw - 240, 230); c.set_source(g2); c.fill()
+        c.save(); c.rectangle(mx + 120, my + 40, mw - 240, 230); c.clip()
+        for i in range(9):
+            x = mx + 120 + ((i * 131 + t * 300) % (mw - 120)) - 60
+            hh = 60 + (i * 37) % 110
+            c.rectangle(x, my + 270 - hh, 70 + (i * 23) % 50, hh); c.set_source_rgb(*[(0.95, 0.93, 0.88), (0.9, 0.82, 0.68), (0.86, 0.7, 0.52)][i % 3]); c.fill()
+        c.restore()
+    else:
+        c.rectangle(mx + 120, my + 40, mw - 240, 230); c.set_source_rgb(0.08, 0.05, 0.18); c.fill()
+        for i in range(14):
+            x = mx + 120 + ((i * 83 + t * 420) % (mw - 240))
+            glow(c, x, my + 120 + (i * 29) % 120, 26, S.WARM[i % 4], 0.8)
     P.amb_strip(c, [(mx + 40, my + 300), (mx + mw - 40, my + 290)], t, 5)
     DRV.draw_face(c, t, -215, my + 270, 0.86)
     GRL.draw_face(c, t, 215, my + 285, 0.84)
@@ -827,6 +837,17 @@ def cabin_light(c, t, k=1.0, windshield=True):
         c.move_to(120, 300); c.curve_to(400, 250, 680, 250, 960, 300); c.line_to(1080, 1020); c.line_to(0, 1020); c.close_path()
         c.set_fill_rule(cairo.FILL_RULE_EVEN_ODD); c.clip(); c.set_fill_rule(cairo.FILL_RULE_WINDING)
     c.set_operator(cairo.OPERATOR_ADD)
+    if getattr(RT, "JOUR", False):  # plein jour : habitacle baigné de soleil, ombres des palmiers/immeubles qui passent
+        c.set_source_rgba(1, 0.9, 0.72, 0.11 * k); c.paint()
+        u = (t % 3.4) / 3.4
+        _band(c, W + 400 - u * (W + 800), 330, (1, 0.9, 0.7), 0.16 * k)
+        c.set_operator(cairo.OPERATOR_OVER)
+        T3 = 1.9
+        u3 = (t % T3) / 0.5
+        if u3 <= 1:
+            _band(c, -300 + u3 * (W + 600), 120, (0, 0, 0), 0.10 * k * _bump(u3))
+        c.restore()
+        return
     T = 2.6
     n = math.floor(t / T)
     u = (t - n * T) / 1.0

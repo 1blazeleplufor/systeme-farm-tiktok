@@ -67,6 +67,8 @@ def env_rendu(cfg):
     e = dict(os.environ)
     e.update(PYTHONPATH=str(MOTEUR), LOOK_SEED=str(cfg.get("look_seed", cfg["nom"])), AMBIANCE=cfg["ambiance"], VILLE=cfg["ville"], ARTISTE=cfg["artiste"],
              MORCEAU=cfg["morceau"], HEURE=cfg.get("heure", "02:14"), PYTHONUTF8="1")
+    if cfg.get("look"):  # look imposé dans projet.json (clés non données = look classique)
+        e["LOOK"] = json.dumps(cfg["look"])
     return e
 
 
