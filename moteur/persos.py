@@ -139,8 +139,56 @@ def draw_hand(c, x, y, skin, sx=1, r=24):
     c.set_source_rgba(*lit(skin, 0.6), 0.8); c.set_line_width(2.2); c.stroke()
 
 
+def _curly_mass(c, hx, hy, R):
+    """Volume des boucles (taille d'un bonnet), descend sur les côtés jusque derrière les oreilles."""
+    c.new_sub_path()
+    c.move_to(hx - R * 1.02, hy + R * 0.42)
+    c.curve_to(hx - R * 1.32, hy - R * 0.1, hx - R * 1.3, hy - R * 1.38, hx, hy - R * 1.44)
+    c.curve_to(hx + R * 1.3, hy - R * 1.38, hx + R * 1.32, hy - R * 0.1, hx + R * 1.02, hy + R * 0.42)
+    c.curve_to(hx + R * 0.9, hy + R * 0.1, hx - R * 0.9, hy + R * 0.1, hx - R * 1.02, hy + R * 0.42)
+    c.close_path()
+
+
+def _curl_strokes(c, pts, col, rr_, seed=3, a=0.38):
+    """Boucles dessinées en spirales (pas en billes) sur une masse de cheveux."""
+    r = random.Random(seed)
+    for (x, y) in pts:
+        rad = rr_ * r.uniform(0.8, 1.2)
+        a0 = r.uniform(0, 6.28)
+        c.new_sub_path()
+        for k in range(0, 22):
+            ang = a0 + k * 0.42
+            rr2 = rad * (1 - k / 30)
+            px, py = x + rr2 * math.cos(ang), y + rr2 * math.sin(ang) * 0.85
+            c.line_to(px, py) if k else c.move_to(px, py)
+        c.set_source_rgba(*lit(col, 1.0, 0.18), a); c.set_line_width(2.6); c.stroke()
+        c.new_sub_path(); c.arc(x, y + rad * 0.15, rad * 0.9, 0.3, 2.6); c.set_source_rgba(0, 0, 0, 0.35); c.set_line_width(2.4); c.stroke()
+
+
+def _scallop(c, path, edge_pts, col, rr_):
+    """Masse de cheveux au contour ondulé : bosses sur le bord (avec contour), intérieur plein (sans couture)."""
+    for (x, y) in edge_pts:
+        circle(c, x, y, rr_)
+    path()
+    c.set_source_rgb(*INK); c.set_line_width(6); c.stroke()
+    for (x, y) in edge_pts:
+        circle(c, x, y, rr_)
+    path()
+    c.set_source_rgb(*col); c.fill()
+
+
+def _edge(hx, hy, R, rx, ry, a0, a1, n, cy=0.0):
+    return [(hx + rx * R * math.cos(math.pi + a0 + (a1 - a0) * k / (n - 1)), hy + cy * R + ry * R * math.sin(math.pi + a0 + (a1 - a0) * k / (n - 1))) for k in range(n)]
+
+
 def hair_back(c, p, hx, hy, R):
     h, col = p["hair"], p["hc"]
+    if h == "boucles_mi":                                      # la masse arrière dépasse sur les côtés, derrière les oreilles
+        dark = lit(col, 0.8)
+        edge = [(hx + sx * R * 1.16, hy + R * (0.32 - 0.22 * j)) for sx in (-1, 1) for j in range(4)]
+        _scallop(c, lambda: _curly_mass(c, hx, hy, R), edge, dark, R * 0.17)
+        _curl_strokes(c, [(hx + sx * R * 1.1, hy + R * (0.25 - 0.25 * j)) for sx in (-1, 1) for j in range(3)], dark, R * 0.13, 5, 0.4)
+        return
     if h == "afro":
         piece(c, lambda: ell(c, hx, hy - 18, R * 1.35, R * 1.3), col, lw=3, shadow=False)
     elif h == "hood":
@@ -152,6 +200,27 @@ def hair_back(c, p, hx, hy, R):
 
 def hair_front(c, p, hx, hy, R, t):
     h, col = p["hair"], p["hc"]
+    if h == "boucles_mi":
+        def top():                                             # calotte : du dessus de la tête jusqu'au front, dégage les oreilles
+            c.new_sub_path(); c.move_to(hx - R * 1.06, hy - R * 0.12)
+            c.curve_to(hx - R * 1.3, hy - R * 1.0, hx - R * 0.8, hy - R * 1.48, hx, hy - R * 1.46)
+            c.curve_to(hx + R * 0.8, hy - R * 1.48, hx + R * 1.3, hy - R * 1.0, hx + R * 1.06, hy - R * 0.12)
+            c.curve_to(hx + R * 0.9, hy - R * 0.36, hx + R * 0.55, hy - R * 0.56, hx, hy - R * 0.52)
+            c.curve_to(hx - R * 0.55, hy - R * 0.56, hx - R * 0.9, hy - R * 0.36, hx - R * 1.06, hy - R * 0.12); c.close_path()
+        edge = _edge(hx, hy, R, 1.18, 1.3, 0.08, math.pi - 0.08, 13, -0.14)
+        _scallop(c, top, edge, col, R * 0.19)
+        pts = []
+        for j, (yy, n, span) in enumerate(((-1.25, 4, 0.6), (-1.0, 6, 0.95), (-0.76, 6, 1.0))):
+            for k in range(n):
+                xx = -span + 2 * span * k / max(1, n - 1)
+                pts.append((hx + xx * R + (j % 2) * R * 0.1, hy + yy * R))
+        _curl_strokes(c, pts, col, R * 0.15, 11)
+        for (fx_, fy_) in ((hx - R * 0.3, hy - R * 0.56), (hx + R * 0.15, hy - R * 0.58)):       # deux mèches qui tombent sur le front
+            piece(c, lambda fx_=fx_, fy_=fy_: (c.move_to(fx_ - R * 0.12, fy_ - R * 0.1), c.curve_to(fx_ - R * 0.2, fy_ + R * 0.1, fx_ + R * 0.05, fy_ + R * 0.16, fx_ + R * 0.12, fy_ + R * 0.02), c.curve_to(fx_ + R * 0.05, fy_ - R * 0.08, fx_, fy_ - R * 0.12, fx_ - R * 0.12, fy_ - R * 0.1), c.close_path()), col, lw=2.2, shadow=False)
+        c.save(); top(); c.clip(); c.set_operator(cairo.OPERATOR_ADD)
+        c.move_to(hx - R * 0.6, hy - R * 1.2); c.curve_to(hx - R * 0.2, hy - R * 1.36, hx + R * 0.3, hy - R * 1.32, hx + R * 0.6, hy - R * 1.15)
+        c.set_source_rgba(0.35, 0.22, 0.12, 0.35); c.set_line_width(R * 0.14); c.stroke(); c.restore()
+        return
     if h in ("buzz", "taper", "cap", "boucles", "bouclettes", "tresses", "afro"):
         def cap():
             c.new_sub_path(); c.arc(hx, hy - R * 0.02, R * 1.02, math.pi * 1.04, math.pi * 1.96); c.line_to(hx + R * 0.9, hy - R * 0.5 - (6 if h == "taper" else 0)); c.curve_to(hx + R * 0.4, hy - R * 0.72, hx - R * 0.4, hy - R * 0.72, hx - R * 0.9, hy - R * 0.5 - (6 if h == "taper" else 0)); c.close_path()
@@ -467,6 +536,8 @@ def pose(p, t):
         if p.get("armrest"):
             q["arms"] = {-1: ("accoudoir", None), 1: ("accoudoir", None)}
             q["tilt"] += 0.07
+            if p.get("phone_hand"):                               # téléphone posé dans la main gauche, sur la cuisse
+                q["arms"][-1] = ("tient", (-46, -326))
             if p.get("smoke"):                                   # sa roulée : main de l'accoudoir à la bouche, de temps en temps
                 cyc = (t + seed * 2) % 8.0
                 up = ease((cyc - 1.0) / 0.55) - ease((cyc - 3.0) / 0.6)
@@ -750,6 +821,8 @@ def person(c, p, t, shade=1.0, legs=True):
         if p["role"] == "listener":                          # écouteurs filaires
             for sx in (-1, 1):
                 piece(c, lambda sx=sx: ell(c, hx + sx * R * 0.98, hy + R * 0.16, 11, 14), (0.98, 0.98, 1), lw=2.5, shadow=False)
+                if p.get("phone_hand"):
+                    continue
                 c.move_to(hx + sx * R * 0.98, hy + R * 0.3)
                 c.curve_to(hx + sx * R * 1.05, hy + R * 1.5, hx + sx * 36, -440, hx + sx * 28, -380)
                 c.set_source_rgba(*INK, 0.8); c.set_line_width(5); c.stroke_preserve(); c.set_source_rgb(0.97, 0.97, 1); c.set_line_width(2.6); c.stroke()
@@ -761,6 +834,29 @@ def person(c, p, t, shade=1.0, legs=True):
             piece(c, lambda: rrect(c, 8, -540, h[0] - 4, 18, 8), (0.15, 0.15, 0.2), lw=3, shadow=False)
         else:
             _cig(c, (14, -530), (h[0] + 36, h[1] - 8), t, leaf=(pr == "roulee"))
+    if p.get("phone_hand") and -1 in hands and not p.get("back"):
+        ph_ = hands[-1]
+        tilt_ = q["tilt"] + p.get("head_lean", 0.0)
+        def ear(sx):                                          # position réelle de l'écouteur (tête inclinée autour du cou)
+            px_, py_ = sx * R * 0.98, -566 + R * 0.3 - (-526)
+            ca, sa = math.cos(tilt_), math.sin(tilt_)
+            return (px_ * ca - py_ * sa, -526 + px_ * sa + py_ * ca)
+        y_split = (ph_[0] * 0.5 + 6, -420)
+        for sx in (-1, 1):                                    # les deux fils descendent du cou jusqu'au séparateur
+            e = ear(sx)
+            c.move_to(*e); c.curve_to(e[0] + sx * 6, e[1] + 60, sx * 22, -470, y_split[0], y_split[1])
+            c.set_source_rgba(*INK, 0.8); c.set_line_width(5); c.stroke_preserve(); c.set_source_rgb(0.97, 0.97, 1); c.set_line_width(2.6); c.stroke()
+        c.move_to(*y_split); c.curve_to(y_split[0] - 10, -360, ph_[0] + 30, ph_[1] - 90, ph_[0] + 4, ph_[1] - 40)     # un seul fil jusqu'au téléphone
+        c.set_source_rgba(*INK, 0.8); c.set_line_width(5); c.stroke_preserve(); c.set_source_rgb(0.97, 0.97, 1); c.set_line_width(2.6); c.stroke()
+        circle(c, y_split[0], y_split[1], 5); c.set_source_rgb(0.95, 0.95, 0.97); c.fill()
+        c.save(); c.translate(ph_[0], ph_[1] - 14); c.rotate(-0.35)
+        piece(c, lambda: rrect(c, -22, -40, 44, 80, 9), (0.08, 0.08, 0.1), lw=3, shadow=False)
+        c.rectangle(-17, -34, 34, 66); c.set_source_rgb(0.45, 0.35, 0.75); c.fill()                      # écran (pochette du son)
+        c.rectangle(-12, -26, 24, 24); c.set_source_rgb(0.95, 0.6, 0.4); c.fill()
+        c.rectangle(-12, 4, 24, 3); c.set_source_rgb(1, 1, 1); c.fill()
+        c.restore()
+        glow(c, ph_[0], ph_[1] - 20, 70, (0.6, 0.5, 1), 0.25)
+        draw_hand(c, ph_[0] + 6, ph_[1] + 8, skin, -1)
     if ball and not ball[2]:
         _ball(c, ball[0], ball[1], t)
     c.restore(); c.restore()

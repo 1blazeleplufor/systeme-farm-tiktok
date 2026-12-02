@@ -157,7 +157,7 @@ def make_cast():
         mk("foot", "debout", 1810, 1478, 0.84, 0.3, hat="bonnet", hatcol="vert", outfit="coupevent"),        # 8 la brésilienne
         mk("foot2", "debout", 2030, 1468, 0.84, 0, view="profil", facing=-1, hat=None),                       # 9 son partenaire
         dict(mk("listener", "chaise", 1100, 1645, 1.08, 0.0, outfit="survet", fit=(0.2, 0.09, 0.28), stripe=None, hat=None,
-                hair="bouclettes", hc=HAIRCOLS["noir"], skin=(0.78, 0.56, 0.4), shoes=ACCENTS["blanc"], pants=BLACKS[0],
+                hair="boucles_mi", hc=(0.27, 0.16, 0.09), skin=(0.78, 0.56, 0.4), phone_hand=True, shoes=ACCENTS["blanc"], pants=BLACKS[0],
                 beard="rase", armrest=True, smoke=True, chair=(0.15, 0.32, 0.26)), hero=True),
     ]
 
