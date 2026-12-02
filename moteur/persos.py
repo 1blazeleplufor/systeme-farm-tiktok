@@ -793,7 +793,7 @@ def person(c, p, t, shade=1.0, legs=True):
         piece(c, lambda: rrect(c, h[0] - 24, h[1] - 50, 48, 84, 9), (0.08, 0.08, 0.1), lw=3, shadow=False)
         c.rectangle(h[0] - 19, h[1] - 44, 38, 72); c.set_source_rgb(0.6, 0.82, 1); c.fill()
         for sx in (-1, 1):
-            draw_hand(c, hands[sx][0], hands[sx][1] + 6, skin, sx, 21)
+            draw_hand(c, h[0] + sx * 20, h[1] + 22, skin, sx, 21)
     elif pr in ("vape", "clope", "roulee") and 1 in hands and hands[1][1] > -455:
         h = hands[1]
         if pr == "vape":
@@ -896,7 +896,8 @@ def person(c, p, t, shade=1.0, legs=True):
         c.set_operator(cairo.OPERATOR_ADD)                                # liseré de lumière qui déborde autour de l'écran
         rrect(c, -23, -41, 46, 82, 10); c.set_source_rgba(0.55, 0.6, 1, 0.55); c.set_line_width(3); c.stroke()
         c.restore()
-        draw_hand(c, ph_[0] + 6, ph_[1] + 8, skin, -1)
+        draw_hand(c, ph_[0] + 4, ph_[1] + 14, skin, -1)
+        piece(c, lambda: ell(c, ph_[0] + 22, ph_[1] - 4, 8, 15, -0.3), lit(skin, 0.95), lw=2.4, shadow=False)      # pouce sur le bord
     if ball and not ball[2]:
         _ball(c, ball[0], ball[1], t)
     c.restore(); c.restore()
@@ -1119,11 +1120,11 @@ def person_profile(c, p, t, shade=1.0):
     rim(c, lambda: (seg_path(c, SHp, el, 52, 48), seg_path(c, el, hd, 48, 42)), -30, 100, 1.1, 0.2)
     if role in ("clope", "vaper") and not hand_at_mouth:
         _cig(c, (hd[0] + 4, hd[1] - 8), (hd[0] + 60, hd[1] - 20), t)
+    if role == "phone":                                      # téléphone d'abord, la main l'entoure par-dessus
+        piece(c, lambda: rrect(c, hd[0] - 4, hd[1] - 52, 22, 70, 6), (0.08, 0.08, 0.1), lw=2.5, shadow=False)
+        glow(c, 40, -540, 90, (0.5, 0.78, 1), 0.2)
     if role not in ("listen2", "laugher", "listener") and not hand_at_mouth:
         draw_hand(c, hd[0], hd[1], skin, 1)
-    if role == "phone":
-        piece(c, lambda: rrect(c, hd[0] - 4, hd[1] - 46, 22, 66, 6), (0.08, 0.08, 0.1), lw=2.5, shadow=False)
-        glow(c, 40, -540, 90, (0.5, 0.78, 1), 0.2)
     c.restore()
     # ---------- tête de profil
     c.save(); c.translate(0, -500 + bob); c.rotate(q["tilt"] * 0.6 + (0.18 if role == "phone" else 0)); c.scale(0.85, 0.85); c.translate(0, 500 - bob)
