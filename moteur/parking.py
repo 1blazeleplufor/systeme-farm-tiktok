@@ -149,8 +149,8 @@ def make_cast():
     return [
         mk("appel", "coffre", 150, 1262, 0.74, 0.4, hat="casquette", hatcol="beige"),                         # 1 assis sur le coffre
         mk("clope", "debout", 410, 1446, 0.76, 0.5, view="3/4", hat="bonnet", hatcol="rouge"),               # 2 clope, contre la Golf
-        mk("clope", "debout", 585, 1552, 0.96, 0, view="profil", facing=1, outfit="survet", stripe="blanc", hat="casquette_dos", hatcol="noir"),   # 3 clope, face à face
-        mk("talker", "debout", 760, 1556, 0.96, 0, view="profil", facing=-1, hat=None, beard="courte"),       # 4 il lui parle
+        mk("clope", "debout", 525, 1552, 0.96, 0, view="profil", facing=1, outfit="survet", stripe="blanc", hat="casquette_dos", hatcol="noir"),   # 3 clope, face à face
+        mk("talker", "debout", 815, 1556, 0.96, 0, view="profil", facing=-1, hat=None, beard="courte"),       # 4 il lui parle
         mk("listen2", "debout", 290, 1700, 1.05, 0, back=True, hat="bonnet", hatcol="noir"),                 # 5 de dos, devant
         mk("clope", "debout", 1320, 1430, 0.72, -0.4, hat=None, outfit="doudoune"),                          # 6 clope derrière
         mk("phone", "chaise", 1565, 1608, 0.95, -0.35, chair=(0.12, 0.17, 0.32), hat="bonnet", hatcol="bleu"),   # 7 sur sa chaise, téléphone

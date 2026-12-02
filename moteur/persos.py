@@ -952,7 +952,7 @@ def person_profile(c, p, t, shade=1.0):
         glow(c, 40, -540, 90, (0.5, 0.78, 1), 0.2)
     c.restore()
     # ---------- tête de profil
-    c.save(); c.translate(0, -500 + bob); c.rotate(q["tilt"] * 0.6 + (0.18 if role == "phone" else 0)); c.translate(0, 500 - bob)
+    c.save(); c.translate(0, -500 + bob); c.rotate(q["tilt"] * 0.6 + (0.18 if role == "phone" else 0)); c.scale(0.85, 0.85); c.translate(0, 500 - bob)
     hat = p.get("hat")
     piece(c, lambda: head_profile_path(c), skin, lw=3.5, shadow=False)
     c.save(); head_profile_path(c); c.clip()
