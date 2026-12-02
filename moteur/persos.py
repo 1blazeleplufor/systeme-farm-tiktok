@@ -152,7 +152,7 @@ def hair_back(c, p, hx, hy, R):
 
 def hair_front(c, p, hx, hy, R, t):
     h, col = p["hair"], p["hc"]
-    if h in ("buzz", "taper", "cap", "boucles", "tresses", "afro"):
+    if h in ("buzz", "taper", "cap", "boucles", "bouclettes", "tresses", "afro"):
         def cap():
             c.new_sub_path(); c.arc(hx, hy - R * 0.02, R * 1.02, math.pi * 1.04, math.pi * 1.96); c.line_to(hx + R * 0.9, hy - R * 0.5 - (6 if h == "taper" else 0)); c.curve_to(hx + R * 0.4, hy - R * 0.72, hx - R * 0.4, hy - R * 0.72, hx - R * 0.9, hy - R * 0.5 - (6 if h == "taper" else 0)); c.close_path()
         if h == "cap":
@@ -160,7 +160,7 @@ def hair_front(c, p, hx, hy, R, t):
             piece(c, lambda: rrect(c, hx - R * 0.95, hy - R * 0.58, R * 1.9, R * 0.2, 8), lit(p["fit"], 0.62), lw=3, shadow=False)
             piece(c, lambda: ell(c, hx + R * 0.1, hy - R * 0.34, R * 1.1, R * 0.17), lit(p["fit"], 0.62), lw=3, shadow=False)
         else:
-            vol = {"taper": 0.1, "buzz": 0.03, "boucles": 0.12, "tresses": 0.06, "afro": 0.05}.get(h, 0.06)
+            vol = {"taper": 0.1, "buzz": 0.03, "boucles": 0.12, "bouclettes": 0.13, "tresses": 0.06, "afro": 0.05}.get(h, 0.06)
             def cap():
                 c.save(); c.translate(hx, hy); c.scale(1 + vol * 0.4, 1 + vol); c.translate(-hx, -hy); head_path(c, hx, hy - R * vol * 0.3, R); c.restore()
             def line():                                                  # ligne d'implantation : tempes plus basses
@@ -187,6 +187,18 @@ def hair_front(c, p, hx, hy, R, t):
                     continue
                     c.set_source(g); c.paint()
             c.restore()
+            if h == "bouclettes":                                       # petites bouclettes serrées sur toute la calotte
+                c.save(); cap(); c.clip()
+                rb = random.Random(7)
+                for j in range(9):
+                    for k in range(-7, 8):
+                        bx_ = hx + k * R * 0.15 + (j % 2) * R * 0.075; by_ = hy - R * 1.12 + j * R * 0.1
+                        c.new_sub_path(); c.arc(bx_, by_, R * 0.085, rb.uniform(0, 3), rb.uniform(3.5, 6.2))
+                c.set_source_rgba(*lit(col, 1.0, 0.13), 0.6); c.set_line_width(2.2); c.stroke(); c.restore()
+                for k in range(-6, 7):                                   # frange de petites boucles sur le front
+                    cx_, cy_ = hx + k * R * 0.12, hy - R * 0.6 + abs(k) * R * 0.035 - (k % 2) * 3
+                    circle(c, cx_, cy_, R * 0.08); c.set_source_rgb(*col); c.fill()
+                    c.new_sub_path(); c.arc(cx_, cy_, R * 0.05, 0.5, 4.5); c.set_source_rgba(*lit(col, 1.0, 0.13), 0.6); c.set_line_width(1.8); c.stroke()
             if h == "boucles":
                 for k in range(-4, 5):
                     piece(c, lambda k=k: circle(c, hx + k * R * 0.21, hy - R * 0.86 + abs(k) * 4, R * 0.26), col, lw=2.5, shadow=False)
@@ -455,6 +467,15 @@ def pose(p, t):
         if p.get("armrest"):
             q["arms"] = {-1: ("accoudoir", None), 1: ("accoudoir", None)}
             q["tilt"] += 0.07
+            if p.get("smoke"):                                   # sa roulée : main de l'accoudoir à la bouche, de temps en temps
+                cyc = (t + seed * 2) % 8.0
+                up = ease((cyc - 1.0) / 0.55) - ease((cyc - 3.0) / 0.6)
+                q["arms"][1] = ("tient", (150 + (44 - 150) * up, -296 + (-528 + 296) * up))
+                q["prop"] = "roulee"; q["up"] = up
+                if up > 0.85:
+                    q["eyes"] = 0.0; q["mouth"] = 0.08
+                elif 3.1 < cyc < 3.5:
+                    q["mouth"] = 0.6
     elif role == "talker":
         a = t * 3.6 + seed
         q.update(tilt=0.06 * math.sin(t * 2.1 + seed), mouth=talk_amount(t, seed), brow=0.5 * math.sin(t * 3 + seed))
@@ -673,14 +694,14 @@ def person(c, p, t, shade=1.0, legs=True):
         c.rectangle(h[0] - 19, h[1] - 44, 38, 72); c.set_source_rgb(0.6, 0.82, 1); c.fill()
         for sx in (-1, 1):
             draw_hand(c, hands[sx][0], hands[sx][1] + 6, skin, sx, 21)
-    elif pr in ("vape", "clope") and 1 in hands and hands[1][1] > -455:
+    elif pr in ("vape", "clope", "roulee") and 1 in hands and hands[1][1] > -455:
         h = hands[1]
         draw_hand(c, h[0], h[1], skin, 1)
         if pr == "vape":
             piece(c, lambda: rrect(c, h[0] - 10, h[1] - 62, 20, 62, 9), (0.15, 0.15, 0.2), lw=3, shadow=False)
             glow(c, h[0], h[1] - 62, 18, (0.5, 0.9, 1), 0.5)
         else:
-            _cig(c, (h[0] - 4, h[1] - 6), (h[0] + 52, h[1] - 22), t)
+            _cig(c, (h[0] - 4, h[1] - 6), (h[0] + 52, h[1] - 22), t, leaf=(pr == "roulee"))
     elif pr == "tel_oreille" and 1 in hands:
         piece(c, lambda: rrect(c, hands[1][0] - 22, hands[1][1] - 40, 30, 70, 8), (0.08, 0.08, 0.1), lw=2.5, shadow=False)
         draw_hand(c, hands[1][0], hands[1][1], skin, 1)
@@ -733,13 +754,13 @@ def person(c, p, t, shade=1.0, legs=True):
                 c.curve_to(hx + sx * R * 1.05, hy + R * 1.5, hx + sx * 36, -440, hx + sx * 28, -380)
                 c.set_source_rgba(*INK, 0.8); c.set_line_width(5); c.stroke_preserve(); c.set_source_rgb(0.97, 0.97, 1); c.set_line_width(2.6); c.stroke()
     c.restore()
-    if pr in ("vape", "clope") and 1 in hands and hands[1][1] <= -455:     # main à la bouche : devant le visage
+    if pr in ("vape", "clope", "roulee") and 1 in hands and hands[1][1] <= -455:     # main à la bouche : devant le visage
         h = hands[1]
         draw_hand(c, h[0], h[1], skin, 1)
         if pr == "vape":
             piece(c, lambda: rrect(c, 8, -540, h[0] - 4, 18, 8), (0.15, 0.15, 0.2), lw=3, shadow=False)
         else:
-            _cig(c, (14, -530), (h[0] + 36, h[1] - 8), t)
+            _cig(c, (14, -530), (h[0] + 36, h[1] - 8), t, leaf=(pr == "roulee"))
     if ball and not ball[2]:
         _ball(c, ball[0], ball[1], t)
     c.restore(); c.restore()
@@ -747,14 +768,26 @@ def person(c, p, t, shade=1.0, legs=True):
         vape_cloud(c, p.get("x", 0) + 10 * s, p.get("y", 0) - 535 * s, t, p["seed"], s)
 
 
-def _cig(c, a, b, t):
-    """Cigarette tenue entre les doigts : filtre côté a, bout incandescent côté b, fumée qui monte."""
+def _cig(c, a, b, t, leaf=False):
+    """Cigarette tenue entre les doigts : filtre côté a, bout incandescent côté b, fumée qui monte.
+    leaf=True : roulée dans une feuille de tabac (brune, plus épaisse, nervures)."""
     ang = math.atan2(b[1] - a[1], b[0] - a[0])
-    L = math.hypot(b[0] - a[0], b[1] - a[1])
+    L = math.hypot(b[0] - a[0], b[1] - a[1]) * (1.15 if leaf else 1.0)
+    b = (a[0] + L * math.cos(ang), a[1] + L * math.sin(ang))
     c.save(); c.translate(*a); c.rotate(ang)
-    piece(c, lambda: rrect(c, 0, -6, L, 12, 4), (0.97, 0.96, 0.93), lw=2.2, shadow=False)
-    c.rectangle(0, -5, 14, 10); c.set_source_rgb(0.85, 0.6, 0.35); c.fill()
-    c.rectangle(L - 6, -5, 6, 10); c.set_source_rgb(1, 0.45, 0.12); c.fill()
+    if leaf:
+        piece(c, lambda: (c.move_to(0, -6), c.line_to(L, -9), c.line_to(L, 9), c.line_to(0, 6), c.close_path()), (0.42, 0.27, 0.14), lw=2.4, shadow=False)
+        for k in range(1, 6):                                                     # feuille enroulée en spirale
+            x0 = L * k / 6
+            c.move_to(x0 - 8, -8); c.line_to(x0 + 6, 8)
+        c.set_source_rgba(0.22, 0.12, 0.05, 0.7); c.set_line_width(2); c.stroke()
+        c.move_to(4, -2); c.line_to(L - 4, -4); c.set_source_rgba(0.75, 0.55, 0.3, 0.45); c.set_line_width(2); c.stroke()
+        c.rectangle(L - 7, -9, 7, 18); c.set_source_rgb(0.35, 0.33, 0.32); c.fill()                # cendre
+        c.rectangle(L - 3, -8, 3, 16); c.set_source_rgb(1, 0.42, 0.1); c.fill()
+    else:
+        piece(c, lambda: rrect(c, 0, -6, L, 12, 4), (0.97, 0.96, 0.93), lw=2.2, shadow=False)
+        c.rectangle(0, -5, 14, 10); c.set_source_rgb(0.85, 0.6, 0.35); c.fill()
+        c.rectangle(L - 6, -5, 6, 10); c.set_source_rgb(1, 0.45, 0.12); c.fill()
     c.restore()
     glow(c, b[0], b[1], 18, (1, 0.45, 0.1), 0.8)
     c.move_to(*b)
@@ -891,15 +924,16 @@ def person_profile(c, p, t, shade=1.0):
     bob = q["bounce"]
     # ---------- jambes : jambe du fond puis jambe proche, petit écart
     ready = role == "foot2"
-    for k, (hx_, kx, fx, col) in enumerate(((-6, -2, -22, lit(pants, 0.72)), (8, 18, 22, pants))):
-        hip, knee, ank = (hx_, -262), (kx + (14 if ready else 0), -140 + (6 if ready else 0)), (fx, -44)
+    for k, (hx_, kx, fx, col) in enumerate(((-6, -2, -22, lit(pants, 0.72)), (8, 24, 26, pants))):
+        relax = 10 if (k == 1 and not ready) else 0                 # genou de la jambe proche un peu plié : posé, pas raide
+        hip, knee, ank = (hx_, -262), (kx + relax + (14 if ready else 0), -140 + (6 if ready else 0)), (fx, -44)
         chain(c, [(hip, knee, 70, 60), (knee, ank, 60, 50)], col)
         chain(c, [((ank[0], ank[1] - 6), (ank[0], ank[1] + 4), 62, 62)], lit(col, 0.85), 3)
         sneaker_side(c, ank[0] + 6, ank[1] + 34, lit(p["shoes"], 0.75 if k == 0 else 1.0))
         if p.get("stripe") and k == 1:
             c.move_to(hip[0] - 2, hip[1]); c.line_to(knee[0], knee[1]); c.line_to(ank[0], ank[1] - 8)
             c.set_source_rgba(*ACCENTS.get(p["stripe"], (1, 1, 1)), 0.9); c.set_line_width(5); c.stroke()
-    c.save(); c.translate(0, -262 + bob); c.rotate(0.08 if ready else q["lean"] * 0.5); c.translate(0, 262 - bob)
+    c.save(); c.translate(0, -262 + bob); c.rotate(0.08 if ready else 0.035 + q["lean"] * 0.5); c.translate(0, 262 - bob)
     # ---------- bras du fond (derrière le buste)
     chain(c, [((-4, -440), (-12, -350), 50, 46), ((-12, -350), (8, -290), 46, 40)], far)
     # ---------- buste de profil
@@ -944,7 +978,8 @@ def person_profile(c, p, t, shade=1.0):
         el, hd = (12, -350), (40, -282)
     else:                                                    # main dans la poche ventrale
         el, hd = (14, -352), (36, -300)
-    chain(c, [(SHp, el, 52, 48), (el, hd, 48, 42)], lit(fit, 1.05))
+    union(c, [lambda: seg_path(c, SHp, el, 52, 48), lambda: seg_path(c, el, hd, 48, 42)], lit(fit, 1.05))
+    rim(c, lambda: (seg_path(c, SHp, el, 52, 48), seg_path(c, el, hd, 48, 42)), -30, 100, 1.1, 0.2)
     if role not in ("listen2", "laugher", "listener") and not (role == "foot2" and False):
         draw_hand(c, hd[0], hd[1], skin, 1)
     if role == "phone":
