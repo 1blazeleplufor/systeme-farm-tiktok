@@ -77,34 +77,16 @@ def occupant(sl, i, tt):
     return p, a, slide
 
 
-def draw_person_at(c, p, x, z, tt, seated, alpha=1.0, shade=0.92, ghost=False):
-    fx, fy = proj(x, 0.0, z)
+def draw_person_at(c, p, x, z, tt, is_seated, alpha=1.0, shade=0.92, ghost=False):
+    fx, fy = proj(x, 0.0 if not is_seated else 0.45, z)
     k = unit_scale(z)
-    c.save()
-    c.push_group()
+    c.save(); c.push_group()
     c.translate(fx, fy); c.scale(k, k)
-    if seated:
-        c.save(); c.translate(0, 95)
-        c.rectangle(-400, -1200, 800, 1200 - 248); c.clip()          # on ne garde que le haut du corps
-        K.person(c, p, tt, shade)
-        c.restore()
-        pants = lit(p["pants"], shade)
-        for sx in (-1, 1):                                                       # jambes assises (cuisses vers nous, tibias)
-            K.limb(c, (sx * 36, -168), (sx * 44, -120), pants, 70)
-            K.limb(c, (sx * 44, -118), (sx * 48, -30), pants, 56)
-            piece(c, lambda sx=sx: ell(c, sx * 50, -12, 44, 22), p["shoes"], lw=3, shadow=False)
-        if p.get("vest"):                                                        # son sac à dos sur les genoux, mains posées dessus
-            piece(c, lambda: rrect(c, -118, -270, 236, 170, 44), (0.13, 0.14, 0.18), lw=3.5)
-            piece(c, lambda: rrect(c, -80, -210, 160, 80, 24), (0.17, 0.18, 0.23), lw=2.5, shadow=False)
-            c.move_to(-60, -268); c.curve_to(-60, -300, 60, -300, 60, -268); c.set_source_rgb(*INK); c.set_line_width(12); c.stroke()
-            c.rectangle(-70, -170, 140, 8); c.set_source_rgba(0.85, 0.88, 0.9, 0.8); c.fill()
-            for sx in (-1, 1):
-                piece(c, lambda sx=sx: circle(c, sx * 52, -262, 24), p["skin"], lw=3, shadow=False)
+    if is_seated:
+        K.seated(c, p, tt, shade, "avant", bag=bool(p.get("vest")))
     else:
         K.person(c, p, tt, shade)
-    c.pop_group_to_source()
-    c.paint_with_alpha(alpha)
-    c.restore()
+    c.pop_group_to_source(); c.paint_with_alpha(alpha); c.restore()
 
 
 # ------------------------------------------------------------------ dehors : lumières de la ville qui défilent
@@ -257,8 +239,8 @@ def reflection_shot(c, t):
     c.restore()
     # son reflet, immobile, sur la vitre
     c.push_group()
-    c.translate(W * 0.52, H * 1.08); c.scale(2.6, 2.6)
-    K.person(c, HERO, t, 1.0)
+    c.translate(W * 0.5, H * 0.86); c.scale(2.3, 2.3)
+    K.seated(c, HERO, t, 1.0, "avant", bag=True)                # assis, comme dans le bus
     g = c.pop_group()
     c.save(); c.set_source(g); c.paint_with_alpha(0.42); c.restore()
     c.set_source_rgba(0.5, 0.7, 1, 0.06); c.paint()
@@ -303,7 +285,7 @@ def exterior_shot(c, t, u):
         c.set_source_rgba(0.55, 0.75, 0.85, 0.35); c.rectangle(wx, -Hh + 60, 250, 300); c.fill()
         c.rectangle(wx, -Hh + 250, 250, 110); c.set_source_rgb(0.12, 0.2, 0.45); c.fill()      # dossiers bleus
         if i == 3:                                               # lui, tête contre la vitre
-            c.translate(wx + 120, -Hh + 60 + 405); c.scale(0.55, 0.55); K.person(c, HERO, t, 0.95)
+            c.translate(wx + 120, -Hh + 60 + 300); c.scale(0.55, 0.55); K.seated(c, HERO, t, 0.95, "avant", bag=True)
         else:
             r = random.Random(int(tt / 1.1) * 7 + i)
             if r.random() < 0.6:                                 # silhouettes en accéléré

@@ -119,34 +119,48 @@ def pick(d, k):
     return d[k] if k in d else rr.choice(list(d.values()))
 
 
-# cast : (rôle, x monde, y pieds, échelle, style)
+# cast v2 : tous en noir (tenues différentes), couleurs sur chaussures et couvre-chefs, éparpillés
+import persos as PS
+from persos import person, seated, vape_cloud, camping_chair, BLACKS, ACCENTS
+for _k, _v in (("RIM", PS.RIM),):
+    pass
+HATS = ["capuche", "bonnet", "bonnet", "casquette", "casquette", "casquette_dos", None]
+HATCOLS = ["rouge", "beige", "vert", "bleu", "creme", "orange", "noir", "blanc"]
+SHOES = ["blanc", "blanc", "gris", "rouge", "orange", "beige", "noir"]
+
+
+def mk(role, kind, x, y, s, turn=0.0, **kw):
+    sk = rr.choice(["claire", "doree", "mate", "metisse", "foncee", "ebene"])
+    p = dict(role=role, kind=kind, x=x, y=y, s=s, turn=turn, seed=rr.uniform(0, 9), outfit=rr.choice(PS.OUTFITS),
+             fit=rr.choice(BLACKS), pants=rr.choice(BLACKS), shoes=ACCENTS[rr.choice(SHOES)], skin=SKINS[sk],
+             hair=rr.choice(["taper", "buzz", "boucles", "buzz"]), hc=HAIRCOLS[rr.choice(["noir", "noir", "brun", "chatain"])],
+             hat=rr.choice(HATS), hatcol=rr.choice(HATCOLS), beard=rr.choice([None, "rase", "courte", None]),
+             stripe=rr.choice([None, None, "blanc", "rouge"]))
+    p.update(kw)
+    if p["outfit"] != "survet":
+        p["stripe"] = None
+    return p
+
+
 def make_cast():
-    skins = list(SKINS)
-    rr.shuffle(skins)
-    fits = [f for f in FITS if f not in ("creme", "blanc")]
-    rr.shuffle(fits)
-    pants = list(PANTS)
-    hairs = ["buzz", "taper", "boucles", "afro", "tresses", "cap", "hood", "buzz"]
-    rr.shuffle(hairs)
-    cast = []
-    # (rôle, x, y pieds, échelle, orientation de la tête -1 gauche .. 1 droite)
-    spec = [("leaner", 455, 1452, 0.84, 0.5), ("phone", 955, 1446, 0.84, -0.15), ("leaner2", 1255, 1450, 0.84, 0.35),
-            ("talker", 610, 1548, 1.0, 0.6), ("laugher", 795, 1562, 1.0, -0.5), ("vaper", 1405, 1556, 1.0, 0.35),
-            ("leaner3", 1610, 1540, 0.98, -0.6), ("listener", 1100, 1600, 1.1, 0.0)]
-    for i, (role, x, y, s, turn) in enumerate(spec):
-        if role == "listener":
-            fit, hair, skin = LOOK.get("fit", "creme"), LOOK.get("hair", "taper"), LOOK.get("skin", rr.choice(["mate", "metisse", "claire", "foncee"]))
-            fit = FITS[fit] if isinstance(fit, str) else fit
-        else:
-            fit, hair, skin = FITS[fits[i % len(fits)]], hairs[i % len(hairs)], skins[i % len(skins)]
-        cast.append(dict(role=role, x=x, y=y, s=s, fit=fit, hair=hair, skin=SKINS[skin] if isinstance(skin, str) else skin,
-                         hc=HAIRCOLS[rr.choice(list(HAIRCOLS)) if role != "listener" else LOOK.get("haircol", "noir")],
-                         pants=PANTS[pants[i % len(pants)]], shoes=(0.95, 0.95, 0.96) if i % 2 == 0 else (0.15, 0.15, 0.18), seed=i * 1.37, turn=turn))
-    return cast
+    return [
+        mk("appel", "coffre", 205, 1335, 0.8, 0.4),                       # assis sur le coffre de la Golf
+        mk("vaper", "debout", 470, 1440, 0.78, 0.55),
+        mk("talker", "debout", 640, 1560, 0.98, 0.75),                      # face à face
+        mk("laugher", "debout", 795, 1578, 0.98, -0.75),
+        mk("clope", "debout", 1330, 1428, 0.76, -0.3, outfit="survet", stripe="blanc"),
+        mk("phone", "chaise", 1565, 1608, 0.95, -0.35, chair=(0.12, 0.17, 0.32)),
+        mk("foot", "debout", 1830, 1470, 0.84, 0.0, hat="casquette_dos"),
+        mk("listen2", "debout", 1995, 1418, 0.72, -0.6),
+        dict(mk("listener", "chaise", 1100, 1645, 1.08, 0.0, outfit="doudoune", hat="bonnet", hatcol=K_HERO_HAT, shoes=ACCENTS["blanc"],
+                beard="rase", armrest=True, chair=(0.15, 0.32, 0.26)), hero=True),
+    ]
 
 
+K_HERO_HAT = LOOK.get("hatcol", "creme")
 CAST = make_cast()
-CEN = next(p for p in CAST if p["role"] == "listener")
+CEN = dict(x=1100, y=1100, s=1.05)
+FG = mk("listen2", "dos", 1640, 2330, 1.7, 0.0, back=True, hat="capuche")
 
 
 # ------------------------------------------------------------------ décor fixe (pré-rendu, 2200 x 2400)
@@ -279,6 +293,43 @@ def lamp_lights(c, t):
 
 
 # ------------------------------------------------------------------ personnages
+RIM = {"l": (0.62, 0.42, 1.0), "r": (1.0, 0.72, 0.45), "k": 0.42}     # liseré de lumière (gauche froid, droite chaud), réglable par scénario
+
+
+def head_path(c, hx, hy, R):
+    """Tête en œuf : crâne rond, mâchoire marquée, menton."""
+    c.new_sub_path()
+    c.move_to(hx, hy - 1.04 * R)
+    for sx in (1, -1):
+        if sx == 1:
+            c.curve_to(hx + 0.62 * R, hy - 1.04 * R, hx + 0.98 * R, hy - 0.6 * R, hx + 0.97 * R, hy - 0.05 * R)
+            c.curve_to(hx + 0.96 * R, hy + 0.45 * R, hx + 0.74 * R, hy + 0.84 * R, hx + 0.34 * R, hy + 1.01 * R)
+            c.curve_to(hx + 0.14 * R, hy + 1.09 * R, hx - 0.14 * R, hy + 1.09 * R, hx - 0.34 * R, hy + 1.01 * R)
+        else:
+            c.curve_to(hx - 0.74 * R, hy + 0.84 * R, hx - 0.96 * R, hy + 0.45 * R, hx - 0.97 * R, hy - 0.05 * R)
+            c.curve_to(hx - 0.98 * R, hy - 0.6 * R, hx - 0.62 * R, hy - 1.04 * R, hx, hy - 1.04 * R)
+    c.close_path()
+
+
+def rim(c, path, x0, x1, k=1.0):
+    """Liseré de lumière sur les deux bords d'une forme (donne du volume, effet « clip »)."""
+    w = x1 - x0
+    c.save(); path(); c.clip(); c.set_operator(cairo.OPERATOR_ADD)
+    for (xa, xb, col) in ((x0, x0 + 0.3 * w, RIM["l"]), (x1, x1 - 0.3 * w, RIM["r"])):
+        g = cairo.LinearGradient(xa, 0, xb, 0)
+        g.add_color_stop_rgba(0, *col, RIM["k"] * k); g.add_color_stop_rgba(0.35, *col, RIM["k"] * k * 0.35); g.add_color_stop_rgba(1, *col, 0)
+        c.set_source(g); c.paint()
+    c.restore()
+
+
+def draw_hand(c, x, y, skin, sx=1, r=24):
+    """Main en papier découpé : paume + pouce."""
+    piece(c, lambda: ell(c, x - sx * r * 0.72, y - r * 0.25, r * 0.36, r * 0.55, -sx * 0.5), lit(skin, 0.95), lw=2.6, shadow=False)
+    piece(c, lambda: ell(c, x, y, r * 0.88, r * 1.02), skin, lw=3, shadow=False)
+    c.move_to(x - r * 0.35, y + r * 0.55); c.line_to(x - r * 0.35, y + r * 0.9); c.move_to(x + r * 0.05, y + r * 0.62); c.line_to(x + r * 0.05, y + r * 0.98)
+    c.set_source_rgba(*lit(skin, 0.6), 0.8); c.set_line_width(2.2); c.stroke()
+
+
 def hair_back(c, p, hx, hy, R):
     h, col = p["hair"], p["hc"]
     if h == "afro":
@@ -300,7 +351,33 @@ def hair_front(c, p, hx, hy, R, t):
             piece(c, lambda: rrect(c, hx - R * 0.95, hy - R * 0.58, R * 1.9, R * 0.2, 8), lit(p["fit"], 0.62), lw=3, shadow=False)
             piece(c, lambda: ell(c, hx + R * 0.1, hy - R * 0.34, R * 1.1, R * 0.17), lit(p["fit"], 0.62), lw=3, shadow=False)
         else:
+            vol = {"taper": 0.1, "buzz": 0.03, "boucles": 0.12, "tresses": 0.06, "afro": 0.05}.get(h, 0.06)
+            def cap():
+                c.save(); c.translate(hx, hy); c.scale(1 + vol * 0.4, 1 + vol); c.translate(-hx, -hy); head_path(c, hx, hy - R * vol * 0.3, R); c.restore()
+            def line():                                                  # ligne d'implantation : tempes plus basses
+                c.move_to(hx - R * 1.2, hy + R * 0.05); c.line_to(hx - R * 0.98, hy - R * 0.12)
+                c.curve_to(hx - R * 0.82, hy - R * 0.55, hx - R * 0.4, hy - R * 0.6, hx, hy - R * 0.58)
+                c.curve_to(hx + R * 0.4, hy - R * 0.6, hx + R * 0.82, hy - R * 0.55, hx + R * 0.98, hy - R * 0.12)
+                c.line_to(hx + R * 1.2, hy + R * 0.05); c.line_to(hx + R * 1.2, hy - R * 1.6); c.line_to(hx - R * 1.2, hy - R * 1.6); c.close_path()
+            c.save(); line(); c.clip()
             piece(c, cap, col, lw=3, shadow=False)
+            c.restore()
+            c.save(); line(); c.clip(); cap(); c.clip()                                    # reflet brillant dans les cheveux
+            c.set_source_rgba(*lit(col, 1.0, 0.35), 0.35)
+            c.move_to(hx - R * 0.5, hy - R * 0.9); c.curve_to(hx - R * 0.1, hy - R * 1.02, hx + R * 0.3, hy - R * 0.98, hx + R * 0.55, hy - R * 0.82)
+            c.set_line_width(R * 0.12); c.stroke()
+            for k in range(-5, 6):                                       # mèches (texture)
+                c.move_to(hx + k * R * 0.16, hy - R * 0.62); c.line_to(hx + k * R * 0.19, hy - R * 0.95)
+            c.set_source_rgba(*lit(col, 1.0, 0.18), 0.35); c.set_line_width(2.2); c.stroke()
+            if h == "taper":                                             # dégradé sur les côtés
+                for sx in (-1, 1):
+                    g = cairo.LinearGradient(0, hy + R * 0.1, 0, hy - R * 0.5)
+                    c.save(); c.rectangle(hx + (R * 0.55 if sx > 0 else -R * 1.3), hy - R * 0.6, R * 0.75, R * 0.8); c.clip()
+                    g.add_color_stop_rgba(0, *p["skin"], 0.6); g.add_color_stop_rgba(1, *p["skin"], 0)
+                    c.set_source(g); c.paint(); c.restore()
+                    continue
+                    c.set_source(g); c.paint()
+            c.restore()
             if h == "boucles":
                 for k in range(-4, 5):
                     piece(c, lambda k=k: circle(c, hx + k * R * 0.21, hy - R * 0.86 + abs(k) * 4, R * 0.26), col, lw=2.5, shadow=False)
@@ -316,9 +393,25 @@ def face(c, p, hx, hy, R, mouth, eyes_open, gaze_x, gaze_y, brow, t, smile=0.0):
         vis = 1 - max(0.0, sx * tu) * 1.6
         if vis > 0.15:
             piece(c, lambda sx=sx, vis=vis: ell(c, hx + sx * R * (0.97 - 0.1 * abs(tu)), hy + R * 0.08, R * 0.16 * vis, R * 0.24), lit(skin, 0.9), lw=3, shadow=False)
-    piece(c, lambda: ell(c, hx, hy, R * 0.96, R * 1.04), skin, lw=3.5, shadow=False)
+    for sx in (-1, 1):                                    # creux de l'oreille
+        vis = 1 - max(0.0, sx * tu) * 1.6
+        if vis > 0.4:
+            ell(c, hx + sx * R * (0.97 - 0.1 * abs(tu)), hy + R * 0.1, R * 0.07 * vis, R * 0.13); c.set_source_rgba(*lit(skin, 0.6), 0.8); c.fill()
+    piece(c, lambda: head_path(c, hx, hy, R), skin, lw=3.5, shadow=False)
+    c.save(); head_path(c, hx, hy, R); c.clip()
+    fx = hx + tu * R * 0.34
+    for sx in (-1, 1):                                    # joues
+        ell(c, fx + sx * R * 0.5, hy + R * 0.32, R * 0.2, R * 0.12); c.set_source_rgba(0.85, 0.3, 0.3, 0.06); c.fill()
+    beard = p.get("beard")
+    if beard:                                             # barbe courte / mal rasé
+        c.move_to(hx - R, hy + R * 0.25); c.curve_to(hx - R * 0.6, hy + R * 0.42, hx - R * 0.25, hy + R * 0.38, hx, hy + R * 0.4)
+        c.curve_to(hx + R * 0.25, hy + R * 0.38, hx + R * 0.6, hy + R * 0.42, hx + R, hy + R * 0.25); c.line_to(hx + R, hy + 1.3 * R); c.line_to(hx - R, hy + 1.3 * R); c.close_path()
+        c.set_source_rgba(*p["hc"], 0.85 if beard == "courte" else 0.32); c.fill()
+        ell(c, fx + tu * R * 0.06, hy + R * 0.56, R * 0.3, R * 0.11); c.set_source_rgb(*skin); c.fill()   # autour de la bouche
+    c.restore()
+    rim(c, lambda: head_path(c, hx, hy, R), hx - R, hx + R)
     # ombre douce du côté opposé à la lumière (lampadaire au-dessus) : bas du visage
-    c.save(); ell(c, hx, hy, R * 0.96, R * 1.04); c.clip()
+    c.save(); head_path(c, hx, hy, R); c.clip()
     g = cairo.LinearGradient(0, hy - R, 0, hy + R)
     g.add_color_stop_rgba(0, 1, 0.9, 0.7, 0.10); g.add_color_stop_rgba(0.6, 0, 0, 0, 0.0); g.add_color_stop_rgba(1, 0.1, 0.0, 0.15, 0.22)
     c.set_source(g); c.paint(); c.restore()
@@ -336,7 +429,9 @@ def face_details(c, p, hx, hy, R, mouth, eyes_open, gx, gy, brow, smile):
         if eyes_open > 0.25:
             ell(c, ex, ey, rx, ry); c.set_source_rgb(0.98, 0.97, 0.95); c.fill_preserve(); c.set_source_rgb(*INK); c.set_line_width(2.5); c.stroke()
             c.save(); ell(c, ex, ey, rx, ry); c.clip()
-            circle(c, ex + (gx + tu * 0.8) * rx * 0.55, ey + gy * ry * 0.4 + ry * 0.12, R * 0.085); c.set_source_rgb(0.1, 0.06, 0.05); c.fill()
+            px_, py_ = ex + (gx + tu * 0.8) * rx * 0.55, ey + gy * ry * 0.4 + ry * 0.12
+            circle(c, px_, py_, R * 0.11); c.set_source_rgb(*p.get("iris", (0.36, 0.22, 0.12))); c.fill()
+            circle(c, px_, py_, R * 0.06); c.set_source_rgb(0.05, 0.03, 0.03); c.fill()
             circle(c, ex + (gx + tu * 0.8) * rx * 0.55 - R * 0.03, ey + gy * ry * 0.4 - R * 0.0, R * 0.025); c.set_source_rgb(1, 1, 1); c.fill()
             c.rectangle(ex - rx * 1.2, ey - ry * 1.2, rx * 2.4, ry * 2.4 * lid); c.set_source_rgb(*lit(p["skin"], 0.88)); c.fill()   # paupière
             c.restore()
@@ -351,6 +446,8 @@ def face_details(c, p, hx, hy, R, mouth, eyes_open, gx, gy, brow, smile):
     nx = fx + tu * R * 0.18                              # nez
     c.move_to(nx - R * 0.02 * (1 if tu >= 0 else -1), hy + R * 0.02); c.curve_to(nx + tu * R * 0.16, hy + R * 0.22, nx + tu * R * 0.1, hy + R * 0.3, nx - tu * R * 0.08, hy + R * 0.3)
     c.set_source_rgba(*lit(p["skin"], 0.55), 0.95); c.set_line_width(3.4); c.stroke()
+    for sx in (-1, 1):                                    # narines
+        ell(c, nx + sx * R * 0.09, hy + R * 0.3, R * 0.045, R * 0.025); c.set_source_rgba(*lit(p["skin"], 0.45), 0.8); c.fill()
     mx, my = fx + tu * R * 0.06, hy + R * 0.56
     mw = R * (0.2 + 0.1 * mouth + 0.05 * smile) * (1 - 0.25 * abs(tu))
     if mouth > 0.08:
@@ -362,6 +459,7 @@ def face_details(c, p, hx, hy, R, mouth, eyes_open, gx, gy, brow, smile):
     else:
         c.move_to(mx - mw, my - smile * R * 0.05); c.curve_to(mx - mw * 0.4, my + R * (0.05 + 0.1 * smile), mx + mw * 0.4, my + R * (0.05 + 0.1 * smile), mx + mw, my - smile * R * 0.05)
         c.set_source_rgb(*INK); c.set_line_width(3.5); c.stroke()
+        c.save(); ell(c, mx, my + R * 0.09, mw * 0.55, R * 0.05); c.set_source_rgba(*lit(p["skin"], 0.78), 0.9); c.fill(); c.restore()   # lèvre du bas
 
 
 def talk_amount(t, seed):
@@ -381,6 +479,13 @@ def blink_on(t, seed, period=3.4):
 
 
 PUFFS = []   # nuages de vape : (x, y, t0)
+
+
+def sneaker(c, x, y, sx, col):
+    piece(c, lambda: (c.move_to(x - sx * 30, y - 22), c.curve_to(x - sx * 10, y - 34, x + sx * 30, y - 26, x + sx * 46, y - 6), c.line_to(x + sx * 46, y + 8), c.line_to(x - sx * 40, y + 8), c.curve_to(x - sx * 44, y - 4, x - sx * 40, y - 18, x - sx * 30, y - 22), c.close_path()), col, lw=3, shadow=False)
+    c.rectangle(min(x - sx * 40, x + sx * 46), y + 1, 86, 8); c.set_source_rgb(0.96, 0.96, 0.95) if sum(col) < 1.5 else c.set_source_rgb(0.82, 0.82, 0.84); c.fill()
+    acc = (0.95, 0.95, 0.95) if sum(col) < 1.5 else (0.15, 0.15, 0.18)
+    c.move_to(x - sx * 18, y - 4); c.curve_to(x, y - 8, x + sx * 14, y - 16, x + sx * 30, y - 20); c.set_source_rgba(*acc, 0.85); c.set_line_width(4); c.stroke()
 
 
 def person(c, p, t, shade=1.0):
@@ -440,6 +545,15 @@ def person(c, p, t, shade=1.0):
         arm_l, arm_r = (-34, -400), (34, -398 + 3 * math.sin(t * 5))
         gy = 0.9; mouth = 0.0 if (t // 4) % 2 else 0.4 * max(0, math.sin(t * 9))
         smile = 0.3
+    elif role == "cook":
+        gy = 0.7; mouth = talk_amount(t, seed) * 0.4; head_tilt = 0.06
+    elif role == "balcon":
+        cyc = (t + seed * 2) % 9.0
+        up = ease((cyc - 1.0) / 0.5) - ease((cyc - 3.3) / 0.6)
+        arm_r = (70 - 50 * up, -330 - 175 * up)
+        head_tilt = -0.05 * up; eyes = 0.0 if up > 0.9 else 1.0
+        mouth = 0.7 if 3.4 < cyc < 3.6 else 0.15 * up
+        gx, gy = 0.3 * math.sin(t * 0.4), 0.2
     elif role in ("leaner", "leaner2", "leaner3"):
         sg = 1 if p.get("turn", 0) > 0 else -1
         lean = 0.07 * sg; head_tilt = 0.05 * sg * math.sin(t * 1.2 + seed)
@@ -450,8 +564,9 @@ def person(c, p, t, shade=1.0):
     c.save(); c.rotate(lean * 0.4)
     for sx in (-1, 1):
         limb(c, (sx * 34, -260), (sx * 40, -34), pants, 58)
-        piece(c, lambda sx=sx: ell(c, sx * 44, -12, 44, 22), p["shoes"], lw=3, shadow=False)
-        c.move_to(sx * 18, -14); c.line_to(sx * 70, -14); c.set_source_rgba(*INK, 0.5); c.set_line_width(3); c.stroke()
+        c.move_to(sx * 22, -250); c.line_to(sx * 30, -60); c.set_source_rgba(1, 1, 1, 0.1); c.set_line_width(10); c.stroke()      # pli du pantalon
+        limb(c, (sx * 38, -58), (sx * 42, -40), lit(pants, 0.8), 64)                                                            # bas qui tombe sur la basket
+        sneaker(c, sx * 44, -12, sx, p["shoes"])
     c.restore()
     # buste (légère inclinaison)
     c.save(); c.translate(0, -260 + bounce); c.rotate(lean); c.translate(0, 260)
@@ -471,9 +586,17 @@ def person(c, p, t, shade=1.0):
         arms = {-1: ("tel", arm_l), 1: ("tel", arm_r)}
     elif role in ("leaner2",):
         arms = {-1: ("libre", PEND[-1]), 1: ("poche", POCHE[1])}
+    elif role == "cook":
+        arms = {-1: ("libre", (-118, -350)), 1: ("libre", (140 + 45 * math.sin(t * 7), -352 + 10 * math.sin(t * 14)))}
+    elif role == "balcon":
+        arms = {-1: ("libre", (-74, -332)), 1: ("vape", arm_r)}
     torso = lambda: (c.move_to(-92, -470), c.curve_to(-100, -430, -104, -330, -88, -258), c.line_to(88, -258), c.curve_to(104, -330, 100, -430, 92, -470), c.curve_to(42, -500, -42, -500, -92, -470), c.close_path())
-    piece(c, lambda: rrect(c, -26, -520, 52, 70, 14), lit(skin, 0.9), lw=3, shadow=False)
+    if not p.get("apron_only"):
+        piece(c, lambda: ell(c, 0, -484, 82, 32), lit(fit, 0.8), lw=3, shadow=False)       # capuche posée sur les épaules
+    piece(c, lambda: rrect(c, -24, -522, 48, 66, 14), lit(skin, 0.86), lw=3, shadow=False)
+    ell(c, 0, -505, 26, 10); c.set_source_rgba(0, 0, 0, 0.25); c.fill()                     # ombre du menton sur le cou
     piece(c, torso, fit, lw=3.5)
+    rim(c, torso, -104, 104, 0.8)
     c.save(); torso(); c.clip()                                            # volume du sweat : ombre sur les côtés
     g = cairo.LinearGradient(-100, 0, 100, 0)
     g.add_color_stop_rgba(0, 0, 0, 0.05, 0.28); g.add_color_stop_rgba(0.3, 0, 0, 0, 0); g.add_color_stop_rgba(0.75, 0, 0, 0, 0); g.add_color_stop_rgba(1, 0, 0, 0.05, 0.22)
@@ -497,7 +620,9 @@ def person(c, p, t, shade=1.0):
         else:
             el, hand = ik(shd, tg, L1, L2, bend=-sx if mode != "tel" else sx)
             limb2(c, shd, el, hand, fit, 48)
-            piece(c, lambda hand=hand: circle(c, hand[0], hand[1], 24), skin, lw=3, shadow=False)
+            cx_ = (hand[0] * 0.8 + el[0] * 0.2, hand[1] * 0.8 + el[1] * 0.2)
+            limb(c, cx_, (hand[0] * 0.95 + el[0] * 0.05, hand[1] * 0.95 + el[1] * 0.05), lit(fit, 0.78), 46)   # bord-côte de la manche
+            draw_hand(c, hand[0], hand[1], skin, sx)
             hands[sx] = hand
     if any(arms[sx][0] == "poche" for sx in (-1, 1)):                     # la poche recouvre les mains
         pocket(); c.set_source_rgb(*fit); c.fill_preserve(); c.set_source_rgba(*INK, 0.85); c.set_line_width(2.6); c.stroke()
@@ -505,16 +630,23 @@ def person(c, p, t, shade=1.0):
             c.move_to(sx * 58, -336); c.curve_to(sx * 70, -312, sx * 80, -290, sx * 86, -268); c.set_source_rgba(0, 0, 0, 0.35); c.set_line_width(7); c.stroke()
     else:
         pocket(); c.set_source_rgb(*fit); c.fill_preserve(); c.set_source_rgba(*INK, 0.85); c.set_line_width(2.6); c.stroke()
+    piece(c, lambda: rrect(c, -90, -284, 180, 26, 10), lit(fit, 0.82), lw=2.6, shadow=False)    # bas du sweat (côtes)
+    if p.get("apron"):                                                       # tablier (le cuistot du snack)
+        piece(c, lambda: (c.move_to(-62, -440), c.line_to(62, -440), c.line_to(80, -150), c.line_to(-80, -150), c.close_path()), (0.95, 0.95, 0.93), lw=3, shadow=False)
+        c.move_to(-62, -440); c.line_to(-40, -500); c.move_to(62, -440); c.line_to(40, -500); c.set_source_rgb(0.9, 0.9, 0.88); c.set_line_width(7); c.stroke()
     if role == "phone":
         h = ((hands[-1][0] + hands[1][0]) / 2, (hands[-1][1] + hands[1][1]) / 2)
         piece(c, lambda: rrect(c, h[0] - 24, h[1] - 54, 48, 84, 9), (0.1, 0.1, 0.13), lw=3, shadow=False)
         c.rectangle(h[0] - 19, h[1] - 48, 38, 72); c.set_source_rgb(0.6, 0.82, 1); c.fill()
         for sx in (-1, 1):
-            piece(c, lambda sx=sx: circle(c, hands[sx][0], hands[sx][1], 22), skin, lw=3, shadow=False)
-    if role == "vaper":
+            draw_hand(c, hands[sx][0], hands[sx][1], skin, sx, 22)
+    if role == "cook":
+        hd_ = hands[1]
+        piece(c, lambda: (c.move_to(hd_[0], hd_[1] - 10), c.line_to(hd_[0] + 90, hd_[1] - 30), c.line_to(hd_[0] + 92, hd_[1] - 14), c.line_to(hd_[0], hd_[1] + 6), c.close_path()), (0.82, 0.84, 0.88), lw=2.5, shadow=False)
+    if role in ("vaper", "balcon"):
         hand = hands[1]
         piece(c, lambda: rrect(c, hand[0] - 10, hand[1] - 54, 20, 70, 9), (0.15, 0.15, 0.2), lw=3, shadow=False)
-        piece(c, lambda: circle(c, hand[0], hand[1], 24), skin, lw=3, shadow=False)
+        draw_hand(c, hand[0], hand[1], skin, 1)
         glow(c, hand[0], hand[1] - 54, 20, (0.5, 0.9, 1), 0.7 if arm_r[1] < -480 else 0.3)
     # tête
     R = 66
@@ -522,6 +654,27 @@ def person(c, p, t, shade=1.0):
     head_tilt += p.get("head_lean", 0.0)
     c.save(); c.translate(hx, hy + 40); c.rotate(head_tilt); c.translate(-hx, -(hy + 40))
     hair_back(c, p, hx, hy, R)
+    if p.get("back"):                                                    # vue de dos : nuque + arrière du crâne
+        for sx in (-1, 1):
+            piece(c, lambda sx=sx: ell(c, hx + sx * R * 0.97, hy + R * 0.08, R * 0.15, R * 0.24), lit(skin, 0.85), lw=3, shadow=False)
+        piece(c, lambda: head_path(c, hx, hy, R), lit(skin, 0.85), lw=3.5, shadow=False)
+        c.save(); head_path(c, hx, hy, R); c.clip()
+        if p["hair"] == "hood":
+            c.set_source_rgb(*p["fit"]); c.paint()
+            c.move_to(hx, hy - R); c.line_to(hx, hy + R); c.set_source_rgba(0, 0, 0, 0.25); c.set_line_width(4); c.stroke()
+        else:
+            c.rectangle(hx - 2 * R, hy - 2 * R, 4 * R, R * (2 + (0.55 if p["hair"] in ("taper", "buzz") else 1.3))); c.set_source_rgb(*p["hc"]); c.fill()
+            if p["hair"] == "taper":
+                g = cairo.LinearGradient(0, hy + R * 0.1, 0, hy + R * 0.6); g.add_color_stop_rgba(0, *p["hc"], 0.0); g.add_color_stop_rgba(1, *p["hc"], 0.5)
+                c.rectangle(hx - 2 * R, hy + R * 0.1, 4 * R, R); c.set_source(g); c.fill()
+        c.restore()
+        rim(c, lambda: head_path(c, hx, hy, R), hx - R, hx + R)
+        if role == "listener":
+            for sx in (-1, 1):
+                c.move_to(hx + sx * R * 0.98, hy + R * 0.3); c.curve_to(hx + sx * R * 1.05, hy + R * 1.4, hx + sx * 40, -440, hx + sx * 30, -380)
+                c.set_source_rgb(0.97, 0.97, 1); c.set_line_width(3); c.stroke()
+        c.restore(); c.restore(); c.restore()
+        return
     skin_c = face(c, p, hx, hy, R, mouth, eyes, gx, gy, brow, t, smile)
     face_details(c, p, hx, hy, R, mouth, eyes, gx, gy, brow, smile)
     hair_front(c, p, hx, hy, R, t)
@@ -539,6 +692,50 @@ def person(c, p, t, shade=1.0):
     c.restore()
 
 
+def vape_cloud(c, x, y, t, seed, k=1.0):
+    """Nuage de vape déterministe (marche aussi pour les images fixes). (x, y) = bouche."""
+    cyc = (t + seed * 2) % 9.0
+    if cyc < 3.35:
+        return
+    u = cyc - 3.35
+    for j in range(7):
+        r = (24 + 40 * u + j * 7) * k
+        a = max(0, 0.4 * (1 - u / 5.5) * (1 - j * 0.11))
+        c.set_source_rgba(0.93, 0.95, 1, a); circle(c, x + (30 * u * (j % 3 - 1) + 14 * math.sin(t * 1.5 + j)) * k, y - (80 * u + j * 14) * k, r); c.fill()
+
+
+def seated(c, p, t, shade=1.0, legs="avant", bag=False):
+    """Personnage assis, de face (ou de dos si p['back']). Origine = sous le bassin, au niveau de l'assise (y=0)."""
+    c.save(); c.translate(0, 255)
+    c.save(); c.rectangle(-400, -1300, 800, 1300 - 255 + 8); c.clip()                 # on garde le haut du corps
+    person(c, dict(p, x=0, y=0, s=1.0), t, shade)
+    c.restore(); c.restore()
+    pants = lit(p["pants"], shade)
+    if p.get("back"):
+        return
+    if legs == "avant":                                                               # cuisses vers nous puis tibias
+        for sx in (-1, 1):
+            limb(c, (sx * 40, -10), (sx * 48, 40), pants, 74)
+            limb(c, (sx * 48, 44), (sx * 52, 230), pants, 58)
+            limb(c, (sx * 52, 214), (sx * 54, 232), lit(pants, 0.8), 64)
+            sneaker(c, sx * 56, 258, sx, p["shoes"])
+    elif legs == "vide":                                                              # jambes qui pendent dans le vide (bord du toit)
+        sw = 0.12 * math.sin(t * 1.6)
+        for sx in (-1, 1):
+            a = sw * sx
+            kx, ky = sx * 46, 30
+            fx, fy = kx + math.sin(a) * 230, ky + math.cos(a) * 230
+            limb(c, (sx * 40, -10), (kx, ky), pants, 74)
+            limb(c, (kx, ky), (fx, fy), pants, 58)
+            sneaker(c, fx, fy + 22, sx, p["shoes"])
+    if bag:
+        piece(c, lambda: rrect(c, -118, -20, 236, 170, 44), (0.13, 0.14, 0.18), lw=3.5)
+        piece(c, lambda: rrect(c, -80, 40, 160, 80, 24), (0.17, 0.18, 0.23), lw=2.5, shadow=False)
+        c.move_to(-60, -18); c.curve_to(-60, -50, 60, -50, 60, -18); c.set_source_rgb(*INK); c.set_line_width(12); c.stroke()
+        for sx in (-1, 1):
+            draw_hand(c, sx * 52, -12, p["skin"], sx)
+
+
 def draw_puffs(c, t):
     for (x, y, t0) in list(PUFFS):
         u = t - t0
@@ -554,16 +751,18 @@ def draw_puffs(c, t):
 
 # ------------------------------------------------------------------ caméra : plans
 # (centre x, centre y, zoom début, zoom fin, flou de l'arrière-plan 0/1/2)
+from persos import person, seated, vape_cloud, camping_chair   # remplace les anciennes versions définies plus haut
+
 SHOTS = {
-    "W": (1100, 1130, 1.08, 1.16, 0),     # plan large : tout le groupe
-    "M": (1100, 1185, 1.62, 1.8, 1),      # moyen : lui au centre, les potes autour
-    "C": (1100, 1030, 2.55, 2.8, 2),      # gros plan sur son visage, écouteurs
-    "L": (700, 1200, 1.7, 1.85, 1),       # les deux qui parlent / rient
-    "R": (1400, 1190, 1.7, 1.85, 1),      # vape + téléphone
-    "B": (1060, 1090, 2.15, 2.3, 2),      # buste, léger décalage
+    "W": (1100, 1160, 1.14, 1.22, 0),      # plan large
+    "M": (1100, 1300, 1.7, 1.85, 1),      # lui sur sa chaise, les potes autour
+    "C": (1100, 1090, 3.0, 3.3, 2),       # gros plan visage, écouteurs
+    "L": (440, 1250, 1.6, 1.75, 1),       # coffre + vape + face à face
+    "R": (1640, 1250, 1.6, 1.75, 1),      # clope, chaise, foot
+    "F": (1850, 1180, 2.2, 2.4, 2),       # la brésilienne
 }
-PATTERN = ["W", "M", "L", "C", "W", "R", "M", "C", "B", "L", "W", "R", "C", "M"]
-DURB = {"W": 12, "M": 10, "L": 8, "C": 10, "R": 8, "B": 8}
+PATTERN = ["W", "M", "L", "C", "R", "F", "W", "C", "L", "M", "R", "C"]
+DURB = {"W": 12, "M": 10, "L": 8, "C": 10, "R": 8, "F": 6}
 
 
 def make_cuts():
@@ -636,6 +835,25 @@ def foreground(c, t):
         c.set_source_rgba(1, 0.85, 0.6, 0.12); rrect(c, x - 40, y - 290, 22, 500, 11); c.fill()
 
 
+def draw_member(c, p, t, sh):
+    if p["kind"] == "chaise":                                   # chaise de pêche pliante
+        sc = p["s"]
+        c.save(); c.translate(p["x"], p["y"] - 262 * sc); c.scale(sc, sc)
+        c.save(); c.scale(1, 0.2); c.translate(0, 262 * 5); glow(c, 0, 0, 200, (0, 0, 0), 0.6); c.restore()
+        camping_chair(c, True, p["chair"])
+        seated(c, p, t, sh, "avant")
+        camping_chair(c, False, p["chair"])
+        if p.get("hero"):                                       # canette posée dans le porte-gobelet + sac par terre
+            K_ = (171, -96)
+            piece(c, lambda: rrect(c, K_[0] - 18, K_[1] - 10, 36, 62, 6), (0.75, 0.12, 0.15), lw=2.5, shadow=False)
+            c.rectangle(K_[0] - 18, K_[1] + 8, 36, 10); c.set_source_rgb(0.95, 0.95, 0.95); c.fill()
+        c.restore()
+    elif p["kind"] == "coffre":                                 # assis sur l'arrière de la voiture, jambes qui pendent
+        c.save(); c.translate(p["x"], p["y"]); c.scale(p["s"], p["s"]); seated(c, p, t, sh, "vide"); c.restore()
+    else:
+        person(c, p, t, sh)
+
+
 def draw_world(c, t, shot, u, k_shot):
     cx, cy, z0, z1, blur = SHOTS[shot]
     z = z0 + (z1 - z0) * ease(u)
@@ -658,28 +876,25 @@ def draw_world(c, t, shot, u, k_shot):
     lamp_lights(c, t)
     dust(c, t)
     for p in sorted(CAST, key=lambda q: q["y"]):
-        back = p["y"] < 1500
-        sh = lamp_shade(p["x"]) * (0.86 if back else 1.0)
-        if p["role"] == "listener":
-            sh = 1.0
-        person(c, p, t, sh)
-        if back and blur:                                                   # rang du fond : voile de profondeur
-            pass
+        sh = 1.0 if p.get("hero") else lamp_shade(p["x"]) * (0.9 if p["y"] < 1500 else 1.0)
+        draw_member(c, p, t, sh)
     # le héros : halo du lampadaire sur la tête + liseré violet
     c.save(); c.set_operator(cairo.OPERATOR_ADD)
-    glow(c, CEN["x"], CEN["y"] - 640 * CEN["s"], 170, (1, 0.85, 0.55), 0.16)
+    glow(c, 1100, 1020, 170, (1, 0.85, 0.55), 0.14)
     bass = fv(BASS, t)
-    glow(c, CEN["x"], CEN["y"] - 560 * CEN["s"], 300, (0.6, 0.3, 1), 0.06 + 0.13 * bass)      # sa bulle : pulse sur les basses
+    glow(c, 1100, 1060, 300, (0.6, 0.3, 1), 0.06 + 0.13 * bass)      # sa bulle : pulse sur les basses
 
     c.restore()
-    draw_puffs(c, t)
     g = cairo.LinearGradient(0, 1380, 0, 1700)
     g.add_color_stop_rgba(0, 0.45, 0.4, 0.6, 0.0); g.add_color_stop_rgba(0.4, 0.45, 0.4, 0.6, 0.08); g.add_color_stop_rgba(1, 0.2, 0.15, 0.3, 0.0)
     c.set_source(g); c.rectangle(0, 1380, WW, 320); c.fill()
     c.restore()
-    if shot == "W":                                                          # premier plan, bouge plus vite
-        c.save(); c.translate(W / 2, H / 2); c.rotate(rot); c.scale(z * 1.08, z * 1.08); c.translate(-(1100 + (cx - 1100) * 1.5) + hx * 1.5, -cy + hy)
-        foreground(c, t); c.restore()
+    if shot == "W":                                                          # premier plan flou : un pote de dos, bouge plus vite
+        fg = cairo.ImageSurface(cairo.FORMAT_ARGB32, W // 6, H // 6)
+        fc = cairo.Context(fg); fc.scale(1 / 6, 1 / 6)
+        fc.translate(W / 2, H / 2); fc.rotate(rot); fc.scale(z * 1.12, z * 1.12); fc.translate(-(1100 + (cx - 1100) * 1.6) + hx * 1.5, -cy + hy)
+        person(fc, FG, t, 0.45)
+        c.save(); c.scale(6, 6); c.set_source_surface(fg, 0, 0); c.get_source().set_filter(cairo.FILTER_BILINEAR); c.paint_with_alpha(0.95); c.restore()
 
 
 def caption(c, t):
