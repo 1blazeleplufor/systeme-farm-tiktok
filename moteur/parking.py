@@ -481,6 +481,12 @@ def person(c, p, t, shade=1.0):
     c.move_to(-50, -494); c.curve_to(-30, -450, 30, -450, 50, -494); c.set_source_rgb(*INK); c.set_line_width(4); c.stroke()
     for sx in (-1, 1):
         c.move_to(sx * 17, -468); c.line_to(sx * 21, -408); c.set_source_rgba(0.95, 0.95, 0.95, 0.9); c.set_line_width(4); c.stroke()
+    if p.get("vest"):                                                       # gilet haute visibilité (retour du taff)
+        vc = lit((1.0, 0.45, 0.08), shade)
+        for sx in (-1, 1):
+            piece(c, lambda sx=sx: (c.move_to(sx * 22, -470), c.line_to(sx * 88, -466), c.curve_to(sx * 100, -400, sx * 102, -320, sx * 88, -262), c.line_to(sx * 22, -262), c.close_path()), vc, lw=3, shadow=False)
+            for yb in (-400, -330):
+                c.rectangle(min(sx * 24, sx * 96), yb, 72, 13); c.set_source_rgba(0.85, 0.88, 0.9, 0.95); c.fill()
     pocket = lambda: (c.move_to(-58, -336), c.curve_to(-30, -342, 30, -342, 58, -336), c.curve_to(70, -312, 80, -290, 86, -268), c.line_to(-86, -268), c.curve_to(-80, -290, -70, -312, -58, -336), c.close_path())
     hands = {}
     for sx in (-1, 1):
@@ -513,6 +519,7 @@ def person(c, p, t, shade=1.0):
     # tête
     R = 66
     hx, hy = 0, -548
+    head_tilt += p.get("head_lean", 0.0)
     c.save(); c.translate(hx, hy + 40); c.rotate(head_tilt); c.translate(-hx, -(hy + 40))
     hair_back(c, p, hx, hy, R)
     skin_c = face(c, p, hx, hy, R, mouth, eyes, gx, gy, brow, t, smile)

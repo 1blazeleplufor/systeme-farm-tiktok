@@ -20,6 +20,10 @@
 
 ---
 
+## 0 bis. Scénarios (depuis le 2026-12-02)
+
+En plus de la voiture : `--scenario parking` et `--scenario bus` (voir PASSATION.md, journal du 2026-12-02 soir). Toujours 2h14 à l'écran.
+
 ## 1. Le concept en une minute
 
 Un compte TikTok (et Insta) qui fait **découvrir des morceaux de rap français** avec des clips animés en **papier découpé**, vue subjective de nuit : la caméra est un 3e passager invisible à l'arrière d'une voiture. On voit les deux personnages de dos, la ville à travers les vitres, et dans le rétroviseur leurs visages qui chantent en lip-sync. Chaque vidéo = **un extrait de 50 à 65 s** du morceau.

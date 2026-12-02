@@ -95,3 +95,12 @@ Villes disponibles : rotterdam, los_angeles, miami, paris, las_vegas (outils com
 - `look` dans projet.json : impose un look (ex. {"grl_hair":"chignon"}).
 - PNL – Le monde ou rien : pas de son officiel dans la bibliothèque TikTok → son du mp3 (offset `-`).
 - Décors v2 (Miami, Las Vegas, Los Angeles, Casablanca) : un monument entier par vitre, comme Paris v2 et Rotterdam (inchangé). Las Vegas : ORDER = welcome, fontaines, luxor, sphere.
+
+## Journal 2026-12-02 (soir) — scénarios hors voiture
+- **Règle** : on garde **2h14** affiché sur tous les posts ; seul le **scénario** change. Ne jamais toucher aux posts déjà en brouillon.
+- **Nouveau paramètre** `--scenario` dans `pipeline.py nouveau` : `voiture` (défaut, moteur cut.py), `parking`, `bus`. La ville (`--ville`) sert alors juste d'étiquette « PARIS · 02:14 ».
+  - `parking` (moteur/parking.py) : potes dehors la nuit sur un parking de cité, un gars au milieu (sweat crème) écoute la musique dans ses écouteurs filaires, yeux mi-clos, lueur violette qui pulse sur les basses ; potes qui parlent/rient/vapotent/sont sur leur téléphone ; 6 plans (large, moyen, gros plan, groupe gauche/droite, buste), parallaxe + flou d'arrière-plan.
+  - `bus` (moteur/bus.py) : Noctilien N14, il rentre du taff (gilet orange, sac sur les genoux), tête contre la vitre ; tout le reste est en **accéléré** (passagers qui montent/descendent, lumières de la ville) ; plans : allée, moyen, gros plan, reflet dans la vitre, bus vu de la rue.
+- **Immeubles de la route (vue pare-brise)** refaits en volume (pov.py `draw_block_3d`) : façade + pignon, étages, fenêtres en perspective, vitrines + stores, corniches, cheminées, enseignes, brume de profondeur. Toutes les villes de nuit en profitent (Casablanca garde son propre dessin de jour).
+- **Son TikTok en montage** (cas Lagui – Roulette russe) : si `calage_canvas.py` donne < 0,8 avec deux positions concurrentes, tester le calage par morceaux (fenêtres de 150 colonnes) : on a trouvé morceau 65,15–88,15 s puis 96,83–133,83 s. On recoupe le mp3 pareil (ffmpeg atrim+concat) et on cale au début du montage.
+- Idées de scénarios proposées : toit d'une tour, quai de métro désert, laverie automatique, snack ouvert la nuit, balcon de cité.
