@@ -124,7 +124,7 @@ import persos as PS
 from persos import person, seated, vape_cloud, camping_chair, BLACKS, ACCENTS
 for _k, _v in (("RIM", PS.RIM),):
     pass
-HATS = ["capuche", "bonnet", "bonnet", "casquette", "capuche"]
+HATS = ["bonnet", "casquette", None, None, "casquette_dos"]
 HATCOLS = ["rouge", "beige", "vert", "bleu", "creme", "orange", "noir", "blanc"]
 SHOES = ["blanc", "blanc", "gris", "rouge", "orange", "beige", "noir"]
 
@@ -137,6 +137,8 @@ def mk(role, kind, x, y, s, turn=0.0, **kw):
              hat=rr.choice(HATS), hatcol=rr.choice(HATCOLS), beard=rr.choice([None, "rase", "courte", None]),
              stripe=rr.choice([None, None, "blanc", "rouge"]))
     p.update(kw)
+    if p.get("hat") == "capuche":
+        p["hat"] = None
     if p["outfit"] != "survet":
         p["stripe"] = None
     return p
@@ -160,7 +162,7 @@ def make_cast():
 K_HERO_HAT = LOOK.get("hatcol", "creme")
 CAST = make_cast()
 CEN = dict(x=1100, y=1100, s=1.05)
-FG = mk("listen2", "dos", 1640, 2330, 1.7, 0.0, back=True, hat="capuche")
+FG = mk("listen2", "dos", 1640, 2330, 1.7, 0.0, back=True, hat="bonnet", hatcol="noir")
 
 
 # ------------------------------------------------------------------ décor fixe (pré-rendu, 2200 x 2400)
@@ -838,7 +840,7 @@ def foreground(c, t):
 def draw_member(c, p, t, sh):
     if p["kind"] == "chaise":                                   # chaise de pêche pliante
         sc = p["s"]
-        c.save(); c.translate(p["x"], p["y"] - 262 * sc); c.scale(sc, sc)
+        c.save(); c.translate(p["x"], p["y"] - 200 * sc); c.scale(sc, sc)
         c.save(); c.scale(1, 0.2); c.translate(0, 262 * 5); glow(c, 0, 0, 200, (0, 0, 0), 0.6); c.restore()
         camping_chair(c, True, p["chair"])
         camping_chair(c, False, p["chair"])                      # cadre + toile + accoudoirs derrière lui : il est assis dessus

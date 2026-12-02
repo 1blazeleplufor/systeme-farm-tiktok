@@ -79,7 +79,7 @@ def lit(col, f, add=0.0):
     return tuple(min(1.0, v * f + add) for v in col)
 
 
-def ik(a, b, l1, l2, bend=1):
+def ik(a, b, l1, l2, bend=1, side=None):
     """Coude d'un bras à deux segments qui va de a vers b."""
     dx, dy = b[0] - a[0], b[1] - a[1]
     d = max(1e-3, min(math.hypot(dx, dy), l1 + l2 - 1))
@@ -88,7 +88,9 @@ def ik(a, b, l1, l2, bend=1):
     A = math.acos(max(-1, min(1, cosA)))
     e1, e2 = ang + A, ang - A
     p1 = (a[0] + l1 * math.cos(e1), a[1] + l1 * math.sin(e1)); p2 = (a[0] + l1 * math.cos(e2), a[1] + l1 * math.sin(e2))
-    ex, ey = p1 if p1[1] > p2[1] else p2                    # coude toujours vers le bas (jamais « aile de poulet »)
+    if side is None:
+        side = 1 if a[0] >= 0 else -1
+    ex, ey = p1 if side * p1[0] > side * p2[0] else p2      # coude toujours à l'extérieur, du côté de son bras
     # on recalcule la main pour respecter la longueur si trop loin
     return (ex, ey), (a[0] + dx * (d / max(1e-3, math.hypot(dx, dy))), a[1] + dy * (d / max(1e-3, math.hypot(dx, dy))))
 
@@ -452,13 +454,14 @@ def pose(p, t):
         q["eyes"] = 0.0 if ((int(t / 3.1) % 3 == 1 and (t % 3.1) < 2.2) or blink_on(t, seed)) else 1.0
         if p.get("armrest"):
             q["arms"] = {-1: ("accoudoir", None), 1: ("accoudoir", None)}
+            q["tilt"] += 0.07
     elif role == "talker":
         a = t * 3.6 + seed
         q.update(tilt=0.06 * math.sin(t * 2.1 + seed), mouth=talk_amount(t, seed), brow=0.5 * math.sin(t * 3 + seed))
-        q["arms"] = {-1: ("poche", None), 1: ("libre", (70 + 40 * math.sin(a), -385 + 45 * math.sin(a * 0.7 + 1)))}
+        q["arms"] = {-1: ("poche", None), 1: ("libre", (96 + 30 * math.sin(a), -330 + 40 * math.sin(a * 0.7 + 1)))}
     elif role == "listen2":                                     # celui qui écoute son pote, petits hochements
         q.update(tilt=0.04 * math.sin(t * 1.3 + seed), mouth=0.0 if talk_amount(t, seed + 5) < 0.3 else 0.3, smile=0.4)
-        q["arms"] = {-1: ("croise", None), 1: ("croise", None)}
+        q["arms"] = {-1: ("poche", None), 1: ("poche", None)}
     elif role in ("vaper", "clope", "balcon"):
         cyc = (t + seed * 2) % 9.0
         up = ease((cyc - 1.0) / 0.5) - ease((cyc - 3.3) / 0.6)
@@ -485,10 +488,10 @@ def pose(p, t):
             bx, by = 70 + 40 * u / 0.22, -40 - 200 * (u / 0.22) ** 2
         elif u < 0.7:
             v = (u - 0.22) / 0.48
-            bx, by = 110 - 200 * v, -240 - 700 * math.sin(v * math.pi) + 180 * v
+            bx, by = 110 - 130 * v, -240 - 700 * math.sin(v * math.pi) + 170 * v
         else:
             v = (u - 0.7) / 0.3
-            bx, by = -90 + 60 * v, -60 - 260 * abs(math.sin(v * math.pi * 2)) * (1 - v)
+            bx, by = -20 + 80 * v, -70 - 150 * abs(math.sin(v * math.pi * 2)) * (1 - 0.6 * v)       # jongles devant les pieds
         q["ball"] = (bx, by, u < 0.45)
         q.update(gy=-0.6 if 0.3 < u < 0.7 else 0.5, tilt=-0.1 * math.sin(u * math.pi), mouth=0.2)
     elif role == "cook":
@@ -547,7 +550,9 @@ def person(c, p, t, shade=1.0, legs=True):
         elif mode == "pend":
             el, hd = (sx * (114 + bulk), -348), (sx * (108 + bulk), -252)
         else:
-            el, hd = ik(SH[sx], tg, L1, L2)
+            el, hd = ik(SH[sx], tg, L1, L2, side=sx)
+            if el[1] < SH[sx][1] + 70:                     # coude trop haut (aile) : on le pose dehors et bas, l'avant-bras remonte
+                el = (sx * (122 + bulk), -362)
         upper = (SH[sx], el, sw[0], sw[1])
         fore = (el, hd, sw[1], sw[2])
         uppers.append(upper)
@@ -730,13 +735,34 @@ def _cig(c, a, b, t):
     c.set_source_rgba(0.9, 0.9, 0.95, 0.35); c.set_line_width(4); c.stroke()
 
 
-def _ball(c, x, y, t):
-    piece(c, lambda: circle(c, x, y, 30), (0.96, 0.96, 0.95), lw=3)
-    c.save(); circle(c, x, y, 30); c.clip()
-    a = t * 9
+def _ball(c, x, y, t, r=40):
+    """Ballon de foot : pentagone noir au centre, coutures vers les pentagones du bord, ombrage, reflet."""
+    c.save(); c.translate(x, y); c.rotate(t * 7)
+    c.save(); c.translate(6, 7); circle(c, 0, 0, r); c.set_source_rgba(0, 0, 0, 0.3); c.fill(); c.restore()
+    circle(c, 0, 0, r); c.set_source_rgb(0.97, 0.97, 0.96); c.fill()
+    c.save(); circle(c, 0, 0, r); c.clip()
+    def pent(cx, cy, rr_, rot):
+        c.move_to(cx + rr_ * math.cos(rot), cy + rr_ * math.sin(rot))
+        for k in range(1, 5):
+            c.line_to(cx + rr_ * math.cos(rot + k * 2 * math.pi / 5), cy + rr_ * math.sin(rot + k * 2 * math.pi / 5))
+        c.close_path()
+    pent(0, 0, r * 0.3, -math.pi / 2); c.set_source_rgb(0.1, 0.1, 0.12); c.fill()
     for k in range(5):
-        circle(c, x + 18 * math.cos(a + k * 1.26), y + 18 * math.sin(a + k * 1.26), 8); c.set_source_rgb(0.12, 0.12, 0.14); c.fill()
+        a_ = -math.pi / 2 + k * 2 * math.pi / 5
+        px, py = r * 0.3 * math.cos(a_), r * 0.3 * math.sin(a_)
+        ox, oy = r * 0.72 * math.cos(a_), r * 0.72 * math.sin(a_)
+        c.move_to(px, py); c.line_to(ox, oy); c.set_source_rgb(0.25, 0.25, 0.28); c.set_line_width(r * 0.05); c.stroke()
+        b_ = a_ + math.pi / 5
+        pent(r * 1.02 * math.cos(b_), r * 1.02 * math.sin(b_), r * 0.32, b_ + math.pi); c.set_source_rgb(0.1, 0.1, 0.12); c.fill()
+        c.move_to(ox, oy); c.line_to(r * 0.78 * math.cos(b_ - 0.25), r * 0.78 * math.sin(b_ - 0.25)); c.move_to(ox, oy); c.line_to(r * 0.78 * math.cos(a_ - math.pi / 5 + 0.25), r * 0.78 * math.sin(a_ - math.pi / 5 + 0.25))
+        c.set_line_width(r * 0.04); c.stroke()
     c.restore()
+    c.restore()
+    c.save(); circle(c, x, y, r); c.clip()                    # volume : ombre en bas, reflet en haut à gauche
+    g = cairo.RadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r * 1.05)
+    g.add_color_stop_rgba(0, 1, 1, 1, 0.55); g.add_color_stop_rgba(0.45, 1, 1, 1, 0); g.add_color_stop_rgba(1, 0.1, 0.05, 0.2, 0.45)
+    c.set_source(g); c.paint(); c.restore()
+    circle(c, x, y, r); c.set_source_rgb(*INK); c.set_line_width(3.5); c.stroke()
 
 
 def seated(c, p, t, shade=1.0, legs="avant", bag=False):
@@ -747,12 +773,15 @@ def seated(c, p, t, shade=1.0, legs="avant", bag=False):
     if p.get("back"):
         return
     pants = lit(p["pants"], shade)
-    if legs == "avant":                                       # vu de face : cuisses raccourcies, genou rond, tibia vertical
+    if legs == "avant":                                       # posé, détendu : genoux ouverts, une jambe allongée devant
         for sx in (-1, 1):
-            chain(c, [((sx * 62, 20), (sx * 66, 230), 62, 50)], lit(pants, 0.95))
-            chain(c, [((sx * 64, 222), (sx * 66, 236), 64, 64)], lit(pants, 0.8))
-            piece(c, lambda sx=sx: ell(c, sx * 60, 10, 46, 30), lit(pants, 1.08, 0.006), lw=3, shadow=False)
-            sneaker(c, sx * 68, 262, sx, p["shoes"])
+            if sx == -1:
+                knee, foot = (-74, 14), (-104, 168)            # jambe repliée, pied à plat écarté
+            else:
+                knee, foot = (70, 22), (122, 150)              # jambe allongée vers l'avant (raccourcie par la perspective)
+            chain(c, [(knee, foot, 60, 50)], lit(pants, 0.95))
+            piece(c, lambda knee=knee: ell(c, knee[0], knee[1] - 8, 46, 30), lit(pants, 1.08, 0.006), lw=3, shadow=False)
+            sneaker(c, foot[0] + sx * 4, foot[1] + 26, sx, p["shoes"])
     elif legs == "vide":
         sw = 0.12 * math.sin(t * 1.6)
         for sx in (-1, 1):
@@ -780,13 +809,13 @@ def camping_chair(c, back, col=(0.14, 0.3, 0.26)):
             K_ = (sx * 140, -338)
             c.move_to(*K_); c.line_to(sx * 132, 10); c.set_source_rgb(*frame_c); c.set_line_width(12); c.stroke()
         return
-    for sx in (-1, 1):                                        # pieds en X
-        c.move_to(sx * 150, -10); c.line_to(-sx * 20 + sx * 150 * 0.2, 250)
-        c.move_to(sx * 60, -10); c.line_to(sx * 170, 250)
+    for sx in (-1, 1):                                        # pieds en X (assise basse, chaise de pêche)
+        c.move_to(sx * 150, -10); c.line_to(sx * 40, 185)
+        c.move_to(sx * 60, -10); c.line_to(sx * 170, 185)
     c.set_source_rgb(*INK); c.set_line_width(16); c.stroke()
     for sx in (-1, 1):
-        c.move_to(sx * 150, -10); c.line_to(-sx * 20 + sx * 150 * 0.2, 250)
-        c.move_to(sx * 60, -10); c.line_to(sx * 170, 250)
+        c.move_to(sx * 150, -10); c.line_to(sx * 40, 185)
+        c.move_to(sx * 60, -10); c.line_to(sx * 170, 185)
     c.set_source_rgb(*frame_c); c.set_line_width(9); c.stroke()
     piece(c, lambda: (c.move_to(-150, -24), c.curve_to(-60, 8, 60, 8, 150, -24), c.line_to(150, -6), c.curve_to(60, 28, -60, 28, -150, -6), c.close_path()), lit(col, 0.85), lw=3, shadow=False)
     for sx in (-1, 1):                                        # accoudoirs + porte-gobelet
