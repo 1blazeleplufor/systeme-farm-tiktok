@@ -796,18 +796,19 @@ def person(c, p, t, shade=1.0, legs=True):
             draw_hand(c, hands[sx][0], hands[sx][1] + 6, skin, sx, 21)
     elif pr in ("vape", "clope", "roulee") and 1 in hands and hands[1][1] > -455:
         h = hands[1]
-        draw_hand(c, h[0], h[1], skin, 1)
         if pr == "vape":
             piece(c, lambda: rrect(c, h[0] - 10, h[1] - 62, 20, 62, 9), (0.15, 0.15, 0.2), lw=3, shadow=False)
             glow(c, h[0], h[1] - 62, 18, (0.5, 0.9, 1), 0.5)
         else:
-            _cig(c, (h[0] - 4, h[1] - 6), (h[0] + 52, h[1] - 22), t, leaf=(pr == "roulee"))
+            _cig(c, (h[0] - 2, h[1] - 6), (h[0] + 52, h[1] - 22), t, leaf=(pr == "roulee"))
+        draw_hand(c, h[0], h[1], skin, 1)                      # les doigts par-dessus : tenue, pas transpercée
     elif pr == "tel_oreille" and 1 in hands:
         piece(c, lambda: rrect(c, hands[1][0] - 22, hands[1][1] - 40, 30, 70, 8), (0.08, 0.08, 0.1), lw=2.5, shadow=False)
         draw_hand(c, hands[1][0], hands[1][1], skin, 1)
     elif pr == "couteau" and 1 in hands:
         h = hands[1]
         piece(c, lambda: (c.move_to(h[0], h[1] - 10), c.line_to(h[0] + 90, h[1] - 30), c.line_to(h[0] + 92, h[1] - 14), c.line_to(h[0], h[1] + 6), c.close_path()), (0.82, 0.84, 0.88), lw=2.5, shadow=False)
+        draw_hand(c, h[0], h[1], skin, 1)
     # ---------- tête
     ball = q["ball"]
     if ball and ball[2]:
@@ -860,11 +861,11 @@ def person(c, p, t, shade=1.0, legs=True):
     c.restore()
     if pr in ("vape", "clope", "roulee") and 1 in hands and hands[1][1] <= -455:     # main à la bouche : devant le visage
         h = hands[1]
-        draw_hand(c, h[0], h[1], skin, 1)
         if pr == "vape":
             piece(c, lambda: rrect(c, 8, -540, h[0] - 4, 18, 8), (0.15, 0.15, 0.2), lw=3, shadow=False)
         else:
             _cig(c, (14, -530), (h[0] + 36, h[1] - 8), t, leaf=(pr == "roulee"))
+        draw_hand(c, h[0], h[1], skin, 1)
     if p.get("phone_hand") and -1 in hands and not p.get("back"):
         ph_ = hands[-1]
         tilt_ = q["tilt"] + p.get("head_lean", 0.0)
@@ -1113,9 +1114,12 @@ def person_profile(c, p, t, shade=1.0):
         el, hd = (12, -350), (40, -282)
     else:                                                    # main dans la poche ventrale
         el, hd = (14, -352), (36, -300)
+    hand_at_mouth = role in ("clope", "vaper") and q.get("up", 0.0) > 0.6
     union(c, [lambda: seg_path(c, SHp, el, 52, 48), lambda: seg_path(c, el, hd, 48, 42)], lit(fit, 1.05))
     rim(c, lambda: (seg_path(c, SHp, el, 52, 48), seg_path(c, el, hd, 48, 42)), -30, 100, 1.1, 0.2)
-    if role not in ("listen2", "laugher", "listener") and not (role == "foot2" and False):
+    if role in ("clope", "vaper") and not hand_at_mouth:
+        _cig(c, (hd[0] + 4, hd[1] - 8), (hd[0] + 60, hd[1] - 20), t)
+    if role not in ("listen2", "laugher", "listener") and not hand_at_mouth:
         draw_hand(c, hd[0], hd[1], skin, 1)
     if role == "phone":
         piece(c, lambda: rrect(c, hd[0] - 4, hd[1] - 46, 22, 66, 6), (0.08, 0.08, 0.1), lw=2.5, shadow=False)
@@ -1173,12 +1177,9 @@ def person_profile(c, p, t, shade=1.0):
             piece(c, lambda: (c.move_to(44, -600), c.curve_to(80, -606, 104, -598, 112, -590), c.line_to(48, -584), c.close_path()), lit(hc, 0.8), lw=3, shadow=False)
         else:
             piece(c, lambda: (c.move_to(-60, -590), c.curve_to(-96, -592, -118, -584, -124, -576), c.line_to(-62, -572), c.close_path()), lit(hc, 0.8), lw=3, shadow=False)
-    if role in ("clope", "vaper"):
-        up = q.get("up", 0.0)
-        hd = (34 + 18 * up, -300 - 222 * up)
-        if up > 0.6:
-            _cig(c, (60, -526), (104, -540), t)
-        else:
-            _cig(c, (hd[0] + 6, hd[1] - 8), (hd[0] + 62, hd[1] - 20), t)
+    if hand_at_mouth:
+        _cig(c, (60, -526), (104, -540), t)
     c.restore()
+    if hand_at_mouth:                                         # la main par-dessus la clope et le visage
+        draw_hand(c, hd[0] * 0.98 + 4, hd[1], skin, 1)
     c.restore()
