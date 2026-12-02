@@ -306,11 +306,13 @@ def plan(d, cfg):
     seq = p["seq"]
     deux_pareils = any(seq[i][0] in "SL" and seq[i + 1][0] in "SL" for i in range(len(seq) - 1))
     decors = p["decors"]
-    verifier(d, "plan", [(seq.count("I") >= 2, "pas assez de plans intérieur"),
+    court = float((d / "duree.txt").read_text()) < 45  # son TikTok court : exigences réduites
+    mini = 1 if court else 2
+    verifier(d, "plan", [(seq.count("I") >= mini, "pas assez de plans intérieur"),
                          ("M" in seq, "aucun plan rétro"),
                          (not deux_pareils, "deux plans de vitre d'affilée"),
                          (all(decors[i] != decors[i + 1] for i in range(len(decors) - 1)), "même décor deux fois d'affilée"),
-                         (len(p["vapes"]) >= 2, "moins de 2 moments cigarette électronique")],
+                         (len(p["vapes"]) >= mini, f"moins de {mini} moments cigarette électronique")],
              {"plans": " ".join(seq), "decors": ", ".join(decors), "danse": f"{p.get('danse', '?')} ({p.get('bpm', '?')} bpm)", "look": " / ".join(f"{a}={b}" for a, b in p.get("look", {}).items())})
 
 
