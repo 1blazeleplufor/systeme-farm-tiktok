@@ -156,9 +156,9 @@ def make_cast():
         mk("phone", "chaise", 1565, 1608, 0.95, -0.35, chair=(0.12, 0.17, 0.32), hat="bonnet", hatcol="bleu"),   # 7 sur sa chaise, téléphone
         mk("foot", "debout", 1810, 1478, 0.84, 0.3, hat="bonnet", hatcol="vert", outfit="coupevent"),        # 8 la brésilienne
         mk("foot2", "debout", 2030, 1468, 0.84, 0, view="profil", facing=-1, hat=None),                       # 9 son partenaire
-        dict(mk("listener", "chaise", 1100, 1645, 1.08, 0.0, outfit="survet", fit=(0.2, 0.09, 0.28), stripe=None, hat=None,
-                hair="boucles_mi", hc=(0.27, 0.16, 0.09), skin=(0.78, 0.56, 0.4), phone_hand=True, shoes=ACCENTS["blanc"], pants=BLACKS[0],
-                beard="rase", armrest=True, smoke=True, chair=(0.15, 0.32, 0.26)), hero=True),
+        dict(mk("listener", "chaise", 1100, 1645, 1.08, 0.0, outfit="survet", fit=(0.2, 0.09, 0.28), stripe=None, hat="casquette_dos", hatcol="noir",
+                hair="boucles_mi", hc=(0.13, 0.075, 0.045), skin=(0.78, 0.56, 0.4), phone_hand=True, shoes=ACCENTS["blanc"], pants=BLACKS[0],
+                beard="bouc", armrest=True, smoke=True, chair=(0.15, 0.32, 0.26)), hero=True),
     ]
 
 

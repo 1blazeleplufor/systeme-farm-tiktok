@@ -183,6 +183,17 @@ def _edge(hx, hy, R, rx, ry, a0, a1, n, cy=0.0):
 
 def hair_back(c, p, hx, hy, R):
     h, col = p["hair"], p["hc"]
+    if h == "boucles_mi" and p.get("hat") in ("casquette", "casquette_dos", "bonnet"):   # plaquées sous la casquette : quelques boucles autour des oreilles
+        dark = lit(col, 0.9)
+        for sx in (-1, 1):
+            def tuft(sx=sx):
+                c.new_sub_path(); c.move_to(hx + sx * R * 0.82, hy - R * 0.5)
+                c.curve_to(hx + sx * R * 1.12, hy - R * 0.48, hx + sx * R * 1.18, hy - R * 0.05, hx + sx * R * 1.08, hy + R * 0.3)
+                c.curve_to(hx + sx * R * 0.98, hy + R * 0.18, hx + sx * R * 0.9, hy - R * 0.1, hx + sx * R * 0.82, hy - R * 0.5); c.close_path()
+            edge = [(hx + sx * R * (1.1 + 0.04 * math.sin(j)), hy + R * (-0.42 + 0.17 * j)) for j in range(5)]
+            _scallop(c, tuft, edge, dark, R * 0.12)
+            _curl_strokes(c, [(hx + sx * R * 1.08, hy + R * (-0.3 + 0.2 * j)) for j in range(3)], dark, R * 0.08, 7 + sx, 0.4)
+        return
     if h == "boucles_mi":                                      # la masse arrière dépasse sur les côtés, derrière les oreilles
         dark = lit(col, 0.8)
         edge = [(hx + sx * R * 1.16, hy + R * (0.32 - 0.22 * j)) for sx in (-1, 1) for j in range(4)]
@@ -293,7 +304,7 @@ def face(c, p, hx, hy, R, mouth, eyes_open, gaze_x, gaze_y, brow, t, smile=0.0):
     for sx in (-1, 1):                                    # joues
         ell(c, fx + sx * R * 0.5, hy + R * 0.32, R * 0.2, R * 0.12); c.set_source_rgba(0.85, 0.3, 0.3, 0.06); c.fill()
     beard = p.get("beard")
-    if beard:                                             # barbe courte / mal rasé
+    if beard and beard != "bouc":                         # barbe courte / mal rasé
         c.move_to(hx - R, hy + R * 0.25); c.curve_to(hx - R * 0.6, hy + R * 0.42, hx - R * 0.25, hy + R * 0.38, hx, hy + R * 0.4)
         c.curve_to(hx + R * 0.25, hy + R * 0.38, hx + R * 0.6, hy + R * 0.42, hx + R, hy + R * 0.25); c.line_to(hx + R, hy + 1.3 * R); c.line_to(hx - R, hy + 1.3 * R); c.close_path()
         c.set_source_rgba(*p["hc"], 0.85 if beard == "courte" else 0.32); c.fill()
@@ -350,6 +361,17 @@ def face_details(c, p, hx, hy, R, mouth, eyes_open, gx, gy, brow, smile):
         c.move_to(mx - mw, my - smile * R * 0.05); c.curve_to(mx - mw * 0.4, my + R * (0.05 + 0.1 * smile), mx + mw * 0.4, my + R * (0.05 + 0.1 * smile), mx + mw, my - smile * R * 0.05)
         c.set_source_rgb(*INK); c.set_line_width(3.5); c.stroke()
         c.save(); ell(c, mx, my + R * 0.09, mw * 0.55, R * 0.05); c.set_source_rgba(*lit(p["skin"], 0.78), 0.9); c.fill(); c.restore()   # lèvre du bas
+    if p.get("beard") == "bouc":                          # moustache + bouc
+        hc_ = p["hc"]
+        c.move_to(mx - R * 0.3, my - R * 0.06); c.curve_to(mx - R * 0.22, my - R * 0.2, mx - R * 0.06, my - R * 0.22, mx, my - R * 0.17)
+        c.curve_to(mx + R * 0.06, my - R * 0.22, mx + R * 0.22, my - R * 0.2, mx + R * 0.3, my - R * 0.06)
+        c.curve_to(mx + R * 0.2, my - R * 0.11, mx + R * 0.08, my - R * 0.12, mx, my - R * 0.1)
+        c.curve_to(mx - R * 0.08, my - R * 0.12, mx - R * 0.2, my - R * 0.11, mx - R * 0.3, my - R * 0.06); c.close_path()
+        c.set_source_rgba(*hc_, 0.92); c.fill()
+        c.move_to(mx - R * 0.17, my + R * 0.16 + mouth * R * 0.12); c.curve_to(mx - R * 0.2, my + R * 0.36, mx - R * 0.1, my + R * 0.47, mx, my + R * 0.48)
+        c.curve_to(mx + R * 0.1, my + R * 0.47, mx + R * 0.2, my + R * 0.36, mx + R * 0.17, my + R * 0.16 + mouth * R * 0.12)
+        c.curve_to(mx + R * 0.08, my + R * 0.2, mx - R * 0.08, my + R * 0.2, mx - R * 0.17, my + R * 0.16 + mouth * R * 0.12); c.close_path()
+        c.set_source_rgba(*hc_, 0.92); c.fill()
 
 
 def talk_amount(t, seed):
@@ -486,7 +508,14 @@ def headwear(c, p, hx, hy, R, front):
             piece(c, lambda: ell(c, hx + tu * R * 0.3, hy - R * 0.4, R * 1.12, R * 0.2), lit(col, 0.8), lw=3, shadow=False)
             c.save(); ell(c, hx + tu * R * 0.3, hy - R * 0.3, R * 1.0, R * 0.12); c.set_source_rgba(0, 0, 0, 0.25); c.fill(); c.restore()
         else:
-            piece(c, lambda: rrect(c, hx - R * 0.3, hy - R * 0.5, R * 0.6, R * 0.16, 5), lit(col, 0.7), lw=2.5, shadow=False)
+            c.save(); c.set_operator(cairo.OPERATOR_DEST_OVER)                 # visière dans le dos : un bout dépasse derrière la calotte
+            piece(c, lambda: ell(c, hx, hy - R * 1.05, R * 0.72, R * 0.14), lit(col, 0.7), lw=3, shadow=False); c.restore()
+            c.save(); crown(); c.clip()
+            c.rectangle(hx - R * 0.34, hy - R * 0.62, R * 0.68, R * 0.24); c.set_source_rgb(*lit(col, 0.55)); c.fill()      # ouverture de réglage
+            for k in range(5):
+                circle(c, hx - R * 0.24 + k * R * 0.12, hy - R * 0.5, R * 0.035); c.set_source_rgb(*lit(col, 1.2, 0.1)); c.fill()
+            c.restore()
+            c.move_to(hx - R * 0.34, hy - R * 0.62); c.line_to(hx + R * 0.34, hy - R * 0.62); c.set_source_rgb(*INK); c.set_line_width(2.5); c.stroke()
         circle(c, hx, hy - R * 1.12, 6); c.set_source_rgb(*lit(col, 0.7)); c.fill()
         rim(c, crown, hx - R, hx + R, 0.8)
     elif hw == "capuche":
@@ -813,8 +842,10 @@ def person(c, p, t, shade=1.0, legs=True):
             hair_back(c, p, hx, hy, R)
         face(c, p, hx, hy, R, q["mouth"], q["eyes"], q["gx"], q["gy"], q["brow"], t, q["smile"])
         face_details(c, p, hx, hy, R, q["mouth"], q["eyes"], q["gx"], q["gy"], q["brow"], q["smile"])
-        if p.get("hat") in (None, "casquette", "casquette_dos"):
-            hair_front(c, dict(p, hair=p["hair"] if p.get("hat") is None else "buzz"), hx, hy, R, t)
+        if p.get("hat") is None:
+            hair_front(c, p, hx, hy, R, t)
+        elif p.get("hat") in ("casquette", "casquette_dos") and p["hair"] != "boucles_mi":
+            hair_front(c, dict(p, hair="buzz"), hx, hy, R, t)
         headwear(c, p, hx, hy, R, True)
         if q["prop"] == "tel":
             glow(c, hx, hy + 20, 100, (0.5, 0.78, 1), 0.25)
@@ -849,13 +880,21 @@ def person(c, p, t, shade=1.0, legs=True):
         c.move_to(*y_split); c.curve_to(y_split[0] - 10, -360, ph_[0] + 30, ph_[1] - 90, ph_[0] + 4, ph_[1] - 40)     # un seul fil jusqu'au téléphone
         c.set_source_rgba(*INK, 0.8); c.set_line_width(5); c.stroke_preserve(); c.set_source_rgb(0.97, 0.97, 1); c.set_line_width(2.6); c.stroke()
         circle(c, y_split[0], y_split[1], 5); c.set_source_rgb(0.95, 0.95, 0.97); c.fill()
-        c.save(); c.translate(ph_[0], ph_[1] - 14); c.rotate(-0.35)
-        piece(c, lambda: rrect(c, -22, -40, 44, 80, 9), (0.08, 0.08, 0.1), lw=3, shadow=False)
-        c.rectangle(-17, -34, 34, 66); c.set_source_rgb(0.45, 0.35, 0.75); c.fill()                      # écran (pochette du son)
-        c.rectangle(-12, -26, 24, 24); c.set_source_rgb(0.95, 0.6, 0.4); c.fill()
-        c.rectangle(-12, 4, 24, 3); c.set_source_rgb(1, 1, 1); c.fill()
+        c.save(); c.set_operator(cairo.OPERATOR_ADD)                    # halo de l'écran (tourné vers lui)
+        glow(c, ph_[0] + 4, ph_[1] - 30, 120, (0.55, 0.6, 1.0), 0.32)
+        glow(c, 0, -520, 150, (0.5, 0.55, 1.0), 0.16)                    # la lumière remonte sur son visage
         c.restore()
-        glow(c, ph_[0], ph_[1] - 20, 70, (0.6, 0.5, 1), 0.25)
+        c.save(); c.translate(ph_[0], ph_[1] - 14); c.rotate(-0.25)
+        piece(c, lambda: rrect(c, -22, -40, 44, 80, 9), (0.1, 0.1, 0.12), lw=3, shadow=False)   # dos du téléphone
+        c.save(); rrect(c, -22, -40, 44, 80, 9); c.clip()
+        g = cairo.LinearGradient(-22, 0, 22, 0); g.add_color_stop_rgba(0, 1, 1, 1, 0.12); g.add_color_stop_rgba(0.5, 1, 1, 1, 0); c.set_source(g); c.paint()
+        c.restore()
+        piece(c, lambda: rrect(c, -16, -34, 20, 24, 6), (0.16, 0.16, 0.19), lw=2, shadow=False)   # bloc photo
+        for (lx, ly) in ((-10, -27), (-10, -17), (-1, -22)):
+            circle(c, lx, ly, 3.6); c.set_source_rgb(0.04, 0.04, 0.06); c.fill()
+        c.set_operator(cairo.OPERATOR_ADD)                                # liseré de lumière qui déborde autour de l'écran
+        rrect(c, -23, -41, 46, 82, 10); c.set_source_rgba(0.55, 0.6, 1, 0.55); c.set_line_width(3); c.stroke()
+        c.restore()
         draw_hand(c, ph_[0] + 6, ph_[1] + 8, skin, -1)
     if ball and not ball[2]:
         _ball(c, ball[0], ball[1], t)
