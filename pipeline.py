@@ -85,14 +85,17 @@ def nouveau(nom, args):
     if not musique.exists():
         raise Echec("Il faut --musique <fichier audio> (mp3, wav, m4a…)")
     ville = opts.get("--ville", "rotterdam").lower()
-    if not (MOTEUR / f"{ville}.py").exists():
+    scenario = opts.get("--scenario", "voiture").lower()
+    if scenario != "voiture" and not (MOTEUR / f"{scenario}.py").exists():
+        raise Echec(f"Le scénario « {scenario} » n'existe pas (moteur/{scenario}.py).")
+    if scenario == "voiture" and not (MOTEUR / f"{ville}.py").exists():
         raise Echec(f"La ville « {ville} » n'a pas encore de décors (moteur/{ville}.py). Demande à Claude de la créer.")
     ambiance = opts.get("--ambiance", "chill").lower()
     if ambiance not in ("chill", "hype"):
         raise Echec("--ambiance doit être chill ou hype")
     shutil.copy(musique, d / ("chanson" + musique.suffix))
     cfg = dict(nom=nom, musique="chanson" + musique.suffix, artiste=opts.get("--artiste", "Artiste"),
-               morceau=opts.get("--morceau", "Titre"), ambiance=ambiance, ville=ville, heure=opts.get("--heure", "02:14"),
+               morceau=opts.get("--morceau", "Titre"), ambiance=ambiance, ville=ville, scenario=scenario, heure=opts.get("--heure", "02:14"),
                fait=[])
     ecrire(d, cfg)
     print(f"Projet créé : {d}")
@@ -301,7 +304,41 @@ def lipsync(d, cfg):
              {"bouches_ouvertes": f"{ouvert:.0%}", "temps": len(beats)})
 
 
+def scen(cfg):
+    return cfg.get("scenario", "voiture")
+
+
+def plan_scenario(d, cfg):
+    L = (d / "duree.txt").read_text().strip()
+    run([sys.executable, str(MOTEUR / f"{scen(cfg)}.py"), "x.mp4", L, "--plan"], cwd=d, env=env_rendu(cfg))
+    p = json.loads((d / "plan.json").read_text())
+    seq = p["seq"]
+    verifier(d, "plan", [(len(set(seq)) >= 3, "pas assez de plans différents"), (all(seq[i] != seq[i + 1] for i in range(len(seq) - 1)), "deux plans identiques d'affilée")],
+             {"scenario": scen(cfg), "plans": " ".join(seq)})
+
+
+def apercu_scenario(d, cfg):
+    L = float((d / "duree.txt").read_text())
+    ts = [round(x, 1) for x in __import__("numpy").linspace(1.5, L - 1.5, 8)]
+    for f in d.glob("still_*.png"):
+        f.unlink()
+    run([sys.executable, str(MOTEUR / f"{scen(cfg)}.py"), "x.mp4", str(L), "--still", ",".join(map(str, ts))], cwd=d, env=env_rendu(cfg))
+    import cairo, numpy as np
+    sheet = cairo.ImageSurface(cairo.FORMAT_ARGB32, 4 * 270, 2 * 480); sc = cairo.Context(sheet); lum = []
+    for i, f in enumerate(sorted(d.glob("still_*.png"))):
+        im = cairo.ImageSurface.create_from_png(str(f))
+        a = np.frombuffer(im.get_data(), np.uint8).reshape(im.get_height(), im.get_stride() // 4, 4)[:, :, :3]
+        lum.append(float(a.mean()))
+        sc.save(); sc.translate((i % 4) * 270, (i // 4) * 480); sc.scale(0.25, 0.25); sc.set_source_surface(im, 0, 0); sc.paint(); sc.restore()
+        f.unlink()
+    sheet.write_to_png(str(d / "planche.png"))
+    verifier(d, "apercu", [(len(lum) == 8, "images manquantes"), (min(lum) > 12, "une image est presque noire"), (max(lum) < 200, "une image est presque blanche")],
+             {"planche": "planche.png", "luminosite": f"{min(lum):.0f}-{max(lum):.0f}"})
+
+
 def plan(d, cfg):
+    if scen(cfg) != "voiture":
+        return plan_scenario(d, cfg)
     run([sys.executable, "-c", "import sys; sys.argv=['cut.py','x.mp4','%s']; import cut" % (d / "duree.txt").read_text()],
         cwd=d, env=env_rendu(cfg))
     p = json.loads((d / "plan.json").read_text())
@@ -319,6 +356,8 @@ def plan(d, cfg):
 
 
 def apercu(d, cfg):
+    if scen(cfg) != "voiture":
+        return apercu_scenario(d, cfg)
     code = r'''
 import sys, cairo, numpy as np
 L = float(open("duree.txt").read()); sys.argv = ["cut.py", "x.mp4", str(L)]
@@ -348,7 +387,8 @@ print("LUM", ",".join(f"{x:.1f}" for x in lum))
 
 def rendu(d, cfg):
     L = (d / "duree.txt").read_text().strip()
-    p = subprocess.run([sys.executable, str(MOTEUR / "cut.py"), "video.mp4", L], cwd=d, env=env_rendu(cfg))
+    moteur = "cut.py" if scen(cfg) == "voiture" else f"{scen(cfg)}.py"
+    p = subprocess.run([sys.executable, str(MOTEUR / moteur), "video.mp4", L], cwd=d, env=env_rendu(cfg))
     if p.returncode != 0:
         raise Echec("le rendu a planté (voir les messages au-dessus)")
     rapport(d, "rendu", True, {"fichier": "video.mp4"})

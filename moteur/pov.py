@@ -206,6 +206,157 @@ def proj(X, Y, z):
     return VPX + X * F / z, VPY + Y * F / z
 
 
+HAZE = (0.32, 0.2, 0.36)
+
+
+def _lit(col, f, add=0.0):
+    return tuple(min(1.0, v * f + add) for v in col)
+
+
+def _quad(c, pts):
+    c.move_to(*pts[0])
+    for p_ in pts[1:]:
+        c.line_to(*p_)
+    c.close_path()
+
+
+def _mix(a, b, k):
+    return tuple(a[i] * (1 - k) + b[i] * k for i in range(3))
+
+
+def _grid(bl):
+    """Plan de façade d'un immeuble (étages, colonnes, fenêtres allumées, vitrines) : tiré une fois par immeuble."""
+    if "grid" not in bl:
+        r = random.Random(int(bl["z"] * 1000) + (7 if bl["side"] > 0 else 3))
+        fl = max(3, int(bl["h"] / 3.1))
+        cols = max(2, int(bl["len"] / 2.3))
+        bl["grid"] = dict(fl=fl, cols=cols, lit=[[r.random() < 0.38 for _ in range(cols)] for _ in range(fl)],
+                          warm=[[r.uniform(0.75, 1.0) for _ in range(cols)] for _ in range(fl)],
+                          shop=[r.random() < 0.75 for _ in range(cols)], awn=r.choice([(0.55, 0.1, 0.12), (0.1, 0.25, 0.2), (0.12, 0.12, 0.3), (0.5, 0.35, 0.1)]),
+                          depth=r.uniform(10, 16), roof=[(r.uniform(0.1, 0.9), r.uniform(0.6, 1.6)) for _ in range(r.randint(1, 3))],
+                          sign=r.random() < 0.35, sign_z=r.uniform(0.2, 0.8))
+    return bl["grid"]
+
+
+def draw_block_3d(c, bl, z1, t):
+    """Immeuble en volume le long de la route : façade côté route + pignon face à nous + toit, étages, fenêtres, vitrines."""
+    g = _grid(bl)
+    side = bl["side"]
+    z1c = max(z1, 0.55)
+    z2 = z1 + bl["len"]
+    X = 11 * side
+    X2 = X + side * g["depth"]
+    GND, top = 1.3, 1.3 - bl["h"]
+    fog = min(0.7, (z1 / 95) ** 1.3)
+    base = bl["col"]
+    face = _mix(base, HAZE, fog)
+    # pignon (face tournée vers nous) : visible quand l'immeuble est devant
+    if z1 > 0.6:
+        cap = _mix(_lit(base, 0.62), HAZE, fog)
+        _quad(c, [proj(X, GND, z1), proj(X2, GND, z1), proj(X2, top, z1), proj(X, top, z1)])
+        c.set_source_rgb(*cap); c.fill_preserve(); c.set_source_rgba(0, 0, 0, 0.55); c.set_line_width(1.5); c.stroke()
+        # fenêtres du pignon (petites, rares)
+        for j in range(1, g["fl"]):
+            for k in range(2):
+                if not g["lit"][j][k]:
+                    continue
+                xa = X + side * g["depth"] * (0.25 + 0.4 * k); xb = xa + side * g["depth"] * 0.14
+                ya = GND - (j + 0.25) * bl["h"] / g["fl"]; yb = ya - bl["h"] / g["fl"] * 0.5
+                _quad(c, [proj(xa, ya, z1), proj(xb, ya, z1), proj(xb, yb, z1), proj(xa, yb, z1)])
+                c.set_source_rgba(*_mix(bl["wc"], HAZE, fog), 0.75); c.fill()
+    # façade côté route, dégradé : plus claire en bas (lampadaires), plus sombre en haut
+    pts = [proj(X, GND, z1c), proj(X, GND, z2), proj(X, top, z2), proj(X, top, z1c)]
+    _quad(c, pts)
+    ya_, yb_ = pts[3][1], pts[0][1]
+    gr = cairo.LinearGradient(0, ya_, 0, yb_)
+    gr.add_color_stop_rgb(0, *_lit(face, 0.7)); gr.add_color_stop_rgb(0.75, *face); gr.add_color_stop_rgb(1, *_lit(face, 1.35, 0.03))
+    c.set_source(gr); c.fill_preserve(); c.set_source_rgba(0, 0, 0, 0.6); c.set_line_width(1.6); c.stroke()
+    fh = bl["h"] / g["fl"]
+    seg = bl["len"] / g["cols"]
+    big = z1c < 40
+    # lignes d'étage (bandeaux)
+    if big:
+        for j in range(1, g["fl"]):
+            yy = GND - j * fh
+            a_, b_ = proj(X, yy, z1c), proj(X, yy, z2)
+            c.move_to(*a_); c.line_to(*b_); c.set_source_rgba(0, 0, 0, 0.28); c.set_line_width(max(1, 6 / z1c)); c.stroke()
+    # fenêtres en perspective
+    for j in range(1, g["fl"]):
+        y_top = GND - (j + 0.78) * fh; y_bot = GND - (j + 0.22) * fh
+        for i in range(g["cols"]):
+            za = z1 + (i + 0.22) * seg; zb = za + seg * 0.56
+            if za < 0.8:
+                continue
+            q = [proj(X, y_bot, za), proj(X, y_bot, zb), proj(X, y_top, zb), proj(X, y_top, za)]
+            if abs(q[1][0] - q[0][0]) < 0.6:
+                continue
+            _quad(c, q)
+            if g["lit"][j][i]:
+                w = _mix(_lit(bl["wc"], g["warm"][j][i]), HAZE, fog * 0.6)
+                c.set_source_rgb(*w)
+            else:
+                c.set_source_rgb(*_mix((0.06, 0.07, 0.16), HAZE, fog))
+            c.fill()
+            if big and za < 22:  # encadrement + appui de fenêtre sur les immeubles proches
+                _quad(c, q); c.set_source_rgba(0, 0, 0, 0.5); c.set_line_width(max(1, 4 / za)); c.stroke()
+    # rez-de-chaussée : vitrines éclairées + store coloré
+    shop_top = GND - fh * 0.95
+    for i in range(g["cols"]):
+        za = z1 + (i + 0.08) * seg; zb = za + seg * 0.84
+        if za < 0.8:
+            continue
+        q = [proj(X, GND - 0.15, za), proj(X, GND - 0.15, zb), proj(X, shop_top, zb), proj(X, shop_top, za)]
+        if abs(q[1][0] - q[0][0]) < 0.6:
+            continue
+        _quad(c, q)
+        if g["shop"][i]:
+            gr2 = cairo.LinearGradient(0, q[2][1], 0, q[0][1])
+            gr2.add_color_stop_rgb(0, *_mix((0.55, 0.36, 0.2), HAZE, fog * 0.5)); gr2.add_color_stop_rgb(1, *_mix((0.98, 0.8, 0.52), HAZE, fog * 0.5))
+            c.set_source(gr2)
+        else:
+            c.set_source_rgb(*_mix((0.18, 0.18, 0.22), HAZE, fog))   # rideau de fer
+        c.fill()
+        if g["shop"][i] and za < 25:                         # montants de vitrine
+            for f_ in (0.33, 0.66):
+                zz_ = za + (zb - za) * f_
+                p1_, p2_ = proj(X, GND - 0.15, zz_), proj(X, shop_top, zz_)
+                c.move_to(*p1_); c.line_to(*p2_); c.set_source_rgba(0.1, 0.06, 0.08, 0.7); c.set_line_width(max(1, 5 / za)); c.stroke()
+        if g["shop"][i] and big:
+            aw = [proj(X - side * 0.6, shop_top, za), proj(X - side * 0.6, shop_top, zb), proj(X, shop_top - fh * 0.25, zb), proj(X, shop_top - fh * 0.25, za)]
+            _quad(c, aw); c.set_source_rgb(*_mix(g["awn"], HAZE, fog)); c.fill()
+    # halo des vitrines sur le trottoir
+    if z1c < 45:
+        a_, b_ = proj(X - side * 2.5, GND, z1c), proj(X, GND, z2)
+        c.save(); c.set_operator(cairo.OPERATOR_ADD)
+        _quad(c, [proj(X, GND, z1c), proj(X, GND, z2), proj(X - side * 2.8, GND, z2), proj(X - side * 2.8, GND, z1c)])
+        c.set_source_rgba(0.35, 0.25, 0.12, 0.35 * (1 - fog)); c.fill(); c.restore()
+    # corniche en saillie + toit
+    cor = [proj(X - side * 0.5, top, z1c), proj(X - side * 0.5, top, z2), proj(X - side * 0.5, top + 0.7, z2), proj(X - side * 0.5, top + 0.7, z1c)]
+    _quad(c, cor); c.set_source_rgb(*_mix(_lit(base, 1.5, 0.05), HAZE, fog)); c.fill()
+    if z1 > 0.6:
+        _quad(c, [proj(X - side * 0.5, top, z1), proj(X2, top, z1), proj(X2, top - 0.25, z1), proj(X - side * 0.5, top - 0.25, z1)])
+        c.set_source_rgb(*_mix(_lit(base, 1.3), HAZE, fog)); c.fill()
+    for (u, hh) in g["roof"]:                                  # cheminées / édicules sur le toit
+        zz = z1 + u * bl["len"]
+        if zz < 1:
+            continue
+        xa, xb = X + side * 1.5, X + side * 3.5
+        _quad(c, [proj(xa, top, zz), proj(xb, top, zz), proj(xb, top - hh, zz), proj(xa, top - hh, zz)])
+        c.set_source_rgb(*_mix(_lit(base, 0.8), HAZE, fog)); c.fill()
+    # enseigne verticale lumineuse (drapeau) sur certains immeubles
+    if g["sign"] and bl.get("neon", False) and z1c < 60:
+        zz = z1 + g["sign_z"] * bl["len"]
+        if zz > 1:
+            ya, yb = GND - fh * 1.2, GND - fh * 3.2
+            q = [proj(X, ya, zz), proj(X - side * 1.8, ya, zz), proj(X - side * 1.8, yb, zz), proj(X, yb, zz)]
+            _quad(c, q); c.set_source_rgb(*bl["ncol"]); c.fill_preserve(); c.set_source_rgba(0, 0, 0, 0.6); c.set_line_width(1); c.stroke()
+            cx_, cy_ = proj(X - side * 0.9, (ya + yb) / 2, zz)
+            glow(c, cx_, cy_, 260 / zz, bl["ncol"], 0.5)
+    # trottoir (bordure)
+    a_, b_ = proj(X - side * 2.8, GND, z1c), proj(X - side * 2.8, GND, z2)
+    c.move_to(*a_); c.line_to(*b_); c.set_source_rgba(0.6, 0.55, 0.7, 0.35 * (1 - fog)); c.set_line_width(max(1, 8 / z1c)); c.stroke()
+
+
 def draw_outside_forward(c, t, yaw=0):
     # sky + skyline + bridge far ahead
     c.set_source_surface(S.SKY, 0, -150); c.paint()
@@ -240,29 +391,7 @@ def draw_outside_forward(c, t, yaw=0):
         if z1 < 90:
             vis.append((z1, bl))
     for z1, bl in sorted(vis, key=lambda v: -v[0]):
-        z2 = z1 + bl["len"]
-        X = 11 * bl["side"]
-        top = 1.3 - bl["h"]
-        a, b = proj(X, 1.3, max(z1, 0.5)), proj(X, 1.3, z2)
-        a2, b2 = proj(X, top, max(z1, 0.5)), proj(X, top, z2)
-        c.move_to(*a); c.line_to(*b); c.line_to(*b2); c.line_to(*a2); c.close_path()
-        c.set_source_rgb(*bl["col"]); c.fill_preserve()
-        c.set_source_rgba(0, 0, 0, 0.5); c.set_line_width(2); c.stroke()
-        for i in range(4):
-            for j in range(10):
-                if not bl["lit"][i][j]:
-                    continue
-                zz = z1 + (i + 0.3) / 4 * bl["len"]
-                if zz < 0.8:
-                    continue
-                yy = 1.3 - (j + 0.5) / 10 * bl["h"]
-                x0, y0 = proj(X, yy, zz)
-                x1, y1 = proj(X, yy - bl["h"] / 22, zz + bl["len"] / 7)
-                c.rectangle(min(x0, x1), min(y0, y1), abs(x1 - x0) + 1, abs(y1 - y0) + 1)
-                c.set_source_rgba(*bl["wc"], 0.85); c.fill()
-        if bl["neon"] and z1 > 1:
-            p, q = proj(X * 0.98, top + 2, max(z1, 0.5)), proj(X * 0.98, top + 2, z2)
-            c.move_to(*p); c.line_to(*q); c.set_source_rgba(*bl["ncol"], 0.9); c.set_line_width(max(2, 60 / z1)); c.stroke()
+        draw_block_3d(c, bl, z1, t)
     # street lamps
     off = (t * SPEED) % 14
     for i in range(7):
