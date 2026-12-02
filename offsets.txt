@@ -9,8 +9,11 @@ hypnotise 120.11 33
 lacourse 129.09
 merci 120.03
 birhakeim 40.01
-distances 39.98
+distances 39.98 44
 envrai 0.0
-celsius -
 jetlag 51.13
 apresminuit 0.0
+total 109.9
+vraie 42.95
+peacelove 121.68
+nocturne -

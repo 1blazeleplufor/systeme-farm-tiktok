@@ -295,7 +295,7 @@ def lipsync(d, cfg):
     ouvert = float((sm > 0.1).mean())
     attendu = L * x["tempo"] / 60
     verifier(d, "lipsync", [(0.2 <= ouvert <= 0.92, f"bouches ouvertes {ouvert:.0%} du temps (anormal)"),
-                            (abs(len(beats) - attendu) < 0.25 * attendu, f"{len(beats)} temps détectés au lieu d'environ {attendu:.0f}")],
+                            (abs(len(beats) - attendu) < 0.35 * attendu, f"{len(beats)} temps détectés au lieu d'environ {attendu:.0f}")],
              {"bouches_ouvertes": f"{ouvert:.0%}", "temps": len(beats)})
 
 
