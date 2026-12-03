@@ -11,6 +11,9 @@
 - metro : v5, jamais relue de façon indépendante. Nora + Jade à faire.
 - snack : v3, jamais relue de façon indépendante. Nora + Jade à faire.
 
+## Retours de Noë
+Lire plateau/RETOURS_NOE.md AVANT tout : ses retours priment sur ceux de Nora et Jade. Une planche n'est « validée » que pour l'équipe ; c'est Noë qui valide à la fin.
+
 ## Règles de la mission
 - Max 5 tours de correction par décor (en comptant depuis la première relecture indépendante).
 - Sami (dessin) et Nora (contrôle) en Opus ; Jade (spectatrice) et le reste en Sonnet.
@@ -20,3 +23,4 @@
 
 ## Journal (chaque passage ajoute une ligne)
 - 04/12 00h10 : mission créée.
+- 04/12 00h13 : retours de Noë notés (RETOURS_NOE.md) : aucune planche validée par lui, priorité aux jambes des persos assis et à la lumière.

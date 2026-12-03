@@ -1,15 +1,35 @@
-{"sections":[
- {"titre":"🎧 À déposer (dossier musique)","items":[
-  "menace.mp3 et tchikitchiki.mp3 : nos 2 étalons du « début qui claque »",
-  "Les mp3 des sons candidats : Mauvais Djo « 12 », PNL « Au DD », « J'suis QLF », « À l'Ammoniaque », « Blanka », « J'comprends pas »",
-  "Pour chaque son : une capture de l'éditeur TikTok avec le son ajouté (pour caler la seconde de départ)"]},
- {"titre":"✅ Sons validés","items":["Aucun pour l'instant : on attend les mp3 pour mesurer le début de chaque son"]},
- {"titre":"👀 À checker","items":["Les planches arrivent ici quand Nora et Jade les ont validées. Pour l'instant : toutes en relecture"]},
- {"titre":"🗣️ Réunion : nos questions","items":[
-  "Persos tous en noir : on peut varier silhouettes et accessoires (sacs, coupes, bonnets) ? Jade les trouve clonés",
-  "On corrige l'anneau visible aux coudes dans le fichier des persos (ça sert à tous les décors) ?",
-  "Croix verte de pharmacie dans la laverie : ok ou ça compte comme un logo ?",
-  "Tour Eiffel dorée à 2h14 (en vrai elle est éteinte) : on garde ?",
-  "Paroles à l'écran en gros, synchronisées ?",
-  "Tâche planifiée pour que l'équipe bosse et que le Plateau se mette à jour sans toi : oui ? à quel rythme ?"]}
-]}
+{
+ "sections": [
+  {
+   "titre": "🎧 À déposer (dossier musique)",
+   "items": [
+    "menace.mp3 et tchikitchiki.mp3 : nos 2 étalons du « début qui claque »",
+    "Les mp3 des sons candidats : Mauvais Djo « 12 », PNL « Au DD », « J'suis QLF », « À l'Ammoniaque », « Blanka », « J'comprends pas »",
+    "Pour chaque son : une capture de l'éditeur TikTok avec le son ajouté (pour caler la seconde de départ)"
+   ]
+  },
+  {
+   "titre": "✅ Sons validés",
+   "items": [
+    "Aucun pour l'instant : on attend les mp3 pour mesurer le début de chaque son"
+   ]
+  },
+  {
+   "titre": "👀 À checker",
+   "items": [
+    "Tes retours du 4 déc. sont notés : l'équipe refait les jambes des assis, la lumière, le toit, le métro, la laverie et la perspective du balcon. Les planches revues arriveront ici."
+   ]
+  },
+  {
+   "titre": "🗣️ Réunion : nos questions",
+   "items": [
+    "Persos tous en noir : on peut varier silhouettes et accessoires (sacs, coupes, bonnets) ? Jade les trouve clonés",
+    "On corrige l'anneau visible aux coudes dans le fichier des persos (ça sert à tous les décors) ?",
+    "Croix verte de pharmacie dans la laverie : ok ou ça compte comme un logo ?",
+    "Tour Eiffel dorée à 2h14 (en vrai elle est éteinte) : on garde ?",
+    "Paroles à l'écran en gros, synchronisées ?",
+    "Tâche planifiée pour que l'équipe bosse et que le Plateau se mette à jour sans toi : oui ? à quel rythme ?"
+   ]
+  }
+ ]
+}
