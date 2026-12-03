@@ -17,10 +17,12 @@ def etat(d):
     elif os.path.exists(f"{p}/brief.md"): s, lab = 15, "Brief écrit"
     else: s, lab = 3, "En attente"
     img = None
-    cand = [f"{p}/final.png"] + (vs[::-1]) + sorted(glob.glob(f"{p}/still_*.png"))
-    for c in cand:
-        if os.path.exists(c):
-            dst = f"docs/planches/{d}.png"; shutil.copy(c, f"{R}/{dst}"); img = dst.replace("docs/", ""); break
+    cand = [c for c in glob.glob(f"{p}/v[0-9]*.png") + glob.glob(f"{p}/final.png") if os.path.exists(c)]
+    if cand:
+        from PIL import Image
+        src = max(cand, key=os.path.getmtime)
+        im = Image.open(src).convert("RGB"); im.thumbnail((480, 640))
+        im.save(f"{R}/docs/planches/{d}.jpg", quality=82); img = f"planches/{d}.jpg"
     return dict(nom=d, s=s, lab=lab, tours=tours, versions=len(vs), img=img, final=final)
 
 D = [etat(d) for d in E["decors"]]
@@ -74,7 +76,7 @@ for t in eqs:
     for m in t["membres"]:
         m["activite"] = ACT.get(m["nom"], "au travail")
         m["etat"] = "attente" if t["id"] == "C" else "actif"
-state = {"slogan": E["slogan"], "equipes": eqs, "decors": [dict(nom=x["nom"], s=x["s"], lab=x["lab"]) for x in D]}
+state = {"slogan": E["slogan"], "equipes": eqs, "decors": [dict(nom=x["nom"], s=x["s"], lab=x["lab"], img=x["img"]) for x in D], "todo": json.load(open(f"{R}/plateau/todo.json"))["sections"], "maj": now}
 tpl = open(f"{R}/plateau/openspace.html").read().replace("__STATE__", json.dumps(state, ensure_ascii=False))
 open(f"{R}/docs/index.html", "w").write(tpl)
 print("OK docs/index.html —", [(x["nom"], x["lab"]) for x in D])
