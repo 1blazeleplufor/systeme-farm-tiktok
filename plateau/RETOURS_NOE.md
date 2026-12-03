@@ -20,3 +20,11 @@ Jeu d'ombre et de lumière jugé « catastrophique » sur le toit, difficile sur
 
 ## Ambiance voulue (tous les décors)
 Chill : tu écoutes ta musique avec tes écouteurs, t'es avec 2 potes, tu fumes une clope. Des mecs qui fument, c'est bien.
+
+## Décisions de la réunion (4 déc. 00h28)
+- **Paroles à l'écran : NON.** Ne jamais générer de sous-titres/paroles dans nos vidéos (Noë utilisera les sous-titres de TikTok).
+- **Tour Eiffel : BRILLANTE**, dorée et scintillante comme dans la vidéo INO CASABLANCA, même à 2h14. Il faut que ce soit joli.
+- **Anneau au coude** : le vrai problème, c'est l'écart d'éclairage/couleur entre le haut du bras (très lumineux) et l'avant-bras. Harmoniser la lumière sur tout le bras. Ça concerne tous les persos.
+- **Persos clonés : oui, varier** silhouettes, coupes, sacs, bonnets, accessoires. Condition : que ce soit JOLI et que ça aille au perso. Rien de moche. Chaque nouvelle variante passe par Nora et Jade avant d'être utilisée.
+- **Croix verte de pharmacie** : à l'appréciation de l'équipe (logo ou non, débrouillez-vous).
+- Tâche planifiée : déjà en place, ne plus la demander.
