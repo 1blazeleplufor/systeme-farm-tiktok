@@ -63,5 +63,18 @@ ul{{color:var(--mu)}}footer{{color:var(--mu);margin:30px 0;font-size:13px}}</sty
 <h2>Musique</h2><p>{"Liste de sons candidats prête : <code>projets/_planches/musique_candidats.md</code>" if musique else "L'équipe Musique cherche les sons qui claquent dès la seconde 1…"}</p>
 <h2>Les règles de la maison</h2><ul>{regles}</ul>
 <footer>Mis à jour le {now} · une famille, pas des employés 💜</footer></html>'''
-open(f"{R}/docs/index.html", "w").write(page)
+open(f"{R}/docs/dashboard.html", "w").write(page)
+ACT = {"Léo":"écrit les briefs de chaque décor","Sami":"dessine et corrige les planches","Nora":"contrôle les planches à la loupe",
+ "Jade":"scrolle et note les planches comme une vraie spectatrice","Mehdi":"vérifie que les détails du lieu sonnent juste",
+ "Yanis":"cherche les sons qui claquent dès la seconde 1","Rayan":"mesure les débuts de sons","Lola":"élimine les démarrages mous",
+ "Maya":"attend les sons et décors validés pour écrire l'ouverture 0-2 s","Tom":"attend la validation pour caler les coupes sur le beat"}
+import copy
+eqs = copy.deepcopy(E["equipes"])
+for t in eqs:
+    for m in t["membres"]:
+        m["activite"] = ACT.get(m["nom"], "au travail")
+        m["etat"] = "attente" if t["id"] == "C" else "actif"
+state = {"slogan": E["slogan"], "equipes": eqs, "decors": [dict(nom=x["nom"], s=x["s"], lab=x["lab"]) for x in D]}
+tpl = open(f"{R}/plateau/openspace.html").read().replace("__STATE__", json.dumps(state, ensure_ascii=False))
+open(f"{R}/docs/index.html", "w").write(tpl)
 print("OK docs/index.html —", [(x["nom"], x["lab"]) for x in D])
