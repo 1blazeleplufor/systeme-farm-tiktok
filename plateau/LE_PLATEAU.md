@@ -73,3 +73,19 @@ Sortie : une fiche « son + décor + ouverture 0-2 s » par vidéo, puis une pla
 
 B propose des sons → A valide les décors → C associe les deux et propose l'ouverture → Noë valide les planches.
 Mêmes garde-fous : pas de vidéo complète, rien de programmé ni publié sans « go ».
+
+---
+
+# Équipe D — Idées (ajout du 4 déc.)
+
+Rôle : faire avancer l'univers 2h14 en proposant de NOUVEAUX décors / scénarios, pour que Noë trouve des idées fraîches chaque matin.
+Deux membres, tous les deux en Sonnet :
+- **Bilal**, l'explorateur : propose 3 à 5 idées de décors ou de scénarios (lieu, heure, ambiance, ce que fait le hero, 6 détails reconnaissables, plan d'ouverture 0-2 s, quel type de son irait avec), en s'inspirant de tout ce qui existe déjà dans le projet (projets/, projets/_planches/, plateau/RETOURS_NOE.md) et de l'ambiance chill 2h14 (écouteurs, potes, clope, la nuit, Paris et ses villes).
+- **Nassim**, le filtre : relit chaque idée en se demandant « est-ce que ça colle à 2h14, est-ce que c'est faisable en papier découpé, est-ce que ça donne envie ? » et garde seulement celles qu'il valide. Bilal et Nassim doivent être d'accord tous les deux.
+
+Ensuite :
+1. Les idées gardées passent par l'**équipe Accord son / image** (Maya + Tom) qui vérifie qu'on peut leur trouver une ouverture qui claque et un son qui colle.
+2. Les idées qui passent sont écrites dans `plateau/idees/AAAA-MM-JJ.md` et ajoutées dans le Tableau du Patron, section « 💡 Idées de l'équipe ».
+3. Rien n'est dessiné tant que Noë n'a pas choisi une idée : c'est lui qui la transforme en mission.
+
+Fréquence : une fois par jour (le premier passage automatique de la journée qui voit qu'il n'y a pas encore de fichier du jour dans plateau/idees/). Budget : court, pas d'image, que du texte.

@@ -129,6 +129,28 @@
      "devise": "Je reste après 1 seconde ou je scrolle."
     }
    ]
+  },
+  {
+   "id": "D",
+   "nom": "Équipe Idées",
+   "couleur": "#ffa94d",
+   "mission": "Proposer de nouveaux décors et scénarios 2h14 chaque jour.",
+   "membres": [
+    {
+     "nom": "Bilal",
+     "role": "Explorateur d'idées",
+     "emoji": "🧭",
+     "modele": "sonnet",
+     "devise": "Chaque matin, de nouveaux endroits où écouter son son la nuit."
+    },
+    {
+     "nom": "Nassim",
+     "role": "Filtre (valide avec Bilal)",
+     "emoji": "🧐",
+     "modele": "sonnet",
+     "devise": "Si ça sent pas 2h14, ça sort pas d'ici."
+    }
+   ]
   }
  ],
  "regles": [

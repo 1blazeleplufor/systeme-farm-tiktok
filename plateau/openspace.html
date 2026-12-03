@@ -113,7 +113,7 @@ function desk(x,z,face,col,k){const dz=face*.55;box(2,.08,1.1,0xe9dcc6,x,1.05,z+
  if(k%2)plant(x-.7,z+dz-face*.05,.35);
  box(.55,.1,.55,0x2a2648,x,.55,z+face*1.55);box(.55,.6,.1,0x2a2648,x,.9,z+face*1.85)}
 const all=[],teamLabels=[];
-const ISL={A:[-7.5,-4.2],B:[3.4,-4.2],C:[-7.5,3.6]};
+const ISL={A:[-7.5,-4.2],B:[3.4,-4.2],C:[-7.5,3.6],D:[10.4,-4.2]};
 let si=0;const seen={};
 for(const t of S.equipes){const [cx,cz]=ISL[t.id];const ms=t.membres.filter(m=>!seen[m.nom]&&(seen[m.nom]=1));
  const front=Math.ceil(ms.length/2),cols=Math.max(front,ms.length-front),w=cols*2.15;
