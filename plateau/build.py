@@ -10,7 +10,9 @@ def etat(d):
     vs = sorted(glob.glob(f"{p}/v[0-9]*.png"))
     tours = len(glob.glob(f"{p}/controle_*.md"))
     final = os.path.exists(f"{p}/final.png")
-    if final: s, lab = 100, "Validée"
+    indep = os.path.exists(f"{p}/valide_independant.md")
+    if final and indep: s, lab = 100, "Validée"
+    elif final: s, lab = 90, "Planche prête · contrôle indépendant en cours"
     elif vs or glob.glob(f"{p}/still_*.png"): s, lab = min(85, 25 + 12 * max(len(vs), 1)), "En tours de relecture"
     elif os.path.exists(f"{p}/brief.md"): s, lab = 15, "Brief écrit"
     else: s, lab = 3, "En attente"
