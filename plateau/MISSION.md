@@ -1,0 +1,22 @@
+# Mission en cours
+
+**Mission :** finir les 5 planches de décors (toit, metro, laverie, snack, balcon), chacune validée par un contrôle INDÉPENDANT.
+**À finir avant :** vendredi 4 décembre 2026, 18h00 (heure de Paris).
+**Donnée par :** Noë (le Patron), le 4 déc. à 00h10.
+
+## État au départ (4 déc. 00h10)
+- toit : v9 corrigée par Sami (avis Nora + Jade du tour précédent : refusé). À relire par Nora + Jade.
+- balcon : v3 corrigée par Sami. À relire par Nora + Jade.
+- laverie : v6, Nora a REFUSÉ (3 bloquants, voir projets/_planches/laverie/controle_externe.md). Jade 4/7/7/4. À corriger par Sami.
+- metro : v5, jamais relue de façon indépendante. Nora + Jade à faire.
+- snack : v3, jamais relue de façon indépendante. Nora + Jade à faire.
+
+## Règles de la mission
+- Max 5 tours de correction par décor (en comptant depuis la première relecture indépendante).
+- Sami (dessin) et Nora (contrôle) en Opus ; Jade (spectatrice) et le reste en Sonnet.
+- Validé = Jade ≥ 8/10 partout ET Nora sans défaut bloquant. Alors créer projets/_planches/<decor>/valide_independant.md (notes + verdict).
+- Si un décor n'est pas validé au bout de 5 tours : garder la meilleure version et écrire ce qui coince dans le Tableau du Patron.
+- Ne jamais modifier persos.py, parking.py, solo.py, pipeline.py ni les projets déjà faits. Pas de rendu vidéo complet. Rien sur TikTok.
+
+## Journal (chaque passage ajoute une ligne)
+- 04/12 00h10 : mission créée.

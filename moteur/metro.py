@@ -1,0 +1,774 @@
+"""Scénario « métro » : quai d'une station de métro parisien à voûte elliptique, 2h14, un gars assis sur un banc, écouteurs, potes autour.
+La rame arrive du tunnel. Décor en perspective (caméra sur le quai, regard oblique vers le tunnel), pré-rendu une fois.
+
+Même entrées/sorties que parking.py / solo.py :
+  python metro.py video.mp4 <durée> [--shots | --still t1,t2 | --plan]
+  python metro.py x.mp4 20 --planche sortie.png [t_train]      (grille W/M/L/C/R/F pour validation, sans vidéo)
+Ne dépend que de parking.py / persos.py / solo.py (aucune modif).
+"""
+import os, sys, math, random
+os.environ.setdefault("LOOK_SEED", "metro")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import cairo
+import numpy as np
+import solo
+import parking as K
+import persos as PS
+from parking import W, H, INK, fv, beat_phase, ease, piece, ell, rrect, circle, glow, lit, limb
+
+FONT = "Archivo Black"
+PS.RIM.update({"l": (0.45, 0.68, 1.0), "r": (1.0, 0.9, 0.72), "k": 0.5})      # liseré : néon froid à gauche, phares de la rame à droite
+WW, WH = 2200, 2400
+
+# ------------------------------------------------------------------ géométrie (mètres)
+XL, XR = -6.0, 6.0            # murs
+HS, VA, VB = 1.9, 6.0, 3.2    # naissance de la voûte, demi-axes de l'ellipse
+PEL, PER = -2.6, 2.6          # bords de quai
+PIT = -1.1                    # fond de fosse
+ZN, ZE = 1.0, 36.0            # début visible, mur du fond (bouche du tunnel)
+TUN_A, TUN_B, TUN_H = 2.9, 3.0, 1.2     # tunnel : demi-largeur, hauteur de l'ellipse, naissance
+RAILS = [-1.7175, -0.2825, 0.2825, 1.7175]
+TRAIN_X0, TRAIN_X1 = -2.2, 0.2
+
+# ------------------------------------------------------------------ caméra
+F = 1400.0
+PSI = 0.40
+CP, SP = math.cos(PSI), math.sin(PSI)
+CAMX, CAMH = -4.9, 1.5
+HY = 1010.0
+VPX = 780.0
+CXI = VPX + F * math.tan(PSI)
+
+
+def zc(x, z):
+    return (x - CAMX) * SP + z * CP
+
+
+def P(x, y, z):
+    dx = x - CAMX
+    xc = dx * CP - z * SP
+    zz = max(0.25, dx * SP + z * CP)
+    return (CXI + F * xc / zz, HY - F * (y - CAMH) / zz)
+
+
+def at(x, z):
+    """Position écran des pieds + échelle d'un personnage (640 unités = 1,75 m) debout en (x, z) sur le quai."""
+    px, py = P(x, 0, z)
+    return px, py, F / zc(x, z) * 1.75 / 640
+
+
+def mix(a, b, t):
+    return tuple(a[i] * (1 - t) + b[i] * t for i in range(3))
+
+
+FOG = (0.07, 0.06, 0.17)
+LAMPZ = [2.0, 7.0, 12.0, 17.0, 22.0, 27.0, 32.0]
+
+
+def light(z):
+    return 0.58 + 0.42 * max(math.exp(-((z - zl - 1.1) / 2.1) ** 2) for zl in LAMPZ)
+
+
+def shade(base, z, k=1.0, fogk=0.62):
+    f = min(fogk, 1 - math.exp(-(z - 1) / 40.0))
+    l = light(z) * k
+    return mix(tuple(min(1, v * l) for v in base), FOG, f)
+
+
+def poly(c, pts3, col, alpha=1.0, seam=0.7, line=None):
+    pp = [P(*q) for q in pts3]
+    c.move_to(*pp[0])
+    for q in pp[1:]:
+        c.line_to(*q)
+    c.close_path()
+    c.set_source_rgba(*col, alpha)
+    if seam and line is None:
+        c.fill_preserve(); c.set_line_width(seam); c.stroke()
+    else:
+        c.fill_preserve() if line else c.fill()
+        if line:
+            c.set_source_rgba(*line[0], line[2] if len(line) > 2 else 1); c.set_line_width(line[1]); c.stroke()
+
+
+def seg(c, a, b, col, w, alpha=1.0, cap=cairo.LINE_CAP_BUTT):
+    c.set_line_cap(cap)
+    c.move_to(*P(*a)); c.line_to(*P(*b)); c.set_source_rgba(*col, alpha); c.set_line_width(w); c.stroke()
+
+
+def glow3(c, x, y, z, r_m, col, a):
+    px, py = P(x, y, z)
+    s = F / zc(x, z)
+    glow(c, px, py, r_m * s, col, a)
+
+
+def zs_list(z0, z1, ratio=1.07):
+    zs, z = [], z0
+    while z < z1:
+        zs.append(z); z *= ratio
+    zs.append(z1)
+    return zs
+
+
+# ------------------------------------------------------------------ profils de la voûte
+def station_profile(n=16):
+    pts = [(XL, 0.0), (XL, HS)]
+    for i in range(1, n):
+        phi = math.pi - math.pi * i / n
+        pts.append((VA * math.cos(phi), HS + VB * math.sin(phi)))
+    pts += [(XR, HS), (XR, 0.0)]
+    return pts
+
+
+def tunnel_profile(n=12):
+    pts = [(-TUN_A, PIT), (-TUN_A, TUN_H)]
+    for i in range(1, n):
+        phi = math.pi - math.pi * i / n
+        pts.append((TUN_A * math.cos(phi), TUN_H + TUN_B * math.sin(phi)))
+    pts += [(TUN_A, TUN_H), (TUN_A, PIT)]
+    return pts
+
+
+STP = station_profile()
+TNP = tunnel_profile()
+
+
+def vault_k(x, y):
+    """Luminosité de la voûte selon la position (proche des tubes néon = plus claire)."""
+    if y < HS:
+        return 0.86
+    phi = math.atan2((y - HS) / VB, x / VA)
+    d = abs(abs(math.cos(phi)) - 0.3)
+    return 0.5 + 0.5 * math.exp(-(d / 0.28) ** 2)
+
+
+# ------------------------------------------------------------------ textures (affiches, plaques, panneau)
+def font(c, size, bold=True):
+    c.select_font_face(FONT, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_NORMAL); c.set_font_size(size)
+
+
+def center_text(c, txt, x, y, size, col, maxw=None):
+    font(c, size)
+    e = c.text_extents(txt)
+    if maxw and e.x_advance > maxw:
+        size *= maxw / e.x_advance; font(c, size); e = c.text_extents(txt)
+    c.set_source_rgba(*col); c.move_to(x - e.x_advance / 2, y); c.show_text(txt)
+
+
+def tex_poster(kind):
+    w, h = 240, 320
+    s = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h); c = cairo.Context(s)
+    if kind == 0:            # concert
+        g = cairo.LinearGradient(0, 0, 0, h); g.add_color_stop_rgb(0, 0.25, 0.05, 0.45); g.add_color_stop_rgb(1, 0.95, 0.3, 0.45)
+        c.set_source(g); c.paint()
+        glow(c, 120, 150, 120, (1, 0.8, 0.4), 0.9); circle(c, 120, 150, 62); c.set_source_rgb(1, 0.86, 0.5); c.fill()
+        c.set_source_rgb(0.1, 0.03, 0.2)
+        rr = random.Random(4)
+        for i in range(18):
+            x = 6 + i * 13.5; hh = rr.uniform(26, 52)
+            circle(c, x, h - 66 - hh + 8, 9); c.fill(); c.rectangle(x - 9, h - 66 - hh + 14, 18, hh + 60); c.fill()
+        center_text(c, "LIVE", 120, 54, 40, (1, 1, 1, 1)); center_text(c, "21 DÉC. · SOIR", 120, 80, 17, (1, 0.9, 0.6, 1))
+        center_text(c, "NUIT ÉLECTRIQUE", 120, h - 22, 19, (1, 1, 1, 1))
+    elif kind == 1:          # voyage
+        g = cairo.LinearGradient(0, 0, 0, h); g.add_color_stop_rgb(0, 0.1, 0.55, 0.7); g.add_color_stop_rgb(0.6, 0.55, 0.85, 0.8); g.add_color_stop_rgb(1, 0.98, 0.85, 0.55)
+        c.set_source(g); c.paint()
+        circle(c, 170, 90, 34); c.set_source_rgb(1, 0.95, 0.65); c.fill()
+        c.set_source_rgb(0.05, 0.3, 0.3); c.move_to(0, 250); c.curve_to(60, 215, 120, 240, 240, 205); c.line_to(240, h); c.line_to(0, h); c.close_path(); c.fill()
+        c.set_source_rgb(0.1, 0.12, 0.1); c.set_line_width(7); c.move_to(70, 240); c.curve_to(72, 200, 80, 160, 96, 130); c.stroke()
+        for a in (-0.9, -0.3, 0.3, 0.8, 1.4):
+            c.move_to(96, 130); c.curve_to(96 + 30 * math.cos(a - 1.6), 130 + 20 * math.sin(a - 1.6) - 18, 96 + 50 * math.cos(a - 1.6), 130 + 38 * math.sin(a - 1.6), 96 + 58 * math.cos(a - 1.6), 130 + 46 * math.sin(a - 1.6) + 20)
+            c.set_line_width(6); c.stroke()
+        center_text(c, "ESCAPADE", 120, 44, 34, (1, 1, 1, 1)); center_text(c, "dès 49 €", 120, 296, 28, (0.1, 0.25, 0.3, 1))
+    elif kind == 2:          # baskets
+        g = cairo.LinearGradient(0, 0, 0, h); g.add_color_stop_rgb(0, 0.98, 0.5, 0.15); g.add_color_stop_rgb(1, 0.85, 0.2, 0.1)
+        c.set_source(g); c.paint()
+        c.save(); c.translate(120, 170); c.rotate(-0.25)
+        c.move_to(-90, 20); c.curve_to(-92, -30, -50, -50, -10, -44); c.curve_to(30, -34, 70, -20, 98, 6); c.line_to(98, 34); c.line_to(-90, 34); c.close_path()
+        c.set_source_rgb(0.97, 0.97, 0.95); c.fill_preserve(); c.set_source_rgb(0.1, 0.05, 0.1); c.set_line_width(5); c.stroke()
+        c.rectangle(-90, 24, 188, 12); c.set_source_rgb(0.1, 0.05, 0.1); c.fill()
+        c.move_to(-60, 10); c.curve_to(-20, -20, 20, -22, 70, 0); c.set_line_width(9); c.set_source_rgb(0.98, 0.5, 0.15); c.stroke()
+        c.restore()
+        center_text(c, "NOUVELLE", 120, 52, 30, (1, 1, 1, 1)); center_text(c, "COLLECTION", 120, 86, 30, (1, 1, 1, 1))
+        center_text(c, "-30 %", 120, 288, 44, (1, 0.95, 0.6, 1))
+    elif kind == 3:          # série
+        c.set_source_rgb(0.04, 0.05, 0.1); c.paint()
+        g = cairo.LinearGradient(0, 0, w, 0); g.add_color_stop_rgba(0, 0.9, 0.1, 0.2, 0.6); g.add_color_stop_rgba(1, 0.1, 0.4, 0.95, 0.6)
+        c.set_source(g); c.rectangle(0, 0, w, h); c.fill()
+        c.set_source_rgb(0.03, 0.03, 0.07); c.move_to(120, 80); c.curve_to(170, 80, 175, 150, 150, 185); c.line_to(210, 230); c.line_to(210, h); c.line_to(30, h); c.line_to(30, 230); c.line_to(90, 185); c.curve_to(65, 150, 70, 80, 120, 80); c.fill()
+        center_text(c, "SAISON 2", 120, 52, 32, (1, 1, 1, 1)); center_text(c, "DÈS CE SOIR", 120, h - 22, 19, (1, 1, 1, 0.9))
+    else:                    # parfum / minuit
+        g = cairo.LinearGradient(0, 0, 0, h); g.add_color_stop_rgb(0, 0.05, 0.1, 0.25); g.add_color_stop_rgb(1, 0.3, 0.2, 0.5)
+        c.set_source(g); c.paint()
+        glow(c, 120, 170, 110, (0.7, 0.8, 1), 0.7)
+        c.rectangle(88, 120, 64, 90); c.set_source_rgba(0.85, 0.92, 1, 0.9); c.fill()
+        c.rectangle(108, 98, 24, 24); c.set_source_rgb(0.9, 0.8, 0.5); c.fill()
+        center_text(c, "MINUIT", 120, 52, 40, (1, 1, 1, 1)); center_text(c, "l'eau de nuit", 120, h - 24, 20, (0.85, 0.9, 1, 1))
+    return s
+
+
+def tex_plaque(name="PORTE VERTE", wm=6.0, hm=1.0):
+    w, h = int(wm * 100), int(hm * 100)
+    s = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h); c = cairo.Context(s)
+    c.set_source_rgb(0.05, 0.2, 0.5); rrect(c, 0, 0, w, h, 10); c.fill()
+    c.set_source_rgb(0.96, 0.97, 1); rrect(c, 6, 6, w - 12, h - 12, 7); c.set_line_width(3); c.stroke()
+    center_text(c, name, w / 2, h * 0.66, h * 0.52, (1, 1, 1, 1), w - 50)
+    return s
+
+
+def tex_board():
+    w, h = 400, 150
+    s = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h); c = cairo.Context(s)
+    c.set_source_rgb(0.03, 0.03, 0.04); rrect(c, 0, 0, w, h, 10); c.fill()
+    am = (1, 0.65, 0.1)
+    center_text(c, "PORTE VERTE", 130, 52, 30, (*am, 1)); center_text(c, "1 min", 335, 52, 30, (*am, 1))
+    center_text(c, "PORTE VERTE", 130, 100, 30, (*am, 0.55)); center_text(c, "9 min", 335, 100, 30, (*am, 0.55))
+    center_text(c, "02:14", 200, 138, 22, (1, 1, 1, 0.9))
+    for yy in range(8, h, 4):                 # trame de points
+        c.move_to(0, yy); c.line_to(w, yy)
+    c.set_source_rgba(0, 0, 0, 0.35); c.set_line_width(1.6); c.stroke()
+    return s
+
+
+def tex_sign_glissant():
+    w, h = 120, 170
+    s = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h); c = cairo.Context(s)
+    c.set_source_rgb(0.97, 0.8, 0.1); c.move_to(60, 8); c.line_to(112, 160); c.line_to(8, 160); c.close_path(); c.fill()
+    c.set_source_rgb(0.1, 0.08, 0.1); c.set_line_width(5); c.move_to(60, 8); c.line_to(112, 160); c.line_to(8, 160); c.close_path(); c.stroke()
+    circle(c, 56, 62, 9); c.fill(); c.set_line_width(7); c.move_to(56, 74); c.line_to(48, 104); c.line_to(32, 130); c.move_to(48, 104); c.line_to(68, 126); c.move_to(56, 82); c.line_to(76, 98); c.stroke()
+    return s
+
+
+def tex_on_wall(c, tex, A, B, y0, y1, alpha=1.0, strip=3):
+    """Plaque une texture sur un plan vertical de (xA, zA) à (xB, zB), hauteur y0..y1 (bas..haut). Perspective par bandes verticales."""
+    tw, th = tex.get_width(), tex.get_height()
+    n = max(2, tw // strip)
+    sw = tw / n
+    for i in range(n):
+        u0, u1 = i / n, (i + 1) / n
+        xa, za = A[0] + (B[0] - A[0]) * u0, A[1] + (B[1] - A[1]) * u0
+        xb, zb = A[0] + (B[0] - A[0]) * u1, A[1] + (B[1] - A[1]) * u1
+        ta, ba, tb = P(xa, y1, za), P(xa, y0, za), P(xb, y1, zb)
+        wpx = tb[0] - ta[0]
+        if abs(wpx) < 1e-4:
+            continue
+        c.save()
+        c.transform(cairo.Matrix(wpx / sw, (tb[1] - ta[1]) / sw, 0, (ba[1] - ta[1]) / th, ta[0], ta[1]))
+        c.rectangle(0, 0, sw + 0.35, th); c.clip()
+        c.set_source_surface(tex, -i * sw, 0)
+        c.get_source().set_filter(cairo.FILTER_BILINEAR)
+        c.paint_with_alpha(alpha)
+        c.restore()
+
+
+# ------------------------------------------------------------------ décor fixe
+def box(c, x0, x1, y0, y1, z0, z1, col, k=(1.0, 0.8, 0.62), line=True, alpha=1.0):
+    """Boîte vue de la caméra : dessine les faces visibles (dessus, face x, face z)."""
+    ll = INK
+    faces = []
+    if CAMH < y1:
+        pass
+    else:
+        faces.append(("top", [(x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1)], k[0]))
+    if CAMX > x1:
+        faces.append(("px", [(x1, y0, z0), (x1, y0, z1), (x1, y1, z1), (x1, y1, z0)], k[1]))
+    elif CAMX < x0:
+        faces.append(("mx", [(x0, y0, z0), (x0, y0, z1), (x0, y1, z1), (x0, y1, z0)], k[1]))
+    faces.append(("pz", [(x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0)], k[2]))
+    for _, pts, kk in faces:
+        poly(c, pts, tuple(min(1, v * kk) for v in col), alpha, line=(ll, 1.8, 0.9) if line else None, seam=0)
+
+
+def build_world():
+    BG = cairo.ImageSurface(cairo.FORMAT_ARGB32, WW, WH)
+    c = cairo.Context(BG)
+    c.set_source_rgb(0.05, 0.04, 0.09); c.paint()
+    rr = random.Random(7)
+    # ---------- mur du fond (bouche du tunnel)
+    ring = [(x, y, ZE) for (x, y) in STP]
+    poly(c, [(XL, PIT, ZE)] + ring + [(XR, PIT, ZE)], shade((0.7, 0.74, 0.77), ZE, 0.9))
+    c.save()                                       # trou du tunnel
+    pts = [P(x, y, ZE) for (x, y) in TNP]
+    c.move_to(*pts[0])
+    for q in pts[1:]:
+        c.line_to(*q)
+    c.close_path(); c.set_source_rgb(0.02, 0.015, 0.04); c.fill_preserve(); c.clip()
+    zt = zs_list(ZE, 160, 1.12)
+    for a, b in zip(TNP[:-1], TNP[1:]):             # tunnel : anneaux de plus en plus sombres
+        for za, zb in zip(zt[:-1], zt[1:]):
+            f = min(1, (za - ZE) / 70.0)
+            col = mix((0.22, 0.19, 0.3), (0.01, 0.01, 0.03), f)
+            poly(c, [(a[0], a[1], za), (b[0], b[1], za), (b[0], b[1], zb), (a[0], a[1], zb)], col)
+    # sol du tunnel + rails qui s'enfoncent
+    for zz in zt[:-1]:
+        zb = zt[zt.index(zz) + 1]
+        f = min(1, (zz - ZE) / 70.0)
+        poly(c, [(-TUN_A, PIT, zz), (TUN_A, PIT, zz), (TUN_A, PIT, zb), (-TUN_A, PIT, zb)], mix((0.12, 0.11, 0.16), (0.01, 0.01, 0.03), f))
+    for x in RAILS:
+        poly(c, [(x - 0.04, PIT + 0.16, ZE), (x + 0.04, PIT + 0.16, ZE), (x + 0.04, PIT + 0.16, 130), (x - 0.04, PIT + 0.16, 130)], (0.42, 0.45, 0.6), 0.55)
+    for k in range(0, 9):                           # lampes de service du tunnel
+        z = ZE + 3 + k * 9
+        f = max(0, 1 - (z - ZE) / 80)
+        for sx in (-1, 1):
+            glow3(c, sx * (TUN_A - 0.15), 2.3, z, 0.9, (1, 0.7, 0.35), 0.55 * f)
+            px, py = P(sx * (TUN_A - 0.1), 2.3, z); s = F / zc(sx * TUN_A, z)
+            c.rectangle(px - 0.07 * s, py - 0.04 * s, 0.14 * s, 0.08 * s); c.set_source_rgba(1, 0.92, 0.7, 0.9 * f); c.fill()
+    c.restore()
+    c.set_source_rgba(0, 0, 0, 0.9)                 # liseré sombre autour de la bouche
+    c.move_to(*pts[0])
+    for q in pts[1:]:
+        c.line_to(*q)
+    c.close_path(); c.set_line_width(5); c.stroke()
+    # ---------- voûte et piédroits (anneaux)
+    zs = zs_list(ZN, ZE, 1.06)
+    for i, (a, b) in enumerate(zip(STP[:-1], STP[1:])):
+        mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+        k = vault_k(mx, my)
+        base = (0.80, 0.84, 0.86)
+        for za, zb in zip(zs[:-1], zs[1:]):
+            poly(c, [(a[0], a[1], za), (b[0], b[1], za), (b[0], b[1], zb), (a[0], a[1], zb)], shade(base, (za + zb) / 2, k))
+    # ---------- quais, fosse, voies
+    zf = zs_list(ZN, ZE, 1.05)
+    for za, zb in zip(zf[:-1], zf[1:]):
+        z = (za + zb) / 2
+        poly(c, [(PEL, PIT, za), (PER, PIT, za), (PER, PIT, zb), (PEL, PIT, zb)], shade((0.2, 0.19, 0.25), z, 0.9))          # fond de fosse
+        poly(c, [(PER, PIT, za), (PER, 0, za), (PER, 0, zb), (PER, PIT, zb)], shade((0.3, 0.29, 0.34), z, 0.95))             # tranche du quai d'en face
+        poly(c, [(PER, 0, za), (XR, 0, za), (XR, 0, zb), (PER, 0, zb)], shade((0.3, 0.28, 0.34), z, 1.0))                     # quai d'en face
+        poly(c, [(XL, 0, za), (PEL, 0, za), (PEL, 0, zb), (XL, 0, zb)], shade((0.3, 0.28, 0.34), z, 1.0))                     # notre quai
+    for k in range(int(ZN / 0.7), int(ZE / 0.7)):   # traverses
+        z = k * 0.7
+        poly(c, [(PEL, PIT + 0.02, z), (PER, PIT + 0.02, z), (PER, PIT + 0.02, z + 0.22), (PEL, PIT + 0.02, z + 0.22)], shade((0.3, 0.28, 0.34), z, 0.9), 0.8)
+    for x in RAILS:
+        for za, zb in zip(zf[:-1], zf[1:]):
+            z = (za + zb) / 2
+            poly(c, [(x - 0.04, PIT + 0.17, za), (x + 0.04, PIT + 0.17, za), (x + 0.04, PIT + 0.17, zb), (x - 0.04, PIT + 0.17, zb)], shade((0.55, 0.58, 0.72), z, 1.1, 0.6))
+    # bande d'éveil (plots) au bord du quai + ligne
+    for xs_, xe_ in ((PEL - 0.45, PEL), (PER, PER + 0.45)):
+        for za, zb in zip(zf[:-1], zf[1:]):
+            z = (za + zb) / 2
+            poly(c, [(xs_, 0, za), (xe_, 0, za), (xe_, 0, zb), (xs_, 0, zb)], shade((0.9, 0.86, 0.66), z, 1.05))
+    for xs_, sgn in ((PEL - 0.45, 1), (PER, 1)):
+        for k in range(int(ZN / 0.18), int(18 / 0.18)):
+            for j in range(3):
+                z = k * 0.18 + 0.05
+                px, py = P(xs_ + 0.08 + j * 0.14, 0, z); s = F / zc(xs_, z)
+                ell(c, px, py, 0.035 * s, 0.014 * s); c.set_source_rgba(0.4, 0.36, 0.25, 0.8); c.fill()
+    # dalles du quai (joints discrets)
+    for xs_, xe_ in ((XL, PEL - 0.45), (PER + 0.45, XR)):
+        x_ = xs_ + 0.6
+        while x_ < xe_:
+            c.move_to(*P(x_, 0, ZN)); c.line_to(*P(x_, 0, 26)); x_ += 0.9
+        z_ = 1.5
+        while z_ < 26:
+            c.move_to(*P(xs_, 0, z_)); c.line_to(*P(xe_, 0, z_)); z_ += 0.9
+        c.set_source_rgba(1, 1, 1, 0.045); c.set_line_width(1.6); c.stroke()
+    # ---------- carrelage biseauté (piédroits) : 15 x 7,5 cm, joints sombres, biseau clair en haut/gauche, ombre en bas/droite
+    def wall_tiles(xw, z0, z1, kk):
+        TH, TWD = 0.075, 0.15
+        rows = int(HS / TH)
+        r2 = random.Random(int(xw) + 3)
+        for row in range(rows):
+            y0, y1 = row * TH, (row + 1) * TH
+            off = (row % 2) * TWD / 2
+            z = z0 - off
+            while z < z1:
+                za, zb = max(z, z0), min(z + TWD, z1)
+                z += TWD
+                if zb - za < 0.02:
+                    continue
+                zm = (za + zb) / 2
+                v = r2.uniform(0.96, 1.04)
+                col = shade((0.82 * v, 0.86 * v, 0.88 * v), zm, kk, 0.75)
+                gy_, gz_ = 0.011, 0.02
+                pts = [(xw, y0 + gy_, za + gz_), (xw, y0 + gy_, zb - gz_), (xw, y1 - gy_, zb - gz_), (xw, y1 - gy_, za + gz_)]
+                poly(c, pts, col, 1.0, seam=0)
+                if zm < 14:
+                    a = P(xw, y1 - gy_, za + gz_); b = P(xw, y1 - gy_, zb - gz_); d = P(xw, y0 + gy_, za + gz_); e = P(xw, y0 + gy_, zb - gz_)
+                    c.set_line_width(max(0.8, 0.012 * F / zc(xw, zm) * 0.8))
+                    c.move_to(*d); c.line_to(*a); c.line_to(*b); c.set_source_rgba(1, 1, 1, 0.38); c.stroke()
+                    c.move_to(*d); c.line_to(*e); c.line_to(*b); c.set_source_rgba(0.05, 0.05, 0.15, 0.32); c.stroke()
+    # fond de joints sombres (sous les carreaux)
+    for xw in (XL, XR):
+        for za, zb in zip(zs[:-1], zs[1:]):
+            poly(c, [(xw, 0, za), (xw, HS, za), (xw, HS, zb), (xw, 0, zb)], shade((0.18, 0.2, 0.24), (za + zb) / 2, 0.9))
+    wall_tiles(XL, 1.0, 17.0, 0.86)
+    wall_tiles(XR, 12.0, 36.0, 0.8)
+    # plinthe sombre
+    for xw in (XL, XR):
+        for za, zb in zip(zs[:-1], zs[1:]):
+            poly(c, [(xw, 0, za), (xw, 0.16, za), (xw, 0.16, zb), (xw, 0, zb)], shade((0.16, 0.15, 0.2), (za + zb) / 2, 0.9))
+    # nervures de la voûte (joints d'anneaux)
+    for z in [1.5 + 0.6 * k for k in range(0, 60)]:
+        if z > 28:
+            break
+        pts = [P(x, y, z) for (x, y) in STP[1:-1]]
+        c.move_to(*pts[0])
+        for q in pts[1:]:
+            c.line_to(*q)
+        c.set_source_rgba(0.05, 0.05, 0.15, 0.16 * (1 - z / 30)); c.set_line_width(1.4); c.stroke()
+    # étalonnage nuit : voûte plus sombre en haut, teinte bleu-violet (les lumières sont dessinées après)
+    c.save(); c.set_operator(cairo.OPERATOR_MULTIPLY)
+    g = cairo.LinearGradient(0, 0, 0, WH)
+    g.add_color_stop_rgb(0.0, 0.42, 0.44, 0.62); g.add_color_stop_rgb(HY / WH * 0.85, 0.78, 0.8, 1.0); g.add_color_stop_rgb(HY / WH, 0.95, 0.95, 1.0); g.add_color_stop_rgb(1.0, 0.78, 0.76, 0.95)
+    c.set_source(g); c.paint(); c.restore()
+    # joints longitudinaux de la voûte (carreaux)
+    fine = station_profile(60)[2:-2]
+    for z0_, z1_, al in ((1.0, 10.0, 0.13), (10.0, 20.0, 0.08)):
+        for (x, y) in fine[::2]:
+            c.move_to(*P(x, y, z0_)); c.line_to(*P(x, y, z1_))
+        c.set_source_rgba(0.05, 0.05, 0.15, al); c.set_line_width(1.0); c.stroke()
+    # ---------- tubes néon de la voûte
+    for zl in LAMPZ:
+        for sx in (-1, 1):
+            x0_, x1_ = 1.5, 1.95
+            for xx in (x0_, x1_):
+                pass
+            pts3 = []
+            for xx, zz in ((x0_, zl), (x1_, zl), (x1_, zl + 2.3), (x0_, zl + 2.3)):
+                yy = HS + VB * math.sqrt(max(0, 1 - (xx / VA) ** 2)) - 0.04
+                pts3.append((sx * xx, yy, zz))
+            poly(c, pts3, (0.96, 0.98, 1.0), 1.0, line=((0.4, 0.45, 0.6), 1.2, 0.8), seam=0)
+            xm = sx * 1.72; ym = HS + VB * math.sqrt(1 - (1.72 / VA) ** 2)
+            glow3(c, xm, ym - 0.3, zl + 1.15, 4.2, (0.7, 0.85, 1.0), 0.30)
+            glow3(c, xm, ym - 1.6, zl + 1.15, 3.0, (0.85, 0.92, 1.0), 0.05)
+    # reflets des néons sur les quais et les rails
+    for zl in LAMPZ:
+        for xm in (-4.3, 4.3):
+            px, py = P(xm, 0, zl + 1.2); s = F / zc(xm, zl + 1.2)
+            c.save(); c.translate(px, py); c.scale(1, 0.3); glow(c, 0, 0, 1.7 * s, (0.8, 0.88, 1.0), 0.16); c.restore()
+        for x in RAILS:
+            glow3(c, x, PIT + 0.17, zl + 1.2, 0.6, (0.8, 0.88, 1.0), 0.25)
+    # ---------- plaque de nom de station (quai d'en face) + plaque de notre côté, petites flèches
+    tp = tex_plaque()
+    tex_on_wall(c, tp, (XR, 26.5), (XR, 20.5), 1.25, 2.1)
+    tex_on_wall(c, tp, (XR, 35.0), (XR, 31.0), 1.25, 1.85, 0.9)
+    # ---------- affiches rétro-éclairées (cadre alu + verre + halo)
+    def poster_frame(x, zc_, kind, wm=1.2, hm=1.6, y0=0.55, side=-1):
+        za, zb = zc_ - wm / 2, zc_ + wm / 2
+        poly(c, [(x, y0 - 0.07, za - 0.07), (x, y0 - 0.07, zb + 0.07), (x, y0 + hm + 0.07, zb + 0.07), (x, y0 + hm + 0.07, za - 0.07)], (0.16, 0.16, 0.2), line=(INK, 2, 0.9), seam=0)
+        pz = zc_
+        glow3(c, x, y0 + hm / 2, pz, 1.9, (1, 0.85, 0.65), 0.12)
+        tex_on_wall(c, tex_poster(kind), (x, za), (x, zb), y0, y0 + hm) if x < 0 else tex_on_wall(c, tex_poster(kind), (x, zb), (x, za), y0, y0 + hm)
+        gl = cairo.LinearGradient(*P(x, y0 + hm, za), *P(x, y0, zb))
+        gl.add_color_stop_rgba(0, 1, 1, 1, 0.14); gl.add_color_stop_rgba(0.5, 1, 1, 1, 0.0); gl.add_color_stop_rgba(1, 1, 1, 1, 0.05)
+        c.set_source(gl)
+        c.move_to(*P(x, y0 + hm, za)); c.line_to(*P(x, y0 + hm, zb)); c.line_to(*P(x, y0, zb)); c.line_to(*P(x, y0, za)); c.close_path(); c.fill()
+    for zc_, kind in ((3.3, 2), (5.9, 0), (11.6, 1), (14.2, 3)):                   # notre mur
+        poster_frame(XL + 0.02, zc_, kind)
+    for zc_, kind in ((14.0, 3), (17.2, 4), (29.0, 2), (32.0, 0)):                  # mur d'en face
+        poster_frame(XR - 0.02, zc_, kind)
+    for zc_, col_ in ((3.3, (1, 0.55, 0.25)), (5.9, (0.9, 0.35, 0.8)), (11.6, (0.3, 0.8, 0.8)), (14.2, (0.9, 0.3, 0.4))):
+        px, py = P(XL + 0.9, 0, zc_); s_ = F / zc(XL + 0.9, zc_)
+        c.save(); c.translate(px, py); c.scale(1, 0.3); glow(c, 0, 0, 1.8 * s_, col_, 0.16); c.restore()
+    # ---------- panneau voyageurs suspendu (perpendiculaire au quai, face à la caméra)
+    bx = -3.6
+    for sx_ in (-0.5, 0.5):
+        xr_ = bx + sx_ * 1.0
+        seg(c, (xr_, 3.7, 13.0), (xr_, HS + VB * math.sqrt(1 - (xr_ / VA) ** 2) - 0.03, 13.0), (0.15, 0.15, 0.2), 4)
+    poly(c, [(bx - 1.2, 3.0, 13.0), (bx + 1.2, 3.0, 13.0), (bx + 1.2, 3.75, 13.0), (bx - 1.2, 3.75, 13.0)], (0.08, 0.08, 0.1), line=(INK, 3, 1), seam=0)
+    tex_on_wall(c, tex_board(), (bx - 1.13, 13.0), (bx + 1.13, 13.0), 3.06, 3.69)
+    glow3(c, bx, 3.4, 13.0, 1.8, (1, 0.7, 0.2), 0.12)
+    # ---------- bancs coque (3 sièges par groupe) contre notre mur
+    def bench(bz0, n=3):
+        poly(c, [(XL + 0.01, 0, bz0), (XL + 0.01, 0.52, bz0), (XL + 0.01, 0.52, bz0 + n * 1.28), (XL + 0.01, 0, bz0 + n * 1.28)], (0.02, 0.02, 0.06), 0.62, seam=0)
+        for k in range(n):
+            z0, z1 = bz0 + k * 1.28, bz0 + k * 1.28 + 1.14
+            poly(c, [(XL + 0.03, 0.5, z0), (XL + 0.03, 0.5, z1), (XL + 0.03, 1.1, z1), (XL + 0.03, 1.1, z0)], shade((0.1, 0.4, 0.4), z0, 1.1, 0.4), line=(INK, 2, 1), seam=0)           # dossier
+            poly(c, [(XL + 0.03, 0.5, z0), (XL + 0.03, 0.5, z1), (XL + 0.62, 0.46, z1), (XL + 0.62, 0.46, z0)], shade((0.16, 0.5, 0.48), z0, 1.15, 0.4), line=(INK, 2, 1), seam=0)       # assise
+            poly(c, [(XL + 0.62, 0.46, z0), (XL + 0.62, 0.46, z1), (XL + 0.62, 0.34, z1), (XL + 0.62, 0.34, z0)], shade((0.08, 0.3, 0.3), z0, 1.0, 0.4), line=(INK, 2, 1), seam=0)       # tranche
+        for z in (bz0 + 0.3, bz0 + 1.21 + 0.64, bz0 + n * 1.28 - 0.3):
+            wpx = 0.06 * F / zc(XL + 0.5, z)
+            seg(c, (XL + 0.5, 0.0, z), (XL + 0.5, 0.36, z), (0.05, 0.05, 0.08), wpx + 3)
+            seg(c, (XL + 0.5, 0.0, z), (XL + 0.5, 0.36, z), (0.24, 0.24, 0.3), wpx)
+        seg(c, (XL + 0.5, 0.12, bz0 + 0.3), (XL + 0.5, 0.12, bz0 + n * 1.28 - 0.3), (0.24, 0.24, 0.3), 0.05 * F / zc(XL + 0.5, bz0 + 2))
+    bench(3.7)
+    bench(10.2)
+    # ---------- panneau « sol glissant » + poubelle
+    tex_on_wall(c, tex_sign_glissant(), (-3.35, 6.6), (-3.35 + 0.18, 6.6 + 0.0), 0.0, 0.62) if False else None
+    # poubelle à sac transparent contre le mur
+    box(c, XL + 0.05, XL + 0.45, 0.0, 0.85, 15.4, 15.85, (0.2, 0.22, 0.28))
+    poly(c, [(XL + 0.06, 0.66, 15.4), (XL + 0.44, 0.66, 15.4), (XL + 0.44, 0.9, 15.4), (XL + 0.06, 0.9, 15.4)], (0.6, 0.65, 0.8), 0.6, seam=0)
+    # voile atmosphérique : brume lointaine violette
+    g = cairo.LinearGradient(*P(-1, 2, 12), *P(-1, 2, 36))
+    return BG
+
+
+BG = build_world()
+
+
+def blurred(src, k):
+    small = cairo.ImageSurface(cairo.FORMAT_ARGB32, int(src.get_width() / k), int(src.get_height() / k))
+    cc = cairo.Context(small); cc.scale(1 / k, 1 / k); cc.set_source_surface(src, 0, 0); cc.get_source().set_filter(cairo.FILTER_GOOD); cc.paint()
+    return small
+
+
+BG_B = blurred(BG, 5)
+
+# ------------------------------------------------------------------ rame
+T_CYCLE = 26.0
+
+
+def train_front(t):
+    """z du nez de la rame : arrive du tunnel en freinant, s'arrête, repart."""
+    u = t % T_CYCLE
+    if u < 11:
+        return 150 - (150 - 12.5) * (1 - (1 - u / 11) ** 2.2)
+    if u < 19:
+        return 12.5
+    return 12.5 + 0.9 * (u - 19) ** 2
+
+
+def draw_train(c, t, zf):
+    if zf > 150 or zf < -1:
+        return
+    LT = 52.0
+    x0 = TRAIN_X0
+    zend = zf + LT
+    # ----- face latérale (vue depuis le quai)
+    zs_ = zs_list(max(zf, ZN), min(zend, 150), 1.03)
+    for za, zb in zip(zs_[:-1], zs_[1:]):
+        zm = (za + zb) / 2
+        rel = (zm - zf) % 16.0
+        door = (rel > 1.6 and rel < 3.0) or (rel > 6.6 and rel < 8.0) or (rel > 11.4 and rel < 12.8)
+        inside = max(0.0, 1 - max(0, zm - ZE) / 12.0)           # la rame est encore dans le tunnel
+        fg = lambda col, k=1.0: mix(tuple(min(1, v * k * (0.55 + 0.45 * inside)) for v in col), FOG, min(0.7, 1 - math.exp(-(zm - 1) / 55.0)))
+        body = (0.16, 0.43, 0.4)
+        poly(c, [(x0, 0.55, za), (x0, 3.4, za), (x0, 3.4, zb), (x0, 0.55, zb)], fg(body))
+        poly(c, [(x0, 0.55, za), (x0, 0.95, za), (x0, 0.95, zb), (x0, 0.55, zb)], fg((0.07, 0.1, 0.12)))                       # jupe
+        poly(c, [(x0, 2.62, za), (x0, 2.9, za), (x0, 2.9, zb), (x0, 2.62, zb)], fg((0.82, 0.86, 0.86)))                          # bandeau clair
+        y0, y1 = (0.7, 2.62) if door else (1.35, 2.5)
+        glass = (1.0, 0.86, 0.55) if door else (0.95, 0.8, 0.5)
+        poly(c, [(x0, y0 + 0.2 * (0 if door else 0), za), (x0, y1, za), (x0, y1, zb), (x0, y0, zb)], fg(glass, 1.0))
+        if not door and int(zm * 3) % 7 == 0:        # montants de fenêtre
+            poly(c, [(x0, y0, za), (x0, y1, za), (x0, y1, zb), (x0, y0, zb)], fg((0.12, 0.2, 0.2)))
+        if door and abs(rel - 2.3) < 0.08 or abs(rel - 7.3) < 0.08 or abs(rel - 12.1) < 0.08:
+            poly(c, [(x0, 0.7, za), (x0, 2.62, za), (x0, 2.62, zb), (x0, 0.7, zb)], fg((0.1, 0.18, 0.18)))                      # joint des portes
+    # ----- sièges aperçus dans les vitres (dossiers sombres) + barre
+    for k in range(int(max(zf, 0) / 1.5), int((min(zend, 60)) / 1.5)):
+        z = k * 1.5 + 0.2
+        if z < zf + 0.6 or z > ZE + 30:
+            continue
+        if ((z - zf) % 16.0 > 1.4 and (z - zf) % 16.0 < 3.2) or ((z - zf) % 16.0 > 6.4 and (z - zf) % 16.0 < 8.2) or ((z - zf) % 16.0 > 11.2 and (z - zf) % 16.0 < 13.0):
+            continue
+        poly(c, [(x0 - 0.01, 1.45, z), (x0 - 0.01, 1.8, z), (x0 - 0.01, 1.8, z + 0.55), (x0 - 0.01, 1.45, z + 0.55)], mix((0.55, 0.3, 0.2), FOG, 0.3), 0.9, seam=0)
+    # ----- nez de la rame
+    z = zf
+    xa, xb = TRAIN_X0, TRAIN_X1
+    inside = max(0.0, 1 - max(0, zf - ZE) / 12.0)
+    fk = 0.55 + 0.45 * inside
+    def F3(pts, col, **kw):
+        poly(c, [(p[0], p[1], z) for p in pts], tuple(min(1, v * fk) for v in col), **kw)
+    F3([(xa, 0.55), (xb, 0.55), (xb, 3.4), (xa, 3.4)], (0.14, 0.38, 0.36), line=(INK, 3, 1), seam=0)
+    F3([(xa + 0.1, 1.55), (xb - 0.1, 1.55), (xb - 0.2, 3.05), (xa + 0.2, 3.05)], (0.05, 0.07, 0.11), line=(INK, 2.5, 1), seam=0)               # pare-brise
+    F3([(xa + 0.1, 1.55), (xb - 0.1, 1.55), (xb - 0.1, 1.7), (xa + 0.1, 1.7)], (0.1, 0.14, 0.2), seam=0)
+    F3([(xa, 0.55), (xb, 0.55), (xb, 0.95), (xa, 0.95)], (0.06, 0.08, 0.1), seam=0)                                                         # pare-chocs
+    F3([(xa + 0.25, 3.12), (xb - 0.25, 3.12), (xb - 0.25, 3.32), (xa + 0.25, 3.32)], (0.05, 0.05, 0.06), line=(INK, 1.5, 1), seam=0)        # girouette
+    px, py = P((xa + xb) / 2, 3.22, z); s = F / zc((xa + xb) / 2, z)
+    font(c, max(6, 0.15 * s)); e = c.text_extents("PORTE VERTE")
+    c.set_source_rgba(1, 0.68, 0.15, 0.95); c.move_to(px - e.x_advance / 2, py + 0.05 * s); c.show_text("PORTE VERTE")
+    for hx in (xa + 0.35, xb - 0.35):                 # phares
+        glow3(c, hx, 1.0, z, 1.5, (1, 0.95, 0.8), 0.45)
+        glow3(c, hx, 1.0, z, 0.55, (1, 1, 1), 0.9)
+        px, py = P(hx, 1.0, z); circle(c, px, py, 0.13 * s); c.set_source_rgb(1, 1, 0.95); c.fill()
+    for hx in (xa + 0.25, xb - 0.25):                 # feux rouges / blancs hauts
+        px, py = P(hx, 1.4, z); circle(c, px, py, 0.05 * s); c.set_source_rgb(0.95, 0.15, 0.15); c.fill()
+    # halo du tunnel et lumière sur la voie : projetés sur les murs
+    c.save(); c.set_operator(cairo.OPERATOR_ADD)
+    for xx, yy, rad, a in ((-1.0, 1.4, 4.0, 0.10), (-1.0, -0.8, 4.5, 0.16), (-3.5, 2.5, 6.0, 0.06)):
+        glow3(c, xx, yy, max(z - 2, 1.0), rad, (1, 0.93, 0.8), a * (0.5 + 0.5 * min(1, (ZE + 40 - z) / 50)) if z > 13 else a)
+    c.restore()
+
+
+# ------------------------------------------------------------------ personnages
+CAST = []
+rr_ = K.rr
+
+
+def mk(role, x, z, **kw):
+    px, py, s = at(x, z)
+    p = K.mk(role, kw.pop("kind", "debout"), px, py, s, kw.pop("turn", 0.0), **kw)
+    p["wx"], p["wz"] = x, z
+    p["hat"] = None if p.get("hat") == "capuche" else p.get("hat")
+    return p
+
+
+def make_cast():
+    hero = mk("listener", -5.62, 5.6, kind="banc", turn=0.0, outfit="coupevent", fit=PS.BLACKS[1], pants=PS.BLACKS[0], hat=None, hair="boucles",
+              hc=K.HAIRCOLS["noir"], skin=K.SKINS["metisse"], beard="courte", shoes=PS.ACCENTS["blanc"], stripe=None, hero=True, armrest=True, phone_hand=True)
+    cast = [
+        mk("appel", -5.62, 13.3, kind="banc", turn=-0.3, outfit="doudoune", hat="bonnet", hatcol="rouge", skin=K.SKINS["foncee"], beard=None, hair="buzz", s_mul=1.0),
+        mk("listen2", -3.35, 6.6, back=True, hat="bonnet", hatcol="noir", outfit="coupevent"),
+        mk("talker", -4.0, 16.2, view="profil", facing=1, outfit="sweat", hat=None, beard="courte", skin=K.SKINS["mate"]),
+        mk("listen2", -3.3, 16.2, view="profil", facing=-1, outfit="survet", stripe="blanc", hat="casquette", hatcol="beige", skin=K.SKINS["ebene"]),
+    ]
+    return hero, cast
+
+
+HERO, OTHERS = make_cast()
+_sx, _sy, _ss = at(-4.1, 9.4)
+_bx, _by, _bs = at(-4.95, 6.0)
+OTHERS.append(dict(kind="prop", x=_bx, y=_by, s=_bs * 0.55, wx=-4.95, wz=6.0, seed=2, role="bag"))
+OTHERS.append(dict(kind="prop", x=_sx, y=_sy, s=_ss * 0.95, wx=-4.1, wz=9.4, seed=1, role="sign"))
+
+
+SIGN_TEX = tex_sign_glissant()
+
+
+def draw_sign(c, p, t):
+    """Panneau « sol glissant » (chevalet en A) : posé sur le quai, dessiné avec les persos (profondeur)."""
+    s = p["s"]
+    c.save(); c.translate(p["x"], p["y"]); c.scale(s, s)
+    c.save(); c.scale(1, 0.2); glow(c, 0, 0, 120, (0, 0, 0), 0.6); c.restore()
+    piece(c, lambda: (c.move_to(-60, -214), c.line_to(54, -214), c.line_to(46, -250), c.line_to(-52, -250), c.close_path()), (0.78, 0.6, 0.05), lw=3, shadow=False)     # dos du chevalet (dépasse en haut)
+    piece(c, lambda: (c.move_to(-72, -4), c.line_to(72, -4), c.line_to(52, -226), c.line_to(-52, -226), c.close_path()), (0.97, 0.8, 0.1), lw=4, shadow=False)
+    c.save(); c.translate(-46, -214); c.scale(92 / 120.0, 200 / 170.0); c.set_source_surface(SIGN_TEX, 0, 0); c.paint(); c.restore()
+    piece(c, lambda: rrect(c, -76, -10, 152, 12, 4), (0.62, 0.48, 0.05), lw=3, shadow=False)
+    c.restore()
+
+
+def draw_bag(c, p, t):
+    """Sac de sport noir posé au sol (à lui, aux pieds du banc)."""
+    s = p["s"]
+    c.save(); c.translate(p["x"], p["y"]); c.scale(s, s)
+    c.save(); c.scale(1, 0.2); glow(c, 0, 0, 140, (0, 0, 0), 0.6); c.restore()
+    c.move_to(-40, -104); c.curve_to(-30, -150, 30, -150, 40, -104); c.set_source_rgb(*INK); c.set_line_width(14); c.stroke()
+    c.move_to(-40, -104); c.curve_to(-30, -146, 30, -146, 40, -104); c.set_source_rgb(0.25, 0.25, 0.3); c.set_line_width(7); c.stroke()
+    piece(c, lambda: rrect(c, -105, -112, 210, 112, 38), (0.1, 0.1, 0.13), lw=3.5, shadow=False)
+    piece(c, lambda: rrect(c, -78, -64, 156, 50, 18), (0.15, 0.15, 0.19), lw=2.5, shadow=False)
+    c.move_to(-98, -94); c.line_to(98, -94); c.set_source_rgba(0.9, 0.9, 0.95, 0.8); c.set_line_width(4); c.stroke()
+    circle(c, 0, -94, 6); c.set_source_rgb(0.9, 0.9, 0.95); c.fill()
+    c.restore()
+
+
+def lamp_shade(z):
+    return 0.82 + 0.18 * max(math.exp(-((z - zl - 1.1) / 3.0) ** 2) for zl in LAMPZ)
+
+
+def draw_member(c, p, t):
+    sh = lamp_shade(p["wz"]) * (1.0 if p.get("hero") else 0.96)
+    if p["kind"] == "prop":
+        (draw_bag if p.get("role") == "bag" else draw_sign)(c, p, t); return
+    if p["kind"] == "banc":
+        c.save(); c.translate(p["x"], p["y"] - 190 * p["s"]); c.scale(p["s"], p["s"])
+        c.save(); c.scale(1, 0.18); c.translate(0, 190 * 5); glow(c, 0, 0, 150, (0, 0, 0), 0.5); c.restore()
+        PS.seated(c, p, t, sh, "avant")
+        c.restore()
+    else:
+        PS.person(c, p, t, sh)
+
+
+def dim_flicker(c, t):
+    """Un néon grésille (zone du plafond assombrie par à-coups)."""
+    on = 1.0 if (math.sin(t * 19) > -0.2 and int(t * 1.7) % 6) else 0.0
+    if on:
+        return
+    zl = LAMPZ[2]
+    pts3 = []
+    for xx, zz in ((1.5, zl), (1.95, zl), (1.95, zl + 2.3), (1.5, zl + 2.3)):
+        yy = HS + VB * math.sqrt(max(0, 1 - (xx / VA) ** 2)) - 0.04
+        pts3.append((xx, yy, zz))
+    poly(c, pts3, (0.42, 0.47, 0.6), 0.85, seam=0)
+
+
+# ------------------------------------------------------------------ plans
+def world(c, t, cx, cy, z, blur, bag=True):
+    """Dessine le monde dans le repère écran (la caméra est déjà appliquée par l'appelant)."""
+    zf = train_front(t)
+    back = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)
+    cb = cairo.Context(back)
+    cb.save(); solo.camera(cb, cx, cy, z, t, 0.7)
+    cb.set_source_surface(BG, 0, 0); cb.paint()
+    dim_flicker(cb, t)
+    draw_train(cb, t, zf)
+    cb.restore()
+    if blur:
+        k = 3 if blur == 1 else 6
+        small = cairo.ImageSurface(cairo.FORMAT_ARGB32, W // k, H // k)
+        sc = cairo.Context(small); sc.scale(1 / k, 1 / k); sc.set_source_surface(back, 0, 0); sc.get_source().set_filter(cairo.FILTER_GOOD); sc.paint()
+        c.save(); c.scale(k, k); c.set_source_surface(small, 0, 0); c.get_source().set_filter(cairo.FILTER_BILINEAR); c.paint(); c.restore()
+    else:
+        c.set_source_surface(back, 0, 0); c.paint()
+    c.save(); solo.camera(c, cx, cy, z, t, 0.7)
+    fx_back(c, t, zf)
+    for p in sorted([HERO] + OTHERS, key=lambda q: -q["wz"]):
+        if p.get("role") == "bag" and not bag:
+            continue
+        draw_member(c, p, t)
+    c.restore()
+
+
+def fx_back(c, t, zf):
+    """Effets posés sur le quai (sous les persos) : lumière de la rame sur le sol, papiers poussés par le vent, bulle sonore du hero."""
+    c.save(); c.set_operator(cairo.OPERATOR_ADD)
+    k = max(0.0, min(1.0, (60 - zf) / 50.0))
+    for z_ in (zf - 2.0, zf - 6.0, zf - 11.0):
+        if z_ < ZN + 1:
+            continue
+        px, py = P(-3.6, 0, z_); s_ = F / zc(-3.6, z_)
+        c.save(); c.translate(px, py); c.scale(1, 0.28); glow(c, 0, 0, 2.4 * s_, (1, 0.92, 0.78), 0.20 * k); c.restore()
+    bass = fv(K.BASS, t)
+    hx, hy, hs = HERO["x"], HERO["y"], HERO["s"]
+    glow(c, hx, hy - 330 * hs, 380 * hs, (0.6, 0.45, 1.0), 0.10 + 0.20 * bass)
+    c.restore()
+    r = random.Random(11)
+    for i in range(0):                                   # papiers qui glissent sur le quai quand la rame arrive
+        z0 = 4 + i * 3.1; ph = r.uniform(0, 6)
+        z_ = z0 + 1.2 * math.sin(t * 0.9 + ph) + 3.0 * k * ease((t % T_CYCLE) / 11.0)
+        x_ = -3.2 + 0.5 * math.sin(t * 1.3 + ph) - 0.2 * i
+        px, py, s_ = at(x_, z_)
+        c.save(); c.translate(px, py - 4 * s_ * abs(math.sin(t * 2.2 + ph)) * 8); c.rotate(math.sin(t * 2 + ph) * 0.6); c.scale(1, 0.55)
+        c.rectangle(-16 * s_ * 1.6, -11 * s_ * 1.6, 32 * s_ * 1.6, 22 * s_ * 1.6); c.set_source_rgba(0.93, 0.92, 0.86, 0.9); c.fill_preserve(); c.set_source_rgba(*INK, 0.7); c.set_line_width(2); c.stroke()
+        c.restore()
+
+
+def shot(cx, cy, z0, z1, blur=0, pan=0.0, bag=True):
+    def f(c, t, u):
+        z = z0 + (z1 - z0) * u
+        world(c, t, cx + pan * (u - 0.5), cy, z, blur, bag)
+    return f
+
+
+HX, HYY, _s = at(-5.62, 5.6)
+SHOTS = {
+    "W": shot(800, 1070, 1.18, 1.26, 0, 40),
+    "M": shot(695, 1250, 1.9, 2.05, 1, 30),
+    "L": shot(1150, 1010, 1.45, 1.55, 0, -40, False),
+    "C": shot(585, 1050, 3.2, 3.5, 2, 0),
+    "R": shot(990, 1190, 2.1, 2.25, 1, 40, False),
+    "F": shot(1070, 1250, 1.9, 2.0, 1, 40, False),
+}
+PATTERN = ["W", "M", "L", "C", "R", "F", "W", "C", "L", "M", "R", "C"]
+DURB = {"W": 12, "M": 10, "L": 8, "C": 10, "R": 8, "F": 6}
+
+
+def planche(out, t_train=None):
+    """Grille 4x2 des plans (sans vidéo) : W M L C / R F + 2 variantes."""
+    surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)
+    names = ["W", "M", "L", "C", "R", "F"]
+    ts = {"W": 8.4, "M": 9.8, "L": 5.4, "C": 12.5, "R": 9.0, "F": 7.2}
+    cols, rows = 3, 2
+    S = cairo.ImageSurface(cairo.FORMAT_RGB24, cols * 540, rows * 960)
+    sc = cairo.Context(S)
+    for i, n in enumerate(names):
+        t = ts[n] if t_train is None else t_train
+        c = cairo.Context(surf)
+        c.set_source_rgb(0.04, 0.035, 0.07); c.paint()
+        c.save(); SHOTS[n](c, t, 0.5); c.restore()
+        c.save(); c.set_operator(cairo.OPERATOR_ADD)
+        glow(c, W * 0.5, H * 0.55, 700, (0.6, 0.3, 1), 0.03 + 0.07 * fv(K.BASS, t)); c.restore()
+        solo.caption(c, t)
+        g = cairo.RadialGradient(W / 2, H / 2, 500, W / 2, H / 2, 1150)
+        g.add_color_stop_rgba(0, 0, 0, 0, 0); g.add_color_stop_rgba(1, 0, 0, 0, 0.55)
+        c.set_source(g); c.paint()
+        surf.flush()
+        pd = os.path.splitext(os.path.abspath(out))[0] + "_plans"
+        os.makedirs(pd, exist_ok=True)
+        surf.write_to_png(os.path.join(pd, f"{n}.png"))
+        sc.save(); sc.translate((i % cols) * 540, (i // cols) * 960); sc.scale(0.5, 0.5); sc.set_source_surface(surf, 0, 0); sc.paint(); sc.restore()
+    S.write_to_png(out)
+
+
+if __name__ == "__main__":
+    if "--planche" in sys.argv:
+        i = sys.argv.index("--planche")
+        planche(sys.argv[i + 1], float(sys.argv[i + 2]) if len(sys.argv) > i + 2 and not sys.argv[i + 2].startswith("--") else None)
+    else:
+        solo.run("metro", SHOTS, PATTERN, DURB, tint=(0.55, 0.7, 1.0))

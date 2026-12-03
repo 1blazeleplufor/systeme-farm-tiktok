@@ -1,0 +1,2 @@
+# Confirmation Directeur créatif (tour 6)
+Idée d'origine respectée : laverie automatique ouverte la nuit à Paris, 2h14 (légende « PARIS · 02:14 » + horloge murale sur 2h14), néons blancs, rangée de machines à hublot, hero avec écouteurs assis sur un banc entre deux potes, potes tout en noir variés, 10 détails du brief présents (monnayeurs, changeur de monnaie, tarifs sans marque, chariots à linge, sacs, plan de pliage + lessive, banc, horloge + enseigne néon, vitrine sur rue sombre, extincteur / interdiction de fumer). Confirmé.

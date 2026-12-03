@@ -26,7 +26,7 @@ Aucune vidéo complète n'est rendue pendant cette phase. Rien n'est publié ni 
 2. Réalisateur → planche v1.
 3. Spectateur + Contrôleur (en parallèle, sans se voir) → notes et défauts.
 4. Si une note < 8/10 ou un défaut bloquant : le Réalisateur corrige, retour à 3.
-5. Maximum 8 tours par décor. Si pas validé au tour 8 : on garde la meilleure version et on liste ce qui coince.
+5. Maximum 5 tours par décor. Si pas validé au tour 5 : on garde la meilleure version et on liste ce qui coince.
 6. Validation : Spectateur ≥ 8/10 sur toutes les lignes ET Contrôleur à zéro défaut bloquant
    ET le Directeur créatif confirme que l'idée d'origine est respectée.
 7. Seules les planches validées sont envoyées à Noë, avec le journal des tours (notes, corrections).
