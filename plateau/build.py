@@ -68,8 +68,8 @@ ul{{color:var(--mu)}}footer{{color:var(--mu);margin:30px 0;font-size:13px}}</sty
 open(f"{R}/docs/dashboard.html", "w").write(page)
 ACT = {"Léo":"écrit les briefs de chaque décor","Sami":"dessine et corrige les planches","Nora":"contrôle les planches à la loupe",
  "Jade":"scrolle et note les planches comme une vraie spectatrice","Mehdi":"vérifie que les détails du lieu sonnent juste",
- "Yanis":"cherche les sons qui claquent dès la seconde 1","Rayan":"mesure les débuts de sons","Lola":"élimine les démarrages mous",
- "Roulette":"écoute les sons candidats en boucle et dit s'il hoche la tête dès la seconde 1","Maya":"attend les sons et décors validés pour écrire l'ouverture 0-2 s","Tom":"attend la validation pour caler les coupes sur le beat"}
+ "Yanis":"cherche les sons qui claquent dès la seconde 1","Sofiane":"mesure les débuts de sons","Lola":"élimine les démarrages mous",
+ "Rayane":"écoute les sons candidats en boucle et dit s'il hoche la tête dès la seconde 1","Maya":"attend les sons et décors validés pour écrire l'ouverture 0-2 s","Tom":"attend la validation pour caler les coupes sur le beat"}
 import copy
 eqs = copy.deepcopy(E["equipes"])
 for t in eqs:
