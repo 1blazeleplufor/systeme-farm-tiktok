@@ -1,0 +1,65 @@
+"""Génère docs/index.html (page du Plateau) à partir de equipe.json + état réel de projets/_planches/.
+Usage : python3 plateau/build.py   (relancé à chaque mise à jour, puis git push)"""
+import json, glob, os, re, shutil, html, datetime
+R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+E = json.load(open(f"{R}/plateau/equipe.json"))
+os.makedirs(f"{R}/docs/planches", exist_ok=True)
+
+def etat(d):
+    p = f"{R}/projets/_planches/{d}"
+    vs = sorted(glob.glob(f"{p}/v[0-9]*.png"))
+    tours = len(glob.glob(f"{p}/controle_*.md"))
+    final = os.path.exists(f"{p}/final.png")
+    if final: s, lab = 100, "Validée"
+    elif vs or glob.glob(f"{p}/still_*.png"): s, lab = min(85, 25 + 12 * max(len(vs), 1)), "En tours de relecture"
+    elif os.path.exists(f"{p}/brief.md"): s, lab = 15, "Brief écrit"
+    else: s, lab = 3, "En attente"
+    img = None
+    cand = [f"{p}/final.png"] + (vs[::-1]) + sorted(glob.glob(f"{p}/still_*.png"))
+    for c in cand:
+        if os.path.exists(c):
+            dst = f"docs/planches/{d}.png"; shutil.copy(c, f"{R}/{dst}"); img = dst.replace("docs/", ""); break
+    return dict(nom=d, s=s, lab=lab, tours=tours, versions=len(vs), img=img, final=final)
+
+D = [etat(d) for d in E["decors"]]
+musique = os.path.exists(f"{R}/projets/_planches/musique_candidats.md")
+def membre(m, col):
+    badge = "OPUS" if m["modele"] == "opus" else "SONNET"
+    return f'''<div class="m" style="--c:{col}"><div class="av">{m["emoji"]}</div><div><b>{html.escape(m["nom"])}</b>
+<span class="r">{html.escape(m["role"])}</span><i>« {html.escape(m["devise"])} »</i></div><span class="b {badge.lower()}">{badge}</span></div>'''
+eq = "".join(f'''<section class="eq" style="--c:{t["couleur"]}"><h3><span class="dot"></span>{t["id"]} · {html.escape(t["nom"])}</h3>
+<p class="mi">{html.escape(t["mission"])}</p><div class="g">{"".join(membre(m, t["couleur"]) for m in t["membres"])}</div></section>''' for t in E["equipes"])
+dec = "".join(f'''<div class="d"><div class="im">{('<img src="'+x["img"]+'" loading="lazy">') if x["img"] else '<span>🎨</span>'}</div>
+<b>{x["nom"].capitalize()}</b><div class="bar"><div style="width:{x["s"]}%"></div></div>
+<small>{x["lab"]} · {x["versions"]} version(s) · {x["tours"]} tour(s) de contrôle</small></div>''' for x in D)
+regles = "".join(f"<li>{html.escape(r)}</li>" for r in E["regles"])
+now = datetime.datetime.now().strftime("%d/%m/%Y à %Hh%M")
+P, C = E["patron"], E["chef"]
+page = f'''<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{E["nom"]} · 2h14</title><style>
+:root{{--bg:#0b0a14;--card:#15132a;--tx:#f4f1ff;--mu:#9b97bd}}*{{box-sizing:border-box}}
+body{{margin:0;background:radial-gradient(1200px 600px at 20% -10%,#2a1f5c55,transparent),var(--bg);color:var(--tx);font:16px/1.45 system-ui,sans-serif;padding:24px;max-width:1100px;margin:auto}}
+h1{{font-size:44px;margin:.1em 0}}h1 span{{color:#ff5fa2}}.sl{{color:var(--mu);margin:0 0 22px}}
+.boss{{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:26px}}.p{{flex:1;min-width:260px;background:var(--card);border:1px solid #2a2750;border-radius:18px;padding:16px;display:flex;gap:14px}}
+.p .av{{font-size:34px}}.p i,.m i{{color:var(--mu);display:block;font-size:13px}}
+h2{{margin:30px 0 12px;font-size:22px}}.eq{{background:var(--card);border:1px solid #2a2750;border-top:3px solid var(--c);border-radius:18px;padding:16px;margin-bottom:14px}}
+.eq h3{{margin:0;color:var(--c)}}.dot{{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:8px;box-shadow:0 0 12px var(--c)}}
+.mi{{color:var(--mu);margin:4px 0 12px}}.g{{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}}
+.m{{display:flex;gap:10px;align-items:center;background:#1c1a38;border-radius:14px;padding:10px;position:relative}}
+.m .av{{width:44px;height:44px;border-radius:50%;background:var(--c);display:grid;place-items:center;font-size:22px;flex:none}}
+.r{{display:block;color:var(--c);font-size:13px}}.b{{position:absolute;top:8px;right:8px;font-size:10px;padding:2px 7px;border-radius:99px;font-weight:700}}
+.opus{{background:#ffcf5a;color:#2b1d00}}.sonnet{{background:#2a2750;color:var(--mu)}}
+.dg{{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}}.d{{background:var(--card);border-radius:16px;padding:10px;border:1px solid #2a2750}}
+.im{{aspect-ratio:9/12;background:#1c1a38;border-radius:10px;overflow:hidden;display:grid;place-items:center;font-size:34px;margin-bottom:8px}}.im img{{width:100%;height:100%;object-fit:cover}}
+.bar{{height:6px;background:#2a2750;border-radius:9px;margin:6px 0}}.bar div{{height:100%;background:linear-gradient(90deg,#ff5fa2,#7c5cff);border-radius:9px}}small{{color:var(--mu)}}
+ul{{color:var(--mu)}}footer{{color:var(--mu);margin:30px 0;font-size:13px}}</style>
+<h1>Le <span>Plateau</span> 🎬</h1><p class="sl">{html.escape(E["slogan"])}</p>
+<div class="boss"><div class="p"><div class="av">{P["emoji"]}</div><div><b>{P["nom"]}</b> · {P["role"]}<i>« {html.escape(P["devise"])} »</i></div></div>
+<div class="p"><div class="av">{C["emoji"]}</div><div><b>{C["nom"]}</b> · {C["role"]}<i>« {html.escape(C["devise"])} »</i></div></div></div>
+<h2>Les équipes</h2>{eq}
+<h2>Les décors en cours</h2><div class="dg">{dec}</div>
+<h2>Musique</h2><p>{"Liste de sons candidats prête : <code>projets/_planches/musique_candidats.md</code>" if musique else "L'équipe Musique cherche les sons qui claquent dès la seconde 1…"}</p>
+<h2>Les règles de la maison</h2><ul>{regles}</ul>
+<footer>Mis à jour le {now} · une famille, pas des employés 💜</footer></html>'''
+open(f"{R}/docs/index.html", "w").write(page)
+print("OK docs/index.html —", [(x["nom"], x["lab"]) for x in D])
