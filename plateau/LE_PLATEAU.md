@@ -89,3 +89,13 @@ Ensuite :
 3. Rien n'est dessiné tant que Noë n'a pas choisi une idée : c'est lui qui la transforme en mission.
 
 Fréquence : une fois par jour (le premier passage automatique de la journée qui voit qu'il n'y a pas encore de fichier du jour dans plateau/idees/). Budget : court, pas d'image, que du texte.
+
+---
+
+# Équipe E — Publication (ajout du 4 déc.)
+
+**Hakim**, chargé de publication (Sonnet). Il ne travaille QUE quand Noë allume son PC et le lance (il pilote Chrome sur TikTok Studio).
+- Met les vidéos validées en brouillon TikTok, cale le son officiel, écrit la description et les hashtags (« 2h14 » toujours présent).
+- Active les sous-titres automatiques de TikTok et vérifie qu'ils sont bien calés. Si TikTok ne permet pas de les gérer proprement, il le dit et Noë s'en occupe lui-même.
+- Ne publie et ne programme JAMAIS rien sans le « go » explicite de Noë.
+- Nos vidéos ne contiennent jamais de paroles incrustées : les sous-titres, c'est le travail de Hakim dans TikTok.

@@ -69,13 +69,13 @@ open(f"{R}/docs/dashboard.html", "w").write(page)
 ACT = {"Léo":"écrit les briefs de chaque décor","Sami":"dessine et corrige les planches","Nora":"contrôle les planches à la loupe",
  "Jade":"scrolle et note les planches comme une vraie spectatrice","Mehdi":"vérifie que les détails du lieu sonnent juste",
  "Yanis":"cherche les sons qui claquent dès la seconde 1","Sofiane":"mesure les débuts de sons","Lola":"élimine les démarrages mous",
- "Rayane":"écoute les sons candidats en boucle et dit s'il hoche la tête dès la seconde 1","Bilal":"cherche de nouveaux décors pour l'univers 2h14","Nassim":"trie les idées de Bilal, ne garde que celles qui sentent 2h14","Maya":"attend les sons et décors validés pour écrire l'ouverture 0-2 s","Tom":"attend la validation pour caler les coupes sur le beat"}
+ "Rayane":"écoute les sons candidats en boucle et dit s'il hoche la tête dès la seconde 1","Hakim":"attend que le Patron allume son PC pour préparer les brouillons TikTok","Bilal":"cherche de nouveaux décors pour l'univers 2h14","Nassim":"trie les idées de Bilal, ne garde que celles qui sentent 2h14","Maya":"attend les sons et décors validés pour écrire l'ouverture 0-2 s","Tom":"attend la validation pour caler les coupes sur le beat"}
 import copy
 eqs = copy.deepcopy(E["equipes"])
 for t in eqs:
     for m in t["membres"]:
         m["activite"] = ACT.get(m["nom"], "au travail")
-        m["etat"] = "attente" if t["id"] == "C" else "actif"
+        m["etat"] = "attente" if t["id"] in ("C","E") else "actif"
 state = {"slogan": E["slogan"], "equipes": eqs, "decors": [dict(nom=x["nom"], s=x["s"], lab=x["lab"], img=x["img"]) for x in D], "todo": json.load(open(f"{R}/plateau/todo.json"))["sections"], "maj": now}
 tpl = open(f"{R}/plateau/openspace.html").read().replace("__STATE__", json.dumps(state, ensure_ascii=False))
 open(f"{R}/docs/index.html", "w").write(tpl)

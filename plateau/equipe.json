@@ -151,6 +151,21 @@
      "devise": "Si ça sent pas 2h14, ça sort pas d'ici."
     }
    ]
+  },
+  {
+   "id": "E",
+   "nom": "Publication",
+   "couleur": "#38bdf8",
+   "mission": "Brouillons TikTok, descriptions, sous-titres TikTok. Uniquement PC allumé, rien sans le go du Patron.",
+   "membres": [
+    {
+     "nom": "Hakim",
+     "role": "Chargé de publication",
+     "emoji": "📤",
+     "modele": "sonnet",
+     "devise": "Brouillon propre, son calé, sous-titres nickel. Je publie que sur ton go."
+    }
+   ]
   }
  ],
  "regles": [
