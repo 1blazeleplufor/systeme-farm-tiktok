@@ -23,7 +23,11 @@ def etat(d):
         src = max(cand, key=os.path.getmtime)
         im = Image.open(src).convert("RGB"); im.thumbnail((480, 640))
         im.save(f"{R}/docs/planches/{d}.jpg", quality=82); img = f"planches/{d}.jpg"
-    return dict(nom=d, s=s, lab=lab, tours=tours, versions=len(vs), img=img, final=final)
+    # les PNG ne sont pas versionnés : sur un clone neuf, on garde la vignette et le numéro de version connus
+    nv = max([len(vs)] + [int(m.group(1)) for f in glob.glob(f"{p}/avis_createur_*.md") if (m := re.search(r"_(\d+)\.md$", f))])
+    if not img and os.path.exists(f"{R}/docs/planches/{d}.jpg"): img = f"planches/{d}.jpg"
+    if nv and not (final or indep): s, lab = min(85, 25 + 12 * nv), "En tours de relecture"
+    return dict(nom=d, s=s, lab=lab, tours=tours, versions=nv, img=img, final=final)
 
 D = [etat(d) for d in E["decors"]]
 musique = os.path.exists(f"{R}/projets/_planches/musique_candidats.md")
