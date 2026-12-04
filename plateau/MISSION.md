@@ -30,3 +30,4 @@ Lire plateau/RETOURS_NOE.md AVANT tout : ses retours priment sur ceux de Nora et
 - 04/12 16h18 : passage économe sur le balcon seul, 2 tours (relecture v5, puis v6). v6 refusée (Nora : 2 bloquants ; Jade 6/7/7,5/5,5), 3 tours sur 5 utilisés. Détails : projets/_planches/balcon/journal_passage_04dec_16h.md.
 - 04/12 17h46 : passage économe sur le snack seul (v6, v7). v7 sans bloquant pour Nora, mais Jade 6/6,5/7,5/5 : pas prête à montrer, 3 tours sur 5 utilisés. Deadline 18h : aucun des 5 décors prêt. Détails : projets/_planches/snack/journal_passage_04dec_17h.md.
 - 04/12 19h11 : deadline dépassée, arrêt sans lancer d'agent ; en attente de Noë (nouvelle date ou arrêt des passages).
+- 04/12 20h41 : deadline dépassée, arrêt sans lancer d'agent ; rien de changé, toujours en attente de Noë.
