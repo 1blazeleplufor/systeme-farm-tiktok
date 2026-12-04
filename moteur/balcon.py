@@ -368,6 +368,12 @@ def roof_layer(c, t):
     c.rectangle(x0, 688, x1 - x0, 12); c.set_source_rgb(*STONE_D); c.fill()
 
 
+# tour 6 (Jade, 3) : progression -> les fenêtres d'en face s'éteignent une à une au fil du clip ; à la fin il ne reste
+# que la fenêtre du fumeur et celle de la voisine au téléphone : eux aussi, ils ne dorment pas.
+OFF_AT = {("C", 3): 0.18, ("A", -2): 0.27, ("C", -1): 0.36, ("B", 4): 0.45, ("A", 0): 0.54, ("C", 4): 0.62,
+          ("B", -1): 0.70, ("A", 3): 0.78, ("C", 1): 0.84, ("B", 5): 0.88, ("A", 5): 0.91}
+
+
 def facade_layer(c, t):
     x0, x1 = -900, 2000
     g = cairo.LinearGradient(0, 700, 0, 1900)
@@ -388,6 +394,8 @@ def facade_layer(c, t):
         for (row, yl, h) in (("C", FLC, 230), ("A", FLA, 235), ("B", FLB, 250)):
             kind, vol, fig = GRID.get((row, k), ("off", "ouverts", None))
             if (row, k) == SWITCH_ON and (t < 0.45 or 0.55 < t < 0.62):                   # tour 3 : un voisin allume dès la 1re seconde
+                kind = "off"
+            if (row, k) in OFF_AT and t > OFF_AT[(row, k)] * solo.DUR:                     # tour 6 (Jade, 3) : la ville s'endort
                 kind = "off"
             window(c, cx_, yl, 128, h, kind, t, seed=k * 11 + yl, volets=vol, fig=None, rail=(row != "B"), lintel=2 if row == "B" else 1)
     # balcon filant B : dalle + garde-corps continu (+ voisins sur le balcon)
@@ -711,39 +719,67 @@ def floor_front(c, t):
     # enceinte nomade (sans marque) : cylindre sombre, grille, anneau lumineux
     # tour 5 (Nora, gênant 7) : déplacée à droite du tapis, le cartouche titre ne la cache plus
     x, y = SPK_X, SPK_Y
-    piece(c, lambda: ell(c, x, y + 6, 70, 17), (0.02, 0.02, 0.04), lw=0, shadow=False)
-    piece(c, lambda: rrect(c, x - 62, y - 150, 124, 156, 36), (0.14, 0.14, 0.19), lw=3.5)
-    c.save(); rrect(c, x - 62, y - 150, 124, 156, 36); c.clip()
+    # tour 6 (Nora, gênant 3) : vrai cylindre (ellipse du dessus, base arrondie) ASSIS sur son ombre
+    c.save(); c.translate(x + 14, y + 2); c.scale(1, 0.24); c.arc(0, 0, 92, 0, 2 * math.pi); c.restore()
+    c.set_source_rgba(0, 0, 0, 0.6); c.fill()
+    RY = 14
+    def cyl():
+        c.move_to(x - 62, y - 150); c.line_to(x - 62, y)
+        c.save(); c.translate(x, y); c.scale(1, RY / 62); c.arc_negative(0, 0, 62, math.pi, 0); c.restore()
+        c.line_to(x + 62, y - 150)
+        c.save(); c.translate(x, y - 150); c.scale(1, RY / 62); c.arc_negative(0, 0, 62, 0, math.pi); c.restore()
+        c.close_path()
+    piece(c, cyl, (0.14, 0.14, 0.19), lw=3.5, shadow=False)
+    c.save(); cyl(); c.clip()
     for k in range(7):
         for m in range(6):
             c.set_source_rgba(0, 0, 0, 0.55); circle(c, x - 44 + m * 17.6 + (k % 2) * 8, y - 128 + k * 18, 3.4); c.fill()
     g = cairo.LinearGradient(x - 62, 0, x + 62, 0); g.add_color_stop_rgba(0, 1, 1, 1, 0.16); g.add_color_stop_rgba(0.4, 0, 0, 0, 0); g.add_color_stop_rgba(1, 0, 0, 0, 0.3)
     c.set_source(g); c.paint(); c.restore()
+    piece(c, lambda: ell(c, x, y - 150, 62, RY), (0.22, 0.22, 0.28), lw=3, shadow=False)          # dessus (bouton central)
+    c.set_source_rgba(0, 0, 0, 0.5); ell(c, x, y - 150, 16, 4); c.fill()
     c.save(); c.set_operator(cairo.OPERATOR_ADD)
-    c.set_source_rgba(0.75, 0.5, 1, 0.55 + 0.4 * b); c.set_line_width(7); ell(c, x, y - 10, 58, 12); c.stroke()
+    c.set_source_rgba(0.75, 0.5, 1, 0.55 + 0.4 * b); c.set_line_width(7)
+    c.save(); c.translate(x, y - 14); c.scale(1, RY / 62); c.arc(0, 0, 61, 0, math.pi); c.restore(); c.stroke()   # anneau : moitié avant, suit la courbure
     glow(c, x, y - 10, 90, (0.7, 0.45, 1), 0.25 + 0.3 * b)
     ph, _ = beat_phase(t)                                      # tour 3 : onde lumineuse qui part du pied de l'enceinte à chaque temps
     for k_ in (0.0, 0.5):
         u_ = (ph + k_) % 1.0
-        c.set_source_rgba(0.75, 0.5, 1, 0.5 * (1 - u_) ** 1.5); c.set_line_width(5 * (1 - u_) + 1); ell(c, x, y + 4, 64 + 170 * u_, 15 + 40 * u_); c.stroke()
+        c.set_source_rgba(0.75, 0.5, 1, 0.5 * (1 - u_) ** 1.5); c.set_line_width(5 * (1 - u_) + 1); ell(c, x, y + 2, 64 + 170 * u_, 15 + 40 * u_); c.stroke()
     c.restore()
     # paire de baskets blanches abandonnée à gauche
     for (sx, sy, a) in ((130, 1790, -0.1), (222, 1812, 0.08)):
+        c.save(); c.translate(sx, sy + 8); c.scale(1, 0.2); c.arc(0, 0, 66, 0, 2 * math.pi); c.restore()
+        c.set_source_rgba(0, 0, 0, 0.55); c.fill()                                       # tour 6 : ombre de contact au sol
         c.save(); c.translate(sx, sy); c.rotate(a)
         piece(c, lambda: (c.move_to(-48, 0), c.curve_to(-50, -30, -20, -42, 10, -36), c.curve_to(34, -30, 52, -14, 56, 0), c.close_path()), (0.9, 0.9, 0.92), lw=3)
         piece(c, lambda: rrect(c, -50, -2, 108, 12, 5), (0.35, 0.35, 0.4), lw=2.4, shadow=False)
-        c.move_to(-12, -34); c.line_to(18, -24); c.set_source_rgba(0, 0, 0, 0.4); c.set_line_width(3); c.stroke()
+        piece(c, lambda: ell(c, -14, -33, 22, 7), (0.12, 0.12, 0.15), lw=2.4, shadow=False)     # tour 6 : ouverture (on voit dedans)
+        for k_ in range(3):
+            c.move_to(10 + k_ * 9, -34 + k_ * 3); c.line_to(16 + k_ * 9, -26 + k_ * 3)
+        c.set_source_rgba(0, 0, 0, 0.45); c.set_line_width(3); c.stroke()                   # lacets
         c.restore()
     # mug + paquet de cartes sur le tapis, côté droit
     mx = 452                                                   # tour 5 : mug passé à gauche (l'enceinte prend sa place)
-    piece(c, lambda: rrect(c, mx, 1700, 44, 50, 8), (0.9, 0.88, 0.82), lw=3)
-    c.set_source_rgba(0, 0, 0, 0.35); ell(c, mx + 22, 1702, 18, 5); c.fill()
-    c.save(); c.translate(mx + 45, 1726); piece(c, lambda: (ell(c, 0, 0, 16, 18),), (0.9, 0.88, 0.82), lw=0, shadow=False); c.restore()
+    # tour 6 (Nora, gênant 1) : tasse en perspective : ombre de contact, fond arrondi, ouverture elliptique (thé), anse ajourée
+    c.save(); c.translate(mx + 26, 1751); c.scale(1, 0.25); c.arc(0, 0, 36, 0, 2 * math.pi); c.restore()
+    c.set_source_rgba(0, 0, 0, 0.6); c.fill()
+    c.save(); c.translate(mx + 46, 1726); c.scale(0.8, 1); c.arc(0, 0, 15, 0, 2 * math.pi); c.restore()
+    c.set_source_rgb(*INK); c.set_line_width(13); c.stroke()
+    c.save(); c.translate(mx + 46, 1726); c.scale(0.8, 1); c.arc(0, 0, 15, 0, 2 * math.pi); c.restore()
+    c.set_source_rgb(0.9, 0.88, 0.82); c.set_line_width(7); c.stroke()
+    def mug():
+        c.move_to(mx, 1704); c.line_to(mx, 1744)
+        c.save(); c.translate(mx + 22, 1744); c.scale(1, 6 / 22); c.arc_negative(0, 0, 22, math.pi, 0); c.restore()
+        c.line_to(mx + 44, 1704); c.close_path()
+    piece(c, mug, (0.9, 0.88, 0.82), lw=3, shadow=False)
+    piece(c, lambda: ell(c, mx + 22, 1704, 22, 6), (0.96, 0.95, 0.9), lw=2.6, shadow=False)
+    c.set_source_rgb(0.32, 0.17, 0.08); ell(c, mx + 22, 1705, 17, 4); c.fill()
 
 
 # ------------------------------------------------------------------ nuage de vape doux (remplace, pour ce scénario seulement, les disques à bord dur de persos)
 import persos as _PS
-from persos import ik, chain, folds, sneaker, talk_amount
+from persos import ik, chain, folds, sneaker, talk_amount, union
 from persos import seg_path as seg_path_l
 
 
@@ -779,6 +815,7 @@ def pose_balcon(p, t):
         q["bounce"] = 7 * abs(sway)
         q["mouth"] = 0.0                                     # bouche fermée, sourire (tour 5 : il ne « chante » plus, c'est A qui parle)
         q["smile"] = 0.7
+        q["lean"] = 0.02 * math.sin(math.pi * (idx + ph) * 0.5)  # tour 6 (Jade, 2) : il balance le buste sur la musique
         if t < 0.75:                                          # 1re seconde : tête baissée, yeux fermés...
             q["eyes"] = 0.0; q["tilt"] = -0.16 * (1 - t / 0.75); q["gy"] = 0.9; q["smile"] = 0.2
         elif t < 1.6:                                         # ... puis il relève la tête et regarde la caméra
@@ -799,6 +836,7 @@ def pose_balcon(p, t):
             q["smile"] = 0.6 + 0.4 * burst
             q["mouth"] = 0.38 * burst
             q["tilt"] = -0.03 - 0.07 * burst + 0.02 * math.sin(t * 20) * burst
+            q["lean"] = -0.035 - 0.04 * burst                  # tour 6 (Jade, 2) : il se penche vers A en riant (hanché, plus de pose en T)
             if burst > 0.55:
                 q["eyes"] = 0.0
     return q
@@ -830,6 +868,26 @@ _src = _src.replace(_OLD_CLIP, "    c.save(); arms_path(); c.clip(); _g = cairo.
                     "_g.add_color_stop_rgba(1, 0, 0, 0, 0.25); c.push_group(); c.set_source(_g); c.paint(); "
                     "c.rectangle(-600, -900, 1200, 475); c.clip(); tp(); c.set_operator(cairo.OPERATOR_DEST_OUT); c.set_source_rgba(0, 0, 0, 1); c.fill(); "
                     "c.pop_group_to_source(); c.paint(); c.restore()\n" + _OLD_CLIP)
+# tour 6 (Nora, B3) : SANS capuche ni cordons pour les persos marqués sans_capuche (héros, B) -> col rond seul
+_OLD_HOOD = "        if p.get(\"hat\") != \"capuche\":\n            piece(c, lambda: ell(c, 0, -474, 76, 24)"
+assert _src.count(_OLD_HOOD) == 1
+_src = _src.replace(_OLD_HOOD, "        if p.get(\"hat\") != \"capuche\" and not p.get(\"sans_capuche\"):\n            piece(c, lambda: ell(c, 0, -474, 76, 24)")
+_OLD_BACKHOOD = "        if outfit != \"doudoune\":\n            piece(c, lambda: ell(c, 0, -470, 70, 34)"
+assert _src.count(_OLD_BACKHOOD) == 1
+_src = _src.replace(_OLD_BACKHOOD, "        if outfit != \"doudoune\" and not p.get(\"sans_capuche\"):\n            piece(c, lambda: ell(c, 0, -470, 70, 34)")
+_OLD_CORD = "        if outfit == \"sweat\":\n            for sx in (-1, 1):\n                c.move_to(sx * 15, -462)"
+assert _src.count(_OLD_CORD) == 1
+_src = _src.replace(_OLD_CORD, "        if outfit == \"sweat\" and not p.get(\"sans_capuche\"):\n            for sx in (-1, 1):\n                c.move_to(sx * 15, -462)")
+# tour 6 (Nora, B1) : main de B dans une VRAIE poche de veste (passepoil en biais par-dessus le poignet), plus de moignon
+_OLD_POCHE = "            ell(c, hd[0], hd[1] + 6, 26, 14); c.set_source_rgba(0, 0, 0, 0.5); c.fill()"
+assert _src.count(_OLD_POCHE) == 1
+_src = _src.replace(_OLD_POCHE, "            if p.get(\"poche_veste\"):\n"
+    "                _ps = 1 if hd[0] > 0 else -1; c.save(); c.translate(hd[0] + _ps * 4, hd[1] + 4); c.rotate(-_ps * 0.32)\n"
+    "                c.rectangle(-36, -6, 72, 20); c.set_source_rgba(0, 0, 0, 0.55); c.fill()\n"
+    "                piece(c, lambda: rrect(c, -38, -14, 76, 14, 4), lit(fit, 1.12), lw=2.6, shadow=False)\n"
+    "                c.move_to(-34, 10); c.line_to(34, 10); c.set_source_rgba(*lit(fit, 1.0, 0.05), 0.5); c.set_line_width(2); c.stroke(); c.restore()\n"
+    "            else:\n"
+    "                ell(c, hd[0], hd[1] + 6, 26, 14); c.set_source_rgba(0, 0, 0, 0.5); c.fill()")
 _ns = dict(vars(_PS))
 exec(compile(_src, _PS.__file__ + " (copie balcon)", "exec"), _ns)
 _PS.person = _ns["person"]
@@ -848,9 +906,9 @@ def mk(role, x, y, s, skin, outfit, fit, pants, shoes, hair, hc, hat=None, hatco
 # agrandi (0,92 -> 1,05 : il est plus près de nous que les deux debout, ses pieds sont plus bas) ; jardinière dégagée entre A et le héros.
 # Différenciation (avis Jade, décision de Noë « varier, si c'est joli ») : A = bonnet rouge assorti à ses baskets rouges + clope ;
 # B = veste de survêtement SANS bandes (brief), vape ; le héros = écouteurs blancs, baskets blanches.
-HERO = mk("listener", 585, FLOOR, 1.0, "foncee", "sweat", 1, 0, "blanc", "boucles", "noir", beard="courte", armrest=True, seed=2.3)
+HERO = mk("listener", 585, FLOOR, 1.0, "foncee", "sweat", 1, 0, "blanc", "boucles", "noir", beard="courte", armrest=True, seed=2.3, sans_capuche=True)
 POTE_A = mk("listen2", 160, FLOOR, 1.05, "ebene", "doudoune", 0, 3, "rouge", "buzz", "noir", hat="bonnet", hatcol="rouge", seed=5.8)
-POTE_B = mk("balcon", 930, FLOOR, 0.93, "metisse", "survet", 4, 2, "orange", "taper", "brun", seed=0.705, sans_bandes=True)
+POTE_B = mk("balcon", 930, FLOOR, 0.93, "metisse", "survet", 4, 2, "orange", "taper", "brun", seed=0.705, sans_bandes=True, sans_capuche=True, poche_veste=True)
 
 
 def seated_balcon(c, p, t, seat_drop):
@@ -863,22 +921,26 @@ def seated_balcon(c, p, t, seat_drop):
     _PS.person(c, dict(p, x=0, y=0, s=1.0), t, 1.0, legs=False)
     c.restore()
     pants = p["pants"]
-    knee_y = 40                                                # bord avant de l'assise (ellipse : -182 + 34 = -148 au sol -> 42 ici)
+    knee_y = 16                                                # tour 6 : bas du genou (16 + 30) ~ bord avant de l'assise (42)
+    c.save(); c.translate(0, 20); c.scale(1, 0.22); c.arc(0, 0, 118, 0, 2 * math.pi); c.restore()
+    c.set_source_rgba(0, 0, 0, 0.45); c.fill()                 # ombre de contact des cuisses sur l'assise
+    # ancien commentaire : bord avant de l'assise (ellipse : -182 + 34 = -148 au sol -> 42 ici)
     sole_y = seat_drop + CH_FRONT                              # sol sous les genoux
     for sx in (-1, 1):
-        hip = (sx * 38, -10)
+        hip = (sx * 44, -2)
         knee = (sx * 60, knee_y)
         ank = (sx * 62, sole_y - 34)
-        chain(c, [(knee, ank, 60, 50)], lit(pants, 0.92))     # tibia (vertical, un peu dans l'ombre sous le genou)
+        # tour 6 (Nora, B2) : cuisse courte (raccourci) + tibia en UNE pièce, genou de la largeur du haut du tibia, cerne continu
+        union(c, [lambda: seg_path_l(c, hip, knee, 72, 60), lambda: seg_path_l(c, knee, ank, 60, 50)], lit(pants, 0.94))
         c.save(); seg_path_l(c, knee, ank, 60, 50); c.clip()
         g = cairo.LinearGradient(0, knee[1], 0, knee[1] + 60); g.add_color_stop_rgba(0, 0, 0, 0, 0.35); g.add_color_stop_rgba(1, 0, 0, 0, 0)
         c.set_source(g); c.paint(); c.restore()
         folds(c, [((ank[0] - 20, ank[1] - 46), (ank[0], ank[1] - 36), (ank[0] + 20, ank[1] - 48))], (0, 0, 0), 0.3, 3)
         sneaker(c, ank[0] + sx * 2, ank[1] + 32, sx, p["shoes"])
-        chain(c, [(hip, knee, 80, 72)], lit(pants, 1.04, 0.006))   # cuisse en raccourci, posée sur l'assise
-        c.save(); c.set_operator(cairo.OPERATOR_ADD)              # genou : simple reflet doux (plus de disque cerclé)
-        glow(c, knee[0], knee[1] - 4, 30, (1, 0.8, 0.55), 0.045); c.restore()
-        folds(c, [((sx * 20, 4), (sx * 40, 14), (sx * 58, 8))], (0, 0, 0), 0.3, 3)
+        c.save(); seg_path_l(c, hip, knee, 72, 60); c.clip(); c.set_source_rgb(*lit(pants, 1.06, 0.01)); c.paint(); c.restore()   # dessus de cuisse
+        c.move_to(knee[0] - 26, knee[1] + 26); c.curve_to(knee[0] - 8, knee[1] + 33, knee[0] + 8, knee[1] + 33, knee[0] + 26, knee[1] + 26)
+        c.set_source_rgba(0, 0, 0, 0.4); c.set_line_width(3); c.stroke()                       # pli du genou
+        c.save(); c.set_operator(cairo.OPERATOR_ADD); glow(c, knee[0], knee[1] - 4, 26, (1, 0.8, 0.55), 0.04); c.restore()
     # main gauche posée sur le genou : avant-bras + main redessinés par-dessus la cuisse
     q = pose_balcon(p, t)
     bulk = 18
@@ -1111,7 +1173,8 @@ SHOTS = {
     "X": shot(589, 935, 5.6, 5.9, 8, par=20),         # très serré : yeux, écouteurs, bouche
     "N": moon_shot,                                    # lune et toits, guirlande en bokeh
 }
-PATTERN = ["W", "M", "L", "C", "R", "F", "X", "N", "W", "C", "L", "M", "R", "X"]
+# tour 6 (Jade, 1) : on OUVRE sur le très serré X (tête baissée, yeux fermés, puis il relève la tête et regarde l'objectif), le large ensuite
+PATTERN = ["X", "W", "M", "L", "C", "R", "F", "N", "W", "C", "L", "M", "R", "X"]
 DURB = {"W": 12, "M": 10, "L": 8, "C": 10, "R": 8, "F": 6, "X": 6, "N": 6}
 
 
@@ -1121,7 +1184,7 @@ DURB = {"W": 12, "M": 10, "L": 8, "C": 10, "R": 8, "F": 6, "X": 6, "N": 6}
 # Version locale : (1) aucune coupe après DUR − 1,5 s (le dernier plan dure au moins ~1,5 s avant le fondu de 0,6 s),
 # (2) si la durée est trop courte pour un premier passage complet des 8 plans, leurs durées (en temps) sont réduites
 # en proportion (minimum 4 temps) : chaque plan du PATTERN apparaît au moins une fois, hors fondu.
-FIRST_BEATS = 14                                              # durée du 1er plan (comme solo.cuts_for)
+FIRST_BEATS = 8                                               # durée du 1er plan (comme solo.cuts_for)
 
 
 def cuts_balcon(pattern, durb):

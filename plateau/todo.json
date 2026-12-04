@@ -23,9 +23,11 @@
   {
    "titre": "👀 À checker",
    "items": [
-    "Versions actuelles : toit v11, laverie v10, métro v9, snack v5, balcon v5. Aucune n'est encore « prête à montrer ».",
-    "Laverie v10 (4 déc. après-midi) : refusée (fumeur dehors pas assez noir, accroche jugée trop faible). Les 5 tours sont utilisés, on garde la v10 : à toi de dire si on en refait un.",
-    "Métro v9 : refusée par la relecture (jambes des assis, virgules sur les baskets). Il reste 1 tour sur 5.",
+    "Versions actuelles : toit v11, laverie v10, métro v9, snack v5, balcon v6. Aucune n'est encore « prête à montrer ».",
+    "Balcon v6 (4 déc. fin d'après-midi) : refusé (jambes du pote assis, fils d'écouteurs qui font cordons de capuche). Il reste 2 tours sur 5.",
+    "Laverie v10 : refusée, les 5 tours sont utilisés : à toi de dire si on en refait un.",
+    "Métro v9 : refusé (jambes des assis, virgules sur les baskets). Il reste 1 tour sur 5.",
+    "Snack v5 : pas encore relu par Jade et Nora.",
     "Ce qui t'attend : un coup d'œil au mur de décors pour orienter la suite."
    ]
   },
@@ -35,7 +37,8 @@
     "Laverie : on t'accorde un tour de plus pour corriger le fumeur et l'accroche ?",
     "Laverie : ouvrir sur le gros plan du héros dans le noir, ça te va comme accroche ?",
     "Laverie : le fumeur est dehors derrière la vitrine (panneau « interdit de fumer » dedans). Ça te va, ou tu veux qu'on fume à l'intérieur ?",
-    "Métro : si la 5e et dernière correction ne passe pas, tu veux voir la meilleure version quand même ?"
+    "Métro : si la 5e et dernière correction ne passe pas, tu veux voir la meilleure version quand même ?",
+    "La deadline de ce soir (4 déc. 18h) passe sans décor prêt : on fixe une nouvelle date, ou on arrête les passages automatiques ?"
    ]
   }
  ]
