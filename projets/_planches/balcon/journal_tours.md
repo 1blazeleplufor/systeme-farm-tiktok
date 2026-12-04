@@ -14,3 +14,6 @@ Les avis du tour 2 sont donc moins indépendants qu'avec de vrais agents distinc
   En attente de validation de Noë : final.png reste égal à v2.png.
 - Tour 4 (retours de Noë : perspective des premiers plans, jambes assises, lumière, anneau au coude) : v4.png + plans_v4/. Détail dans avis_createur_4.md.
   Horizon commun lointain/balcon, murs de retour en fuyante, chaise en perspective, jambes assises refaites, plus d'anneau au coude. DA inchangée. final.png non touché.
+- Tour 5 (Nora REFUSÉ 2 bloquants, Jade 6/7/7/5, Noë) : v5.png + plans_v5/. Détail dans avis_createur_5.md.
+  X et N plus noirs (coupes recalculées dans balcon.py selon la durée), halo X corrigé, parabole ancrée au mur, F net au fond / pote flou devant + chat,
+  A agrandi, B sans bandes, jardinière dégagée, cartouche dégagé ; persos vivants (A clope + bonnet rouge, B rit, lumière des sources sur eux). final.png non touché.

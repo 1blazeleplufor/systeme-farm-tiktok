@@ -55,6 +55,22 @@ def gshadow(c, x, y, rx, ry=None, a=0.5):
     c.save(); c.translate(x, y); c.scale(1, (ry or rx * 0.16) / rx); glow(c, 0, 0, rx, (0, 0, 0), a); c.restore()
 
 
+def lit_group(c, draw, ytop, ybot, side=None):
+    """v8 : éclairage de nuit sur un perso. Les néons tombent du plafond : haut du corps (tête, épaules) un peu plus clair et froid,
+    jambes qui s'assombrissent vers le sol. Le dégradé ne touche que le perso (ATOP sur son propre calque)."""
+    c.push_group()
+    draw()
+    c.save(); c.set_operator(cairo.OPERATOR_ATOP)
+    h = max(1.0, ybot - ytop)
+    c.set_source(lg(0, ytop, 0, ybot, (0, 0.86, 0.94, 1, 0.09), (0.28, 0.86, 0.94, 1, 0.0), (0.58, 0.01, 0.02, 0.07, 0.0), (1, 0.01, 0.02, 0.07, 0.45)))
+    c.paint()
+    if side:                                                        # reflet bleuté de la vitrine sur le côté du perso tourné vers elle
+        x0, x1 = side
+        c.set_source(lg(x0, 0, x1, 0, (0, 0.45, 0.6, 1, 0.0), (1, 0.45, 0.6, 1, 0.16))); c.paint()
+    c.restore()
+    c.pop_group_to_source(); c.paint()
+
+
 # ------------------------------------------------------------------ DÉCOR FIXE (pré-rendu 2200 x 2400)
 BG = cairo.ImageSurface(cairo.FORMAT_ARGB32, WW, WH)
 HUBLOTS = []          # (cx, cy, r, état, graine, type) : contenu animé dessiné en direct
@@ -159,8 +175,11 @@ def pricing(c, x, y, w, h):
 
 
 def neon_sign(c, x, y):
-    for xx in (x - 220, x + 220):                                 # supports
-        c.move_to(xx, y - 84); c.line_to(xx, 462); c.set_source_rgb(*INK); c.set_line_width(3); c.stroke()
+    c.save(); c.select_font_face(FONT_B, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_NORMAL); c.set_font_size(88)
+    half = c.text_extents("LAVERIE").x_advance / 2; c.restore()
+    for xx in (x - half * 0.72, x + half * 0.72):                  # v8 : fils accrochés dans le haut des lettres (plus de fils dans le vide)
+        c.move_to(xx, y - 50); c.line_to(xx, 462); c.set_source_rgb(*INK); c.set_line_width(3); c.stroke()
+        circle(c, xx, y - 50, 4); c.set_source_rgb(0.55, 0.58, 0.65); c.fill()
     for text, size, yy in (("LAVERIE", 88, y), ("24h/24", 42, y + 52)):
         c.save(); c.select_font_face(FONT_B, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_NORMAL); c.set_font_size(size)
         e = c.text_extents(text)
@@ -457,6 +476,7 @@ def blackout(c, t):
                 glow(c, cx, cy, r * 1.5, (1, 0.62, 0.3) if kind == "dry" else (0.45, 0.7, 1), 0.3 * (1 - k))
         glow(c, 1262, 1520, 150, (0.6, 0.7, 1), 0.45 * (1 - k))    # écran du téléphone du hero
         glow(c, 1310, 1270, 120, (0.6, 0.7, 1), 0.18 * (1 - k))    # qui remonte sur son visage
+        phone_glows(c, t, 1.4 * (1 - k))                            # v8 : le pote qui scrolle aussi (un peu plus faible que le hero)
         c.restore()
 
 
@@ -480,21 +500,21 @@ def tubes_glow(c, t):
         if i == 1:
             k = kk * (0.82 + 0.18 * (math.sin(t * 23) > -0.2) * (1 if int(t * 1.1) % 6 else 0.5))
         c.save(); c.translate(cx, cy); c.scale(1, 0.22); glow(c, 0, 0, w * 0.75, (0.85, 0.94, 1), 0.34 * k); c.restore()
-        c.move_to(cx - w * 0.4, cy + 18); c.line_to(cx + w * 0.4, cy + 18); c.line_to(cx + w * 0.75, FLOOR0 - 40); c.line_to(cx - w * 0.75, FLOOR0 - 40); c.close_path()
-        c.set_source(lg(0, cy, 0, FLOOR0, (0, 0.8, 0.92, 1, 0.03 * k), (1, 0.8, 0.92, 1, 0.0))); c.fill()
-        c.save(); c.translate(cx, 1700); c.scale(1, 0.28); glow(c, 0, 0, 480, (0.8, 0.92, 1), 0.2 * k); c.restore()
+        # v8 : plus de cône de lumière dur sous le tube ; juste une flaque de lumière douce au sol, sous le tube
+        c.save(); c.translate(cx, FLOOR0 + 170); c.scale(1, 0.3); glow(c, 0, 0, 520, (0.8, 0.92, 1), 0.12 * k); c.restore()
     c.restore()
 
 
 def floor_streaks(c, t):
-    """Reflet de chaque néon sur le carrelage : une seule traînée verticale douce, juste sous le tube (plus de pile d'ovales)."""
+    """v8 : reflets sur le carrelage, tous flous (aucun bord net) et tous justifiés par une source :
+    - sous chaque néon : une tache allongée qui part du pied du mur, alignée sous le tube ;
+    - devant la vitrine : une tache bleutée qui part du bas de la vitrine vers l'avant."""
     kk = min(1.0, lights_k(t))
-    c.save(); c.set_operator(cairo.OPERATOR_ADD)
-    for i, (cx, cy, w) in enumerate(TUBES):
-        g = lg(0, FLOOR0 + 40, 0, WH, (0, 0.85, 0.95, 1, 0.16 * kk), (0.6, 0.85, 0.95, 1, 0.05 * kk), (1, 0.85, 0.95, 1, 0))
-        c.save(); c.translate(cx, 0); c.scale(1.0, 1.0)
-        c.move_to(-90, FLOOR0 + 40); c.line_to(90, FLOOR0 + 40); c.line_to(170, WH); c.line_to(-170, WH); c.close_path()
-        c.set_source(g); c.fill(); c.restore()
+    c.save(); c.rectangle(0, FLOOR0, WW, WH - FLOOR0); c.clip(); c.set_operator(cairo.OPERATOR_ADD)
+    for (cx, cy, w) in TUBES:
+        c.save(); c.translate(cx, FLOOR0 + 60); c.scale(0.42, 1.0); glow(c, 0, 0, 380, (0.85, 0.95, 1), 0.13 * kk); c.restore()
+    x0, y0, x1, y1 = WIN
+    c.save(); c.translate((x0 + x1) / 2, FLOOR0 + 40); c.scale(1.0, 0.55); glow(c, 0, 0, 300, (0.45, 0.6, 1), 0.16); c.restore()
     c.restore()
 
 
@@ -514,6 +534,27 @@ def street_car(c, t):
         piece(c, lambda xx=xx: circle(c, xx, y - 2, 20), (0.03, 0.03, 0.05), lw=2.5, shadow=False)
     c.save(); c.set_operator(cairo.OPERATOR_ADD); glow(c, x - 120, y - 28, 80, (1, 0.97, 0.85), 0.9); c.restore()
     c.set_source_rgb(0.95, 0.12, 0.14); c.rectangle(x + 116, y - 38, 10, 9); c.fill()
+    c.restore()
+
+
+def outside_smoker(c, t):
+    """v8 : le fumeur est DEHORS, sur le trottoir, sous le lampadaire, vu à travers la vitrine (plus de clope dans la laverie)."""
+    x0, y0, x1, y1 = WIN
+    c.save(); c.rectangle(x0, y0, x1 - x0, 1345 - y0); c.clip()
+    c.push_group()
+    gshadow(c, P_SMOKE["x"], P_SMOKE["y"], 70, 10, 0.5)
+    _FOLD["on"] = "clope"; person(c, P_SMOKE, t, 0.9); _FOLD["on"] = None
+    c.set_operator(cairo.OPERATOR_ATOP)                                     # derrière la vitre, dans la nuit : sombre et bleuté
+    c.set_source_rgba(0.03, 0.04, 0.1, 0.45); c.paint()
+    c.set_source(lg(P_SMOKE["x"] - 60, 0, P_SMOKE["x"] + 60, 0, (0, 1, 0.7, 0.35, 0.0), (1, 1, 0.7, 0.35, 0.22))); c.paint()   # lampadaire orange à sa droite
+    c.pop_group_to_source(); c.paint()
+    c.restore()
+    c.save()                                                                # montant de la vitrine et barre de la porte : devant lui
+    for (a, b, w_, h_) in ((x0 + 238, y0, 20, y1 - y0), (x0 + 258, y0 + 276, 20, 158)):
+        c.rectangle(a, b, w_, h_)
+    c.clip(); c.set_source_surface(BG, 0, 0); c.paint(); c.restore()
+    c.save(); c.rectangle(x0, y0, x1 - x0, y1 - y0); c.clip()              # reflet de la vitre par-dessus
+    c.move_to(x0 + 300, y0); c.line_to(x0 + 370, y0); c.line_to(x0 + 120, y1); c.line_to(x0 + 50, y1); c.close_path(); c.set_source_rgba(0.85, 0.95, 1, 0.06); c.fill()
     c.restore()
 
 
@@ -578,26 +619,33 @@ def cart_wire(c, x, y, s, seed=7):
 
 
 def bag_check(c, x, y, s):
-    """Sac de laverie à carreaux bleu et blanc, rebondi, avec anses."""
+    """v8 : cabas de laverie souple et rectangulaire, gros carreaux écossais bleu/blanc (pas de damier), deux anses plates. Sans marque."""
     c.save(); c.translate(x, y); c.scale(s, s)
-    gshadow(c, 0, 6, 150, 16, 0.55)
+    gshadow(c, 0, 6, 160, 16, 0.55)
 
     def body():
-        c.new_sub_path(); c.move_to(-110, 0); c.curve_to(-128, -90, -100, -170, -64, -190); c.curve_to(-20, -206, 30, -206, 66, -190)
-        c.curve_to(104, -168, 130, -90, 110, 0); c.close_path()
-    for sx in (-1, 1):
-        c.move_to(sx * 40, -190); c.curve_to(sx * 36, -290, sx * 4, -300, sx * 2, -282)
-        c.set_source_rgb(*INK); c.set_line_width(17); c.set_line_cap(cairo.LINE_CAP_ROUND); c.stroke_preserve(); c.set_source_rgb(0.12, 0.3, 0.7); c.set_line_width(11); c.stroke()
-    piece(c, body, (0.96, 0.96, 0.98), lw=3.8, shadow=False)
+        c.new_sub_path(); c.move_to(-128, 0); c.line_to(-120, -200); c.curve_to(-60, -208, 60, -208, 120, -200); c.line_to(128, 0)
+        c.curve_to(60, 6, -60, 6, -128, 0); c.close_path()
+    for sx in (-1, 1):                                              # anses plates (sangles)
+        c.move_to(sx * 70, -196); c.curve_to(sx * 66, -300, sx * 18, -304, sx * 14, -200)
+        c.set_source_rgb(*INK); c.set_line_width(24); c.set_line_cap(cairo.LINE_CAP_BUTT); c.stroke_preserve()
+        c.set_source_rgb(0.16, 0.3, 0.62); c.set_line_width(17); c.stroke()
+    piece(c, body, (0.93, 0.94, 0.97), lw=3.8, shadow=False)
     c.save(); body(); c.clip()
-    for i in range(-8, 9):
-        for j in range(0, 10):
-            if (i + j) % 2 == 0:
-                c.rectangle(i * 28, -250 + j * 28, 28, 28)
-    c.set_source_rgba(0.15, 0.33, 0.72, 0.9); c.fill()
-    c.set_source(lg(-120, 0, 120, 0, (0, 0, 0, 0, 0.3), (0.4, 0, 0, 0, 0), (1, 0, 0, 0, 0.35))); c.paint()
+    for i in range(-3, 3):                                          # gros carreaux : bandes bleues qui se croisent (tissu écossais)
+        c.rectangle(i * 64 + 10, -220, 34, 240)
+    c.set_source_rgba(0.2, 0.38, 0.78, 0.55); c.fill()
+    for j in range(0, 4):
+        c.rectangle(-140, -186 + j * 58, 280, 30)
+    c.set_source_rgba(0.2, 0.38, 0.78, 0.55); c.fill()
+    for i in range(-3, 3):
+        c.move_to(i * 64 + 52, -220); c.line_to(i * 64 + 52, 20)
+    c.set_source_rgba(0.85, 0.2, 0.25, 0.5); c.set_line_width(3); c.stroke()      # fin filet rouge
+    c.set_source(lg(-130, 0, 130, 0, (0, 0, 0, 0, 0.25), (0.4, 0, 0, 0, 0), (1, 0, 0, 0, 0.3))); c.paint()
+    c.move_to(-60, -150); c.curve_to(-50, -90, -40, -40, -46, 0); c.move_to(70, -170); c.curve_to(60, -110, 74, -50, 66, 0)   # plis du tissu souple
+    c.set_source_rgba(0, 0, 0, 0.25); c.set_line_width(4); c.stroke()
     c.restore()
-    c.move_to(-60, -190); c.curve_to(-20, -176, 30, -176, 66, -190); c.set_source_rgba(0.05, 0.03, 0.1, 0.8); c.set_line_width(4); c.stroke()
+    c.move_to(-120, -200); c.curve_to(-60, -186, 60, -186, 120, -200); c.set_source_rgba(0.05, 0.03, 0.1, 0.7); c.set_line_width(4); c.stroke()   # ourlet
     c.restore()
 
 
@@ -641,7 +689,10 @@ BENCH_FLOOR = 168                    # hauteur d'assise : tibia + basket des per
 def bench(c, cx, ys, w, front):
     """Banc de laverie : assise plastique bleue sur tubes métalliques. front=False : dossier + pieds (avant les persos)."""
     if not front:
-        gshadow(c, cx, ys + BENCH_FLOOR, w * 0.6, 22, 0.6)
+        # v8 : ombre sous le banc (la lumière vient du plafond : sous l'assise, c'est sombre)
+        c.save(); c.rectangle(cx - w / 2 - 60, ys + 30, w + 120, BENCH_FLOOR + 40); c.clip()
+        c.translate(cx, ys + BENCH_FLOOR - 10); c.scale(1, 0.16); glow(c, 0, 0, w * 0.62, (0, 0, 0.02), 0.75); c.restore()
+        c.save(); c.translate(cx, ys + BENCH_FLOOR + 4); c.scale(1, 0.06); glow(c, 0, 0, w * 0.58, (0, 0, 0.02), 0.6); c.restore()
         for sx in (-1, 1):                                          # un seul pied par extrémité, bien à l'écart des jambes des persos
             bx = cx + sx * (w / 2 - 34)
             bar(c, bx, ys + 30, bx, ys + BENCH_FLOOR - 6, (0.74, 0.76, 0.82), 14)
@@ -662,22 +713,25 @@ def pal(**kw):
     return p
 
 
-# v7 : coupe du hero remplacée (l'ancienne est INTERDITE par Noë), tenues variées (2 doudounes, 2 sweats, 2 survêts, 1 coupe-vent),
-# trio du banc espacé (coudes qui ne se touchent plus), mains posées sur les genoux.
+# v8 : noirs variés (noir bleuté, anthracite, noir olive, noir pur), accessoires (sacoche, chaîne), poses différentes sur le banc
+# (un affalé sur son téléphone, le hero adossé, un jambe croisée), plus de clope à l'intérieur (canette), fumeur dehors.
 HERO = pal(role="listener", x=1310, y=1590, s=1.05, seed=2.3, outfit="survet", fit=(0.11, 0.11, 0.12), stripe="blanc", pants=BLACKS[2], shoes=ACCENTS["blanc"],
-           skin=SKINS["metisse"], hair="taper", hc=HAIRCOLS["noir"], hat=None, beard="bouc", armrest=True, phone_hand=True, spread=60)
-P_LEFT = pal(role="scroll", x=980, y=1590, s=0.98, seed=4.1, outfit="doudoune", fit=BLACKS[1], pants=BLACKS[0], shoes=ACCENTS["orange"], skin=SKINS["ebene"],
-             hair="buzz", hat="bonnet", hatcol="noir", beard="rase", spread=54)
-P_RIGHT = pal(role="rit", x=1640, y=1590, s=0.99, seed=1.3, outfit="sweat", fit=BLACKS[3], pants=BLACKS[4], shoes=ACCENTS["rouge"], skin=SKINS["claire"],
-              hair="taper", hc=HAIRCOLS["chatain"], hat="casquette", hatcol="beige", beard=None, spread=66)
-P_TALK = pal(role="talker", x=240, y=1600, s=0.84, seed=3.2, view="profil", facing=1, outfit="sweat", fit=BLACKS[4], pants=BLACKS[2], shoes=ACCENTS["blanc"],
+           skin=SKINS["metisse"], hair="taper", hc=HAIRCOLS["noir"], hat=None, beard="bouc", armrest=True, phone_hand=True, spread=58, chaine=True,
+           legs="adosse", head_lean=-0.06)
+P_LEFT = pal(role="scroll", x=955, y=1590, s=0.98, seed=4.1, outfit="doudoune", fit=(0.09, 0.11, 0.17), pants=BLACKS[0], shoes=ACCENTS["orange"], skin=SKINS["ebene"],
+             hair="buzz", hat="bonnet", hatcol="noir", beard="rase", spread=64, legs="affale", slump=16)
+P_RIGHT = pal(role="rit", x=1645, y=1590, s=0.99, seed=1.3, outfit="sweat", fit=(0.19, 0.19, 0.21), pants=BLACKS[4], shoes=ACCENTS["rouge"], skin=SKINS["claire"],
+              hair="taper", hc=HAIRCOLS["chatain"], hat="casquette", hatcol="beige", beard=None, spread=62, legs="croise")
+P_TALK = pal(role="talker", x=240, y=1600, s=0.84, seed=3.2, view="profil", facing=1, outfit="sweat", fit=(0.15, 0.15, 0.17), pants=BLACKS[2], shoes=ACCENTS["blanc"],
              skin=SKINS["mate"], hair="taper", hat=None, beard="courte")
-P_LISTEN = pal(role="vaper", x=548, y=1600, s=0.84, seed=6.6, view="profil", facing=-1, outfit="doudoune", fit=BLACKS[0], pants=BLACKS[3], shoes=ACCENTS["gris"],
+P_LISTEN = pal(role="canette", x=548, y=1600, s=0.84, seed=6.6, view="profil", facing=-1, outfit="doudoune", fit=(0.1, 0.1, 0.13), pants=BLACKS[3], shoes=ACCENTS["gris"],
                skin=SKINS["foncee"], hair="buzz", hat="bonnet", hatcol="rouge", beard=None)
-P_FOLD = pal(role="plie", x=800, y=1710, s=0.9, seed=5.5, outfit="survet", fit=BLACKS[3], pants=BLACKS[1], shoes=ACCENTS["beige"], skin=SKINS["doree"],
-             hair="boucles", hat=None, stripe="gris", beard="rase")
-P_PHONE = pal(role="appel", x=1950, y=1570, s=0.86, seed=8.4, turn=-0.3, outfit="coupevent", fit=BLACKS[2], pants=BLACKS[4], shoes=ACCENTS["blanc"], skin=SKINS["metisse"],
-              hair="bouclettes", hat="casquette", hatcol="vert", beard="courte")
+P_FOLD = pal(role="plie", x=800, y=1710, s=0.9, seed=5.5, outfit="survet", fit=(0.13, 0.12, 0.1), pants=BLACKS[1], shoes=ACCENTS["beige"], skin=SKINS["doree"],
+             hair="boucles", hat=None, stripe="gris", beard=None)
+P_PHONE = pal(role="vocal", x=1975, y=1570, s=0.86, seed=8.4, turn=-0.3, outfit="coupevent", fit=(0.11, 0.12, 0.1), pants=BLACKS[4], shoes=ACCENTS["blanc"], skin=SKINS["metisse"],
+              hair="bouclettes", hat="casquette", hatcol="vert", beard="courte", sacoche=(0.2, 0.21, 0.24), stance=1.4)
+P_SMOKE = pal(role="clope", x=2135, y=1300, s=0.5, seed=7.7, outfit="doudoune", fit=(0.12, 0.12, 0.14), pants=BLACKS[1], shoes=ACCENTS["blanc"], skin=SKINS["mate"],
+              hair="buzz", hat="bonnet", hatcol="bleu", beard="courte")      # dehors, sur le trottoir, vu à travers la vitrine
 
 # rôle « plie » : il plie une serviette (mains écartées, serviette suspendue entre les deux)
 _pose0 = PS.pose
@@ -704,16 +758,23 @@ def _pose(p, t):
     if role == "rit":                                               # il rigole par salves, sourire discret entre les salves
         q = _pose0(dict(p, role="laugher"), t)
         burst = max(0.0, math.sin((t + p["seed"]) * 0.75)) ** 2
-        q["mouth"] = 0.1 + 0.9 * burst
-        q["eyes"] = 0.0 if burst > 0.3 else 1.0
+        q["mouth"] = 0.1 + 0.32 * burst                           # v8 : rire bouche mi-ouverte (plus de « cri »)
+        q["eyes"] = 0.0 if burst > 0.55 else 1.0
         q["smile"] = 0.75
         sp = p.get("spread", 60)                                    # v7 : les deux mains posées sur SES genoux (plus de bras qui part sur le hero)
         q["arms"] = {sx: ("libre", (sx * (sp + 4), -236 - 4 * burst)) for sx in (-1, 1)}
+        if p.get("legs") == "croise":                               # jambe gauche croisée sur le genou droit : une main sur le genou levé, l'autre sur la cheville
+            q["arms"] = {-1: ("libre", (-sp + 6, -262)), 1: ("libre", (sp - 10, -262 - 4 * burst))}
         q["lean"] = 0.02 * math.sin((t + p["seed"]) * 26) * burst
         return q
-    if role == "appel":                                             # v7 : téléphone à l'oreille (avant-bras raccourci), l'autre main visible le long du corps
-        q = _pose0(p, t)
-        q["arms"] = {-1: ("pend", None), 1: ("tient", (74, -524))}
+    if role == "vocal":                                             # v8 : il envoie un vocal (téléphone sous le menton) : haut du bras et avant-bras de même longueur
+        q = _pose0(dict(p, role="appel"), t)
+        q["arms"] = {-1: ("pend", None), 1: ("fixe", ((128, -350), (44, -410)))}
+        q.update(prop="tel_vocal", gy=0.6, gx=-0.1, tilt=0.07)
+        return q
+    if role == "canette":                                           # v8 : canette à la main (plus de cigarette dans la laverie)
+        q = _pose0(dict(p, role="listen2"), t)
+        q["smile"] = 0.5
         return q
     q = _pose0(p, t)
     if role == "listener" and p.get("armrest"):                     # v7 : hero, main droite posée sur son genou (plus sur le genou du voisin)
@@ -723,6 +784,14 @@ def _pose(p, t):
 
 PS.pose = _pose
 _draw_hand0 = PS.draw_hand
+
+
+def _can(c, x, y):
+    """Canette tenue (sans marque) : corps alu + bandeau de couleur."""
+    PS.piece(c, lambda: PS.rrect(c, x - 15, y - 58, 30, 70, 7), (0.72, 0.75, 0.8), lw=2.6, shadow=False)
+    c.rectangle(x - 15, y - 40, 30, 26); c.set_source_rgb(0.15, 0.55, 0.45); c.fill()
+    c.rectangle(x - 9, y - 54, 5, 62); c.set_source_rgba(1, 1, 1, 0.35); c.fill()
+    PS.ell(c, x, y - 58, 13, 4); c.set_source_rgb(0.85, 0.87, 0.9); c.fill()
 
 
 def _draw_hand(c, x, y, skin, sx=1, r=24):
@@ -743,45 +812,392 @@ def _draw_hand(c, x, y, skin, sx=1, r=24):
             circle(c, lx, ly, 3.6); c.set_source_rgb(0.04, 0.04, 0.06); c.fill()
         c.save(); c.set_operator(cairo.OPERATOR_ADD); rrect(c, -26, -45, 52, 90, 10); c.set_source_rgba(0.55, 0.6, 1, 0.5); c.set_line_width(3); c.stroke(); c.restore()
         c.restore()
+    if _FOLD.get("on") == "canette" and abs(x - 36) < 2 and abs(y + 300) < 2:
+        _can(c, x + 6, y - 4)
     _draw_hand0(c, x, y, skin, sx, r)
 
 
 PS.draw_hand = _draw_hand
 
 
+def person(c, p, t, shade=1.0, legs=True):
+    """COPIE LOCALE (v8) de persos.person, pour ne pas toucher persos.py : contour des bras d'un seul tenant (plus d'anneau au coude),
+    coude imposé (« fixe »), accessoires (sacoche, chaîne), téléphone tenu devant le menton (« tel_vocal")."""
+    q = PS.pose(p, t)
+    s = p.get("s", 1.0)
+    c.save(); c.translate(p.get("x", 0), p.get("y", 0)); c.scale(s, s)
+    if p.get("view") == "profil":
+        c.restore()
+        return PS.person_profile(c, p, t, shade)
+    if p.get("view") == "3/4":
+        c.scale(0.87, 1)
+    outfit = p.get("outfit", "sweat")
+    back = p.get("back", False)
+    fit = PS.lit(p["fit"], shade); pants = PS.lit(p["pants"], shade * 1.12, 0.012); skin = p["skin"]
+    sleeve = fit
+    bulk = {"doudoune": 18, "coupevent": 6}.get(outfit, 0)
+    sw = {"doudoune": (66, 58, 50), "coupevent": (58, 50, 44)}.get(outfit, (54, 48, 42))
+    if legs:
+        c.save(); c.scale(1, 0.18); PS.glow(c, 0, 0, 150, (0, 0, 0), 0.55); c.restore()
+    # ---------- jambes
+    if legs:
+        st = p.get("stance", 1.0)
+        order = (1, -1) if q["kick"] > 0 else (-1, 1)          # la jambe qui frappe passe derrière l'autre
+        for sx in order:
+            hip, knee, ank = (sx * 38, -262), (sx * (44 + 6 * st), -140), (sx * (44 + 10 * st), -44)
+            if sx == 1 and q["kick"] > 0:                    # jambe qui part derrière pour la brésilienne
+                k_ = q["kick"]
+                knee = (sx * 52, -140 - 30 * k_); ank = (sx * (60 + 60 * k_), -44 - 210 * k_)
+            PS.chain(c, [(hip, knee, 66, 58), (knee, ank, 58, 50)], pants)
+            if p.get("stripe"):
+                c.move_to(sx * 66, -258); c.line_to(knee[0] + sx * 26, knee[1]); c.line_to(ank[0] + sx * 22, ank[1] - 10)
+                c.set_source_rgba(*PS.ACCENTS.get(p["stripe"], (1, 1, 1)), 0.9); c.set_line_width(5); c.stroke()
+            PS.folds(c, [((sx * 20, -150), (sx * 40, -130), (sx * 62, -140)), ((sx * 22, -80), (sx * 44, -64), (sx * 64, -76))], (0, 0, 0), 0.3, 3)
+            PS.chain(c, [((ank[0], ank[1] - 6), (ank[0], ank[1] + 4), 60, 60)], PS.lit(pants, 0.85), 3)       # bas resserré
+            if sx == 1 and q["kick"] > 0.25:                 # talon relevé : on voit le dessous de la basket
+                PS.piece(c, lambda: PS.rrect(c, ank[0] - 26, ank[1] - 4, 52, 92, 22), PS.lit(p["shoes"], 0.9), lw=3, shadow=False)
+                PS.piece(c, lambda: PS.rrect(c, ank[0] - 21, ank[1] + 6, 42, 78, 18), (0.86, 0.86, 0.84), lw=2.5, shadow=False)
+                for yy in range(14, 80, 12):
+                    c.move_to(ank[0] - 15, ank[1] + yy); c.line_to(ank[0] + 15, ank[1] + yy)
+                c.set_source_rgba(0, 0, 0, 0.25); c.set_line_width(3); c.stroke()
+            else:
+                PS.sneaker(c, ank[0] + sx * 2, ank[1] + 32, sx, p["shoes"])
+    # ---------- buste
+    c.save(); c.translate(0, -262 + q["bounce"]); c.rotate(q["lean"]); c.translate(0, 262 - q["bounce"] * 0.5)
+    SH = {-1: (-94 - bulk * 0.8, -440), 1: (94 + bulk * 0.8, -440)}
+    L1, L2 = 114, 108
+    front_fore, hands, outer_segs, uppers, arm_segs = [], {}, [], [], {}
+    for sx in (-1, 1):
+        mode, tg = q["arms"][sx]
+        if mode == "poche":
+            el, hd = (sx * (114 + bulk), -350), (sx * 62, -300)
+        elif mode == "croise":
+            el, hd = (sx * (112 + bulk), -352), (-sx * 64, -372 + sx * 14)
+        elif mode == "accoudoir":
+            el, hd = (sx * (122 + bulk), -352), (sx * 150, -296)
+        elif mode == "pend":
+            el, hd = (sx * (114 + bulk), -348), (sx * (108 + bulk), -252)
+        elif mode == "fixe":                                 # v8 : coude et main imposés (segments de longueur proche)
+            el, hd = tg
+        else:
+            el, hd = PS.ik(SH[sx], tg, L1, L2, side=sx)
+            if el[1] < SH[sx][1] + 70:                     # coude trop haut (aile) : on le pose dehors et bas, l'avant-bras remonte
+                el = (sx * (122 + bulk), -362)
+        upper = (SH[sx], el, sw[0], sw[1])
+        fore = (el, hd, sw[1], sw[2])
+        uppers.append(upper)
+        arm_segs[sx] = (upper, fore)
+        inside = abs(hd[0]) < 98 + bulk and hd[1] > -480
+        if mode in ("poche", "croise") or inside:
+            front_fore.append((sx, mode, fore, hd))
+        else:
+            outer_segs.append(fore)
+            front_fore.append((sx, mode, None, hd))
+    if outfit != "doudoune":                                 # capuche posée sur les épaules
+        if p.get("hat") != "capuche":
+            PS.piece(c, lambda: PS.ell(c, 0, -474, 76, 24), PS.lit(fit, 0.85), lw=3, shadow=False)
+    PS.piece(c, lambda: PS.rrect(c, -23, -540, 46, 70, 14), PS.lit(skin, 0.86), lw=3, shadow=False)          # cou
+    PS.ell(c, 0, -524, 24, 9); c.set_source_rgba(0, 0, 0, 0.3); c.fill()
+    tp = lambda: PS.torso_path(c, bulk)
+    c.save(); c.translate(5, 6); tp(); c.set_source_rgba(0, 0, 0, 0.3); c.fill(); c.restore()
+    segs_all = uppers + outer_segs
+    arms_path = lambda: [PS.seg_path(c, *sg) for sg in segs_all]
+    PS.union(c, [tp, arms_path], fit)                            # un seul contour : buste + bras
+    c.save(); tp(); c.clip()
+    g = cairo.LinearGradient(-110, 0, 110, 0)
+    g.add_color_stop_rgba(0, 0, 0, 0, 0.3); g.add_color_stop_rgba(0.3, 0, 0, 0, 0); g.add_color_stop_rgba(0.72, 0, 0, 0, 0); g.add_color_stop_rgba(1, 0, 0, 0, 0.25)
+    c.set_source(g); c.paint()
+    hi = PS.lit(fit, 1.0, 0.25)
+    if outfit == "doudoune":                                 # matelassage
+        for k, yy in enumerate(range(-452, -262, 40)):
+            c.move_to(-140, yy + 8); c.curve_to(-60, yy + 20, 60, yy + 20, 140, yy + 8)
+            c.set_source_rgba(0, 0, 0, 0.45); c.set_line_width(4); c.stroke()
+            c.move_to(-80, yy + 22); c.curve_to(-30, yy + 28, 30, yy + 28, 80, yy + 22); c.set_source_rgba(*hi, 0.35); c.set_line_width(6); c.stroke()
+        c.move_to(0, -478); c.line_to(0, -262); c.set_source_rgba(0, 0, 0, 0.5); c.set_line_width(3); c.stroke()
+    elif outfit == "survet":
+        c.move_to(0, -478); c.line_to(0, -262); c.set_source_rgba(*hi, 0.5); c.set_line_width(3); c.stroke()   # zip
+        for sx in (-1, 1):
+            c.move_to(sx * 107, -420); c.curve_to(sx * 105, -370, sx * 98, -320, sx * 96, -262)
+            c.set_source_rgba(*PS.ACCENTS.get(p.get("stripe") or "blanc"), 0.9); c.set_line_width(5); c.stroke()
+    elif outfit == "coupevent":
+        PS.folds(c, [((-80, -440), (-40, -400), (-70, -330)), ((70, -430), (30, -380), (60, -300)), ((-20, -360), (10, -340), (40, -360))], hi, 0.4, 4)
+        c.move_to(0, -478); c.line_to(0, -262); c.set_source_rgba(0, 0, 0, 0.5); c.set_line_width(3); c.stroke()
+    else:
+        PS.folds(c, [((-70, -420), (-40, -400), (-20, -420)), ((40, -380), (60, -360), (86, -370))], hi, 0.3, 3)
+    c.restore()
+    for clipper in ("dehors", "bas"):                         # manches : partout sauf sur le haut du buste (pas d'épaulettes)
+        c.save()
+        if clipper == "dehors":
+            c.set_fill_rule(cairo.FILL_RULE_EVEN_ODD); c.rectangle(-600, -900, 1200, 1400); tp(); c.clip(); c.set_fill_rule(cairo.FILL_RULE_WINDING)
+        else:
+            c.rectangle(-600, -425, 1200, 900); c.clip()
+        arms_path(); c.set_source_rgb(*sleeve); c.fill()
+        c.restore()
+    # v8 : contour des manches d'un seul tenant par bras (haut du bras + avant-bras soudés), puis on remplit par-dessus :
+    # le bout arrondi du haut du bras ne laisse plus de cercle au coude (l'« anneau au coude »).
+    c.save(); c.rectangle(-600, -418, 1200, 900); c.clip()
+    for sx in (-1, 1):
+        segs = [arm_segs[sx][0]] + ([arm_segs[sx][1]] if arm_segs[sx][1] in outer_segs else [])
+        for sg in segs:
+            PS.seg_path(c, *sg)
+        c.set_source_rgba(*PS.INK, 0.8); c.set_line_width(6); c.set_line_join(cairo.LINE_JOIN_ROUND); c.stroke()
+        for sg in segs:
+            PS.seg_path(c, *sg)
+        c.set_source_rgb(*sleeve); c.fill()
+    c.restore()
+    xs = [x for sg in segs_all for x in (sg[0][0], sg[1][0])] + [-110 - bulk, 110 + bulk]
+    PS.rim(c, lambda: (tp(), arms_path()), min(xs) - 25, max(xs) + 25, 1.3, 0.12)       # liseré sur toute la silhouette
+    if back:
+        c.move_to(0, -478); c.line_to(0, -300); c.set_source_rgba(0, 0, 0, 0.3); c.set_line_width(3); c.stroke()    # couture du dos
+        if outfit != "doudoune":
+            PS.piece(c, lambda: PS.ell(c, 0, -470, 70, 34), PS.lit(fit, 1.1), lw=3, shadow=False)                        # capuche rabattue dans le dos
+    if outfit == "doudoune":                                 # col montant
+        PS.piece(c, lambda: (c.move_to(-50, -470), c.curve_to(-54, -512, 54, -512, 50, -470), c.curve_to(26, -460, -26, -460, -50, -470), c.close_path()), PS.lit(fit, 1.15), lw=3, shadow=False)
+    elif outfit == "survet":
+        PS.piece(c, lambda: (c.move_to(-40, -478), c.line_to(-34, -502), c.line_to(34, -502), c.line_to(40, -478), c.curve_to(18, -470, -18, -470, -40, -478), c.close_path()), PS.lit(fit, 1.1), lw=3, shadow=False)
+    elif not back:
+        c.move_to(-34, -482); c.curve_to(-22, -452, 22, -452, 34, -482); c.set_source_rgb(*PS.INK); c.set_line_width(4); c.stroke()
+        if outfit == "sweat":
+            for sx in (-1, 1):
+                c.move_to(sx * 15, -462); c.line_to(sx * 19, -404); c.set_source_rgba(*PS.lit(fit, 1.0, 0.5), 0.9); c.set_line_width(4); c.stroke()
+    if p.get("chaine") and not back:                         # v8 : fine chaîne argentée
+        c.move_to(-30, -486); c.curve_to(-26, -440, 26, -440, 30, -486); c.set_source_rgb(*PS.INK); c.set_line_width(6); c.stroke()
+        c.move_to(-30, -486); c.curve_to(-26, -440, 26, -440, 30, -486); c.set_source_rgb(0.82, 0.84, 0.88); c.set_line_width(3); c.stroke()
+    if p.get("sacoche") and not back:                        # v8 : sacoche en bandoulière (épaule gauche -> hanche droite), sans marque
+        sc_ = p["sacoche"]
+        c.move_to(-78, -462); c.curve_to(-30, -420, 30, -370, 70, -330); c.set_source_rgb(*PS.INK); c.set_line_width(17); c.stroke()
+        c.move_to(-78, -462); c.curve_to(-30, -420, 30, -370, 70, -330); c.set_source_rgb(*sc_); c.set_line_width(11); c.stroke()
+        PS.piece(c, lambda: PS.rrect(c, 34, -352, 86, 62, 12), PS.lit(sc_, 1.1), lw=3, shadow=False)
+        c.move_to(40, -332); c.line_to(114, -332); c.set_source_rgba(0.75, 0.77, 0.82, 0.8); c.set_line_width(2.5); c.stroke()     # fermeture éclair
+        PS.circle(c, 104, -332, 4); c.set_source_rgb(0.78, 0.8, 0.85); c.fill()
+    pocket = lambda: (c.move_to(-58, -338), c.curve_to(-30, -344, 30, -344, 58, -338), c.curve_to(70, -314, 80, -292, 86, -270), c.line_to(-86, -270), c.curve_to(-80, -292, -70, -314, -58, -338), c.close_path())
+    back = p.get("back", False)
+    if outfit == "sweat" and not back:
+        PS.piece(c, pocket, PS.lit(fit, 0.95), lw=2.6, shadow=False)
+    # avant-bras devant le buste + mains
+    for (sx, mode, fore, hd) in front_fore:
+        if back and mode == "poche":
+            continue
+        if fore is not None:                                 # v8 : avant-bras soudé au haut du bras (pas de demi-cercle au coude)
+            c.save(); c.rectangle(-600, -425, 1200, 900); c.clip()
+            PS.chain(c, [arm_segs[sx][0], fore], sleeve); c.restore()
+        if mode == "poche":
+            if outfit == "sweat":
+                continue
+            PS.ell(c, hd[0], hd[1] + 6, 26, 14); c.set_source_rgba(0, 0, 0, 0.5); c.fill()           # main dans la poche du blouson
+            continue
+        if mode == "croise":
+            continue
+        PS.draw_hand(c, hd[0], hd[1], skin, sx)
+        hands[sx] = hd
+    if outfit == "sweat" and not back and any(m == "poche" for (_, m, _, _) in front_fore):
+        PS.piece(c, pocket, PS.lit(fit, 0.95), lw=2.6, shadow=False)
+        for sx in (-1, 1):
+            c.move_to(sx * 58, -338); c.curve_to(sx * 70, -314, sx * 80, -292, sx * 86, -270); c.set_source_rgba(0, 0, 0, 0.45); c.set_line_width(7); c.stroke()
+    if any(m == "croise" for (_, m, _, _) in front_fore):     # bras croisés : manches qui se chevauchent
+        for sx in (-1, 1):
+            PS.chain(c, [((sx * 116, -352), (-sx * 64, -372 + sx * 14), sw[1], sw[2])], PS.lit(fit, 1.1 if sx > 0 else 1.0))
+    if outfit != "doudoune":
+        PS.piece(c, lambda: PS.rrect(c, -100, -286, 200, 28, 10), PS.lit(fit, 0.8), lw=2.6, shadow=False)
+    if p.get("apron"):
+        PS.piece(c, lambda: (c.move_to(-62, -440), c.line_to(62, -440), c.line_to(80, -150), c.line_to(-80, -150), c.close_path()), (0.95, 0.95, 0.93), lw=3, shadow=False)
+    # accessoires tenus
+    pr = q["prop"]
+    if pr == "tel" and len(hands) == 2:
+        h = ((hands[-1][0] + hands[1][0]) / 2, (hands[-1][1] + hands[1][1]) / 2 - 14)
+        PS.piece(c, lambda: PS.rrect(c, h[0] - 24, h[1] - 50, 48, 84, 9), (0.08, 0.08, 0.1), lw=3, shadow=False)
+        c.rectangle(h[0] - 19, h[1] - 44, 38, 72); c.set_source_rgb(0.6, 0.82, 1); c.fill()
+        for sx in (-1, 1):
+            PS.draw_hand(c, h[0] + sx * 20, h[1] + 22, skin, sx, 21)
+    elif pr in ("vape", "clope", "roulee") and 1 in hands and hands[1][1] > -455:
+        h = hands[1]
+        if pr == "vape":
+            PS.piece(c, lambda: PS.rrect(c, h[0] - 10, h[1] - 62, 20, 62, 9), (0.15, 0.15, 0.2), lw=3, shadow=False)
+            PS.glow(c, h[0], h[1] - 62, 18, (0.5, 0.9, 1), 0.5)
+        else:
+            PS._cig(c, (h[0] - 2, h[1] - 6), (h[0] + 52, h[1] - 22), t, leaf=(pr == "roulee"))
+        PS.draw_hand(c, h[0], h[1], skin, 1)                      # les doigts par-dessus : tenue, pas transpercée
+    elif pr == "tel_vocal" and 1 in hands:                   # v8 : il envoie un vocal, téléphone debout sous le menton, dos vers nous
+        h = hands[1]
+        c.save(); c.translate(h[0] - 4, h[1] - 40); c.rotate(-0.12)
+        PS.piece(c, lambda: PS.rrect(c, -22, -44, 44, 84, 9), (0.1, 0.1, 0.12), lw=3, shadow=False)
+        PS.piece(c, lambda: PS.rrect(c, -16, -38, 20, 24, 6), (0.16, 0.16, 0.19), lw=2, shadow=False)
+        for (lx, ly) in ((-10, -31), (-10, -21), (-1, -26)):
+            PS.circle(c, lx, ly, 3.4); c.set_source_rgb(0.04, 0.04, 0.06); c.fill()
+        c.save(); c.set_operator(cairo.OPERATOR_ADD); PS.rrect(c, -23, -45, 46, 86, 10); c.set_source_rgba(0.55, 0.6, 1, 0.5); c.set_line_width(3); c.stroke(); c.restore()
+        c.restore()
+        PS.draw_hand(c, h[0], h[1], skin, 1)
+    elif pr == "tel_oreille" and 1 in hands:
+        PS.piece(c, lambda: PS.rrect(c, hands[1][0] - 22, hands[1][1] - 40, 30, 70, 8), (0.08, 0.08, 0.1), lw=2.5, shadow=False)
+        PS.draw_hand(c, hands[1][0], hands[1][1], skin, 1)
+    elif pr == "couteau" and 1 in hands:
+        h = hands[1]
+        PS.piece(c, lambda: (c.move_to(h[0], h[1] - 10), c.line_to(h[0] + 90, h[1] - 30), c.line_to(h[0] + 92, h[1] - 14), c.line_to(h[0], h[1] + 6), c.close_path()), (0.82, 0.84, 0.88), lw=2.5, shadow=False)
+        PS.draw_hand(c, h[0], h[1], skin, 1)
+    # ---------- tête
+    ball = q["ball"]
+    if ball and ball[2]:
+        PS._ball(c, ball[0], ball[1], t)
+    R, hx, hy = 64, 0, -566
+    c.save(); c.translate(hx, hy + 40); c.rotate(q["tilt"] + p.get("head_lean", 0.0)); c.translate(-hx, -(hy + 40))
+    PS.headwear(c, p, hx, hy, R, False)
+    if p.get("back"):
+        for sx in (-1, 1):
+            PS.piece(c, lambda sx=sx: PS.ell(c, hx + sx * R * 0.97, hy + R * 0.08, R * 0.15, R * 0.24), PS.lit(skin, 0.85), lw=3, shadow=False)
+        PS.piece(c, lambda: head_path(c, hx, hy, R), PS.lit(skin, 0.85), lw=3.5, shadow=False)
+        c.save(); head_path(c, hx, hy, R); c.clip()
+        c.move_to(hx - 2 * R, hy - 2 * R); c.line_to(hx + 2 * R, hy - 2 * R); c.line_to(hx + 2 * R, hy + R * 0.6)
+        c.curve_to(hx + R * 0.5, hy + R * 0.95, hx - R * 0.5, hy + R * 0.95, hx - 2 * R, hy + R * 0.6); c.close_path()
+        c.set_source_rgb(*p["hc"]); c.fill()
+        for k in range(-5, 6):                                                     # texture de la coupe
+            c.move_to(hx + k * R * 0.17, hy - R * 0.9); c.line_to(hx + k * R * 0.19, hy + R * 0.7)
+        c.set_source_rgba(*PS.lit(p["hc"], 1.0, 0.15), 0.3); c.set_line_width(2.5); c.stroke()
+        c.restore()
+        PS.rim(c, lambda: head_path(c, hx, hy, R), hx - R, hx + R)
+        if p.get("hat") == "capuche":
+            PS.headwear(c, p, hx, hy, R, False)
+            c.move_to(hx, hy - R * 1.42); c.line_to(hx, hy + R * 0.9); c.set_source_rgba(0, 0, 0, 0.35); c.set_line_width(4); c.stroke()
+        elif p.get("hat") in ("bonnet", "casquette", "casquette_dos"):
+            PS.headwear(c, p, hx, hy, R, True)
+        if p["role"] == "listener":
+            for sx in (-1, 1):
+                c.move_to(hx + sx * R * 0.98, hy + R * 0.3); c.curve_to(hx + sx * R * 1.05, hy + R * 1.4, hx + sx * 40, -440, hx + sx * 30, -380)
+                c.set_source_rgb(0.97, 0.97, 1); c.set_line_width(3); c.stroke()
+    else:
+        if p.get("hat") not in ("capuche",):
+            PS.hair_back(c, p, hx, hy, R)
+        PS.face(c, p, hx, hy, R, q["mouth"], q["eyes"], q["gx"], q["gy"], q["brow"], t, q["smile"])
+        PS.face_details(c, p, hx, hy, R, q["mouth"], q["eyes"], q["gx"], q["gy"], q["brow"], q["smile"])
+        if p.get("hat") is None:
+            PS.hair_front(c, p, hx, hy, R, t)
+        elif p.get("hat") in ("casquette", "casquette_dos") and p["hair"] != "boucles_mi":
+            PS.hair_front(c, dict(p, hair="buzz"), hx, hy, R, t)
+        PS.headwear(c, p, hx, hy, R, True)
+        if q["prop"] == "tel":
+            PS.glow(c, hx, hy + 20, 100, (0.5, 0.78, 1), 0.25)
+        if q["prop"] == "tel_vocal":                          # v8 : l'écran (tourné vers lui) éclaire le bas de son visage
+            c.save(); c.set_operator(cairo.OPERATOR_ADD); PS.glow(c, hx + 10, hy + 50, 90, (0.55, 0.62, 1), 0.2); c.restore()
+        if p["role"] == "listener":                          # écouteurs filaires
+            for sx in (-1, 1):
+                PS.piece(c, lambda sx=sx: PS.ell(c, hx + sx * R * 0.98, hy + R * 0.16, 11, 14), (0.98, 0.98, 1), lw=2.5, shadow=False)
+                if p.get("phone_hand"):
+                    continue
+                c.move_to(hx + sx * R * 0.98, hy + R * 0.3)
+                c.curve_to(hx + sx * R * 1.05, hy + R * 1.5, hx + sx * 36, -440, hx + sx * 28, -380)
+                c.set_source_rgba(*PS.INK, 0.8); c.set_line_width(5); c.stroke_preserve(); c.set_source_rgb(0.97, 0.97, 1); c.set_line_width(2.6); c.stroke()
+    c.restore()
+    if pr in ("vape", "clope", "roulee") and 1 in hands and hands[1][1] <= -455:     # main à la bouche : devant le visage
+        h = hands[1]
+        if pr == "vape":
+            PS.piece(c, lambda: PS.rrect(c, 8, -540, h[0] - 4, 18, 8), (0.15, 0.15, 0.2), lw=3, shadow=False)
+        else:
+            PS._cig(c, (14, -530), (h[0] + 36, h[1] - 8), t, leaf=(pr == "roulee"))
+        PS.draw_hand(c, h[0], h[1], skin, 1)
+    if p.get("phone_hand") and -1 in hands and not p.get("back"):
+        ph_ = hands[-1]
+        tilt_ = q["tilt"] + p.get("head_lean", 0.0)
+        def ear(sx):                                          # position réelle de l'écouteur (tête inclinée autour du cou)
+            px_, py_ = sx * R * 0.98, -566 + R * 0.3 - (-526)
+            ca, sa = math.cos(tilt_), math.sin(tilt_)
+            return (px_ * ca - py_ * sa, -526 + px_ * sa + py_ * ca)
+        y_split = (ph_[0] * 0.5 + 6, -420)
+        for sx in (-1, 1):                                    # les deux fils descendent du cou jusqu'au séparateur
+            e = ear(sx)
+            c.move_to(*e); c.curve_to(e[0] + sx * 6, e[1] + 60, sx * 22, -470, y_split[0], y_split[1])
+            c.set_source_rgba(*PS.INK, 0.8); c.set_line_width(5); c.stroke_preserve(); c.set_source_rgb(0.97, 0.97, 1); c.set_line_width(2.6); c.stroke()
+        c.move_to(*y_split); c.curve_to(y_split[0] - 10, -360, ph_[0] + 30, ph_[1] - 90, ph_[0] + 4, ph_[1] - 40)     # un seul fil jusqu'au téléphone
+        c.set_source_rgba(*PS.INK, 0.8); c.set_line_width(5); c.stroke_preserve(); c.set_source_rgb(0.97, 0.97, 1); c.set_line_width(2.6); c.stroke()
+        PS.circle(c, y_split[0], y_split[1], 5); c.set_source_rgb(0.95, 0.95, 0.97); c.fill()
+        c.save(); c.set_operator(cairo.OPERATOR_ADD)                    # halo de l'écran (tourné vers lui)
+        PS.glow(c, ph_[0] + 4, ph_[1] - 30, 120, (0.55, 0.6, 1.0), 0.32)
+        PS.glow(c, 0, -520, 150, (0.5, 0.55, 1.0), 0.16)                    # la lumière remonte sur son visage
+        c.restore()
+        c.save(); c.translate(ph_[0], ph_[1] - 14); c.rotate(-0.25)
+        PS.piece(c, lambda: PS.rrect(c, -22, -40, 44, 80, 9), (0.1, 0.1, 0.12), lw=3, shadow=False)   # dos du téléphone
+        c.save(); PS.rrect(c, -22, -40, 44, 80, 9); c.clip()
+        g = cairo.LinearGradient(-22, 0, 22, 0); g.add_color_stop_rgba(0, 1, 1, 1, 0.12); g.add_color_stop_rgba(0.5, 1, 1, 1, 0); c.set_source(g); c.paint()
+        c.restore()
+        PS.piece(c, lambda: PS.rrect(c, -16, -34, 20, 24, 6), (0.16, 0.16, 0.19), lw=2, shadow=False)   # bloc photo
+        for (lx, ly) in ((-10, -27), (-10, -17), (-1, -22)):
+            PS.circle(c, lx, ly, 3.6); c.set_source_rgb(0.04, 0.04, 0.06); c.fill()
+        c.set_operator(cairo.OPERATOR_ADD)                                # liseré de lumière qui déborde autour de l'écran
+        PS.rrect(c, -23, -41, 46, 82, 10); c.set_source_rgba(0.55, 0.6, 1, 0.55); c.set_line_width(3); c.stroke()
+        c.restore()
+        PS.draw_hand(c, ph_[0] + 4, ph_[1] + 14, skin, -1)
+        PS.piece(c, lambda: PS.ell(c, ph_[0] + 22, ph_[1] - 4, 8, 15, -0.3), PS.lit(skin, 0.95), lw=2.4, shadow=False)      # pouce sur le bord
+    if ball and not ball[2]:
+        PS._ball(c, ball[0], ball[1], t)
+    c.restore(); c.restore()
+
+
 def person_any(c, p, t, shade=1.0):
     _FOLD["on"] = p.get("role")
-    PS.person(c, p, t, shade)
+    lit_group(c, lambda: person(c, p, t, shade), p["y"] - 640 * p["s"], p["y"], p.get("side"))
     _FOLD["on"] = None
 
 
+def _seated_leg(c, p, sx, kx, dy, dx, floor, pants):
+    """Une jambe assise : tibia vertical jusqu'au sol, basket à plat. dy > 0 : pied un peu avancé (plus bas à l'écran), dy < 0 : pied ramené sous le banc."""
+    ank = (kx + sx * 3 + dx, floor - 44 + dy)
+    gshadow(c, ank[0] + sx * 4, floor + 2 + dy, 58, 9, 0.6)
+    PS.chain(c, [((kx, 28), ank, 58, 52)], PS.lit(pants, 0.9))                 # tibia
+    if p.get("stripe"):
+        c.move_to(kx + sx * 25, 40); c.line_to(ank[0] + sx * 22, ank[1] - 8)
+        c.set_source_rgba(*ACCENTS.get(p["stripe"], (1, 1, 1)), 0.85); c.set_line_width(5); c.stroke()
+    PS.chain(c, [((ank[0], ank[1] - 6), (ank[0], ank[1] + 4), 58, 58)], PS.lit(pants, 0.78), 3)
+    PS.sneaker(c, ank[0] + sx * 2, ank[1] + 32, sx, p["shoes"])
+
+
+def _thigh_knee(c, kx, ky, sx, pants):
+    PS.chain(c, [((sx * 34, -18), (kx, ky - 4), 70, 64)], pants)              # cuisse en raccourci, posée sur l'assise
+    piece(c, lambda: ell(c, kx, ky, 34, 24), PS.lit(pants, 1.12, 0.01), lw=3, shadow=False)   # genou au bord de l'assise
+    c.move_to(kx - 24, ky + 14); c.curve_to(kx - 8, ky + 20, kx + 8, ky + 20, kx + 24, ky + 14); c.set_source_rgba(0, 0, 0, 0.35); c.set_line_width(3); c.stroke()
+
+
 def seated_legs(c, p, shade):
-    """Jambes assises (copie locale, v7) : cuisse vue en raccourci posée SUR l'assise, genou au bord avant de l'assise,
-    tibia vertical jusqu'au sol, basket à plat. Origine = milieu de l'assise (y=0), bord avant de l'assise à y=+36."""
+    """Jambes assises (copie locale) : cuisse vue en raccourci posée SUR l'assise, genou au bord avant de l'assise,
+    tibia vertical jusqu'au sol, basket à plat. Origine = milieu de l'assise (y=0), bord avant de l'assise à y=+36.
+    v8 : variantes de pose (p["legs"]) pour casser l'effet « photo de classe » :
+      « affale »  : genoux très écartés, un pied avancé ;   « adosse » : un pied avancé, l'autre ramené ;
+      « croise »  : cheville gauche posée sur le genou droit (tibia à l'horizontale, basket de profil)."""
     pants = PS.lit(p["pants"], shade * 1.1, 0.01)
     sp = p.get("spread", 60)
     floor = BENCH_FLOOR / p["s"] + 10                                # le pied est un peu devant le pied du banc : un peu plus bas à l'écran
+    mode = p.get("legs")
+    if mode == "croise":
+        _seated_leg(c, p, 1, sp, 0, 0, floor, pants)
+        _thigh_knee(c, sp, 20, 1, pants)
+        PS.chain(c, [((-34, -18), (-sp + 14, 4), 70, 64)], pants)  # cuisse gauche (le tibia croisé est dessiné DEVANT le buste, voir crossed_shin)
+        return
+    feet = {"affale": {-1: (26, 0), 1: (0, 4)}, "adosse": {-1: (-14, 0), 1: (18, 6)}}.get(mode, {-1: (0, 0), 1: (0, 0)})
     for sx in (-1, 1):
-        kx = sx * sp
-        ank = (kx + sx * 3, floor - 44)
-        gshadow(c, ank[0] + sx * 4, floor + 2, 58, 9, 0.6)
-        PS.chain(c, [((kx, 28), ank, 58, 52)], PS.lit(pants, 0.9))                 # tibia vertical
-        if p.get("stripe"):
-            c.move_to(kx + sx * 25, 40); c.line_to(ank[0] + sx * 22, ank[1] - 8)
-            c.set_source_rgba(*ACCENTS.get(p["stripe"], (1, 1, 1)), 0.85); c.set_line_width(5); c.stroke()
-        PS.chain(c, [((ank[0], ank[1] - 6), (ank[0], ank[1] + 4), 58, 58)], PS.lit(pants, 0.78), 3)
-        PS.sneaker(c, ank[0] + sx * 2, ank[1] + 32, sx, p["shoes"])
-        PS.chain(c, [((sx * 34, -18), (kx, 16), 70, 64)], pants)                    # cuisse en raccourci, posée sur l'assise
-        piece(c, lambda kx=kx: ell(c, kx, 20, 34, 24), PS.lit(pants, 1.12, 0.01), lw=3, shadow=False)   # genou au bord de l'assise
-        c.move_to(kx - 24, 34); c.curve_to(kx - 8, 40, kx + 8, 40, kx + 24, 34); c.set_source_rgba(0, 0, 0, 0.35); c.set_line_width(3); c.stroke()
+        dy, dx = feet[sx]
+        _seated_leg(c, p, sx, sx * sp, dy, sx * dx, floor, pants)
+        _thigh_knee(c, sx * sp, 20, sx, pants)
+
+
+def crossed_shin(c, p, shade):
+    """Jambe croisée : tibia gauche posé à l'horizontale sur le genou droit, devant le bas du blouson, basket de profil vers l'extérieur."""
+    pants = PS.lit(p["pants"], shade * 1.1, 0.01)
+    sp = p.get("spread", 60)
+    kx, ky = -sp + 14, 8
+    ank = (sp + 26, 2)
+    PS.chain(c, [((kx, ky), ank, 56, 48)], PS.lit(pants, 0.95))
+    PS.chain(c, [((ank[0] - 4, ank[1]), (ank[0] + 6, ank[1]), 52, 52)], PS.lit(pants, 0.78), 3)
+    PS.sneaker_side(c, ank[0] + 14, ank[1] + 22, p["shoes"])
+    piece(c, lambda: ell(c, kx, ky, 34, 26), PS.lit(pants, 1.12, 0.01), lw=3, shadow=False)
+    c.move_to(kx + 30, ky + 22); c.curve_to(ank[0] - 40, ank[1] + 30, ank[0] - 20, ank[1] + 28, ank[0] - 2, ank[1] + 24)
+    c.set_source_rgba(0, 0, 0, 0.3); c.set_line_width(3); c.stroke()
 
 
 def seated_at(c, p, t, cx, ys, shade=1.0):
     c.save(); c.translate(cx, ys); c.scale(p["s"], p["s"])
     _FOLD["on"] = p.get("role")
     seated_legs(c, p, shade)                                         # jambes d'abord : le bas du blouson recouvre le haut des cuisses
-    c.save(); c.translate(0, 262)
-    PS.person(c, dict(p, x=0, y=0, s=1.0), t, shade, legs=False)
+    c.save(); c.translate(0, 262 + p.get("slump", 0))               # v8 : « affalé » = buste plus bas sur l'assise
+    person(c, dict(p, x=0, y=0, s=1.0), t, shade, legs=False)
+    if p.get("legs") == "croise":
+        c.save(); c.translate(0, -262 - p.get("slump", 0)); crossed_shin(c, p, shade); c.restore()
     knee_hands(c, p, t, shade)
     c.restore()
     _FOLD["on"] = None
@@ -789,8 +1205,8 @@ def seated_at(c, p, t, cx, ys, shade=1.0):
 
 
 def knee_hands(c, p, t, shade):
-    """Mains posées sur les genoux : persos.py dessine la bande du bas du blouson PAR-DESSUS l'avant-bras ;
-    on redessine ici l'avant-bras et la main au premier plan (même calcul que persos.person)."""
+    """Mains posées sur les genoux : la bande du bas du blouson passe PAR-DESSUS l'avant-bras ;
+    on redessine ici le bras et la main au premier plan (même calcul que person). v8 : bras soudé (pas de trait au coude)."""
     q = PS.pose(p, t)
     bulk = {"doudoune": 18, "coupevent": 6}.get(p.get("outfit"), 0)
     sw = {"doudoune": (66, 58, 50), "coupevent": (58, 50, 44)}.get(p.get("outfit"), (54, 48, 42))
@@ -803,7 +1219,9 @@ def knee_hands(c, p, t, shade):
         el, hd = PS.ik(sh, tg, 114, 108, side=sx)
         if el[1] < sh[1] + 70:
             el = (sx * (122 + bulk), -362)
-        PS.chain(c, [(el, hd, sw[1], sw[2])], PS.lit(p["fit"], shade))
+        c.save(); c.rectangle(-600, -300, 1200, 900); c.clip()
+        PS.chain(c, [(sh, el, sw[0], sw[1]), (el, hd, sw[1], sw[2])], PS.lit(p["fit"], shade))
+        c.restore()
         PS.draw_hand(c, hd[0], hd[1], p["skin"], sx)
     c.restore()
 
@@ -817,13 +1235,28 @@ def _glow_soft(c, x, y, r, col, a):
 
 
 def bench_group(c, t):
-    cx, ys, w = 1310, 1590, 1000
+    cx, ys, w = 1310, 1590, 1040
     bench(c, cx, ys, w, False)
     for p in (P_LEFT, P_RIGHT, HERO):
         if p is HERO:
             PS.glow = _glow_soft
-        seated_at(c, p, t, p["x"], ys, 1.0 if p is HERO else 0.97)
+        s_ = p["s"]
+        lit_group(c, lambda p=p: seated_at(c, p, t, p["x"], ys, 1.0 if p is HERO else 0.97), ys - 430 * s_, ys + BENCH_FLOOR + 10)
         PS.glow = _glow0
+    phone_glows(c, t, 1.0)
+
+
+def phone_glows(c, t, k):
+    """v8 : lueur des écrans de téléphone. Le pote qui scrolle (écran vers lui) éclaire ses mains, son torse et le bas de son visage ;
+    léger reflet par en dessous sur le visage du hero."""
+    p = P_LEFT; s_ = p["s"]; ys = 1590
+    hy = ys + (-400 + 262 + p.get("slump", 0)) * s_
+    c.save(); c.set_operator(cairo.OPERATOR_ADD)
+    glow(c, p["x"], hy, 95, (0.55, 0.62, 1), 0.26 * k)                       # mains
+    glow(c, p["x"], hy - 70, 150, (0.5, 0.58, 1), 0.1 * k)                  # torse
+    glow(c, p["x"], ys + (-505 + 262 + p.get("slump", 0)) * s_, 70, (0.55, 0.62, 1), 0.13 * k)   # menton / bas du visage
+    glow(c, HERO["x"] - 4, ys + (-500 + 262) * HERO["s"], 70, (0.55, 0.62, 1), 0.1 * k)        # hero : reflet sous le menton
+    c.restore()
 
 
 def fx_hero(c, t):
@@ -841,12 +1274,12 @@ def world(c, t, blur=0):
         c.get_source().set_filter(cairo.FILTER_BILINEAR)
     c.paint(); c.restore()
     if blur == 0:
-        live_machines(c, t)
-    else:                                              # hublots animés, floutés comme le reste de l'arrière-plan
+        live_machines(c, t); outside_smoker(c, t)
+    else:                                              # hublots animés (et fumeur dehors), floutés comme le reste de l'arrière-plan
         kk = 3 if blur == 1 else 6
         tmp = cairo.ImageSurface(cairo.FORMAT_ARGB32, W // kk + 2, H // kk + 2)
         tc = cairo.Context(tmp); tc.scale(1 / kk, 1 / kk); tc.transform(mt)
-        live_machines(tc, t)
+        live_machines(tc, t); outside_smoker(tc, t)
         c.save(); c.identity_matrix(); c.scale(kk, kk); c.set_source_surface(tmp, 0, 0); c.get_source().set_filter(cairo.FILTER_BILINEAR); c.paint(); c.restore()
     street_car(c, t)
     tubes_glow(c, t)
@@ -855,8 +1288,8 @@ def world(c, t, blur=0):
     dust(c, t)
     items = [
         (1570, lambda: person_any(c, P_PHONE, t, 0.96)),
-        (1600, lambda: PS.person(c, P_TALK, t, 0.97)),
-        (1601, lambda: PS.person(c, P_LISTEN, t, 0.97)),
+        (1600, lambda: person_any(c, P_TALK, t, 0.97)),
+        (1601, lambda: person_any(c, P_LISTEN, t, 0.97)),
         (1710, lambda: person_any(c, P_FOLD, t, 1.0)),
         (1900, lambda: caution(c, 690, 1900, 0.8)),
         (1780, lambda: bench_group(c, t)),
@@ -879,8 +1312,8 @@ CAM = {
     "M": (1310, 1425, 1.55, 1.68, 1, 30),
     "L": (535, 1340, 1.34, 1.42, 1, 30),
     "C": (1310, 1260, 3.0, 3.25, 2, 10),
-    "R": (1400, 1428, 1.55, 1.65, 1, 25),
-    "F": (2030, 1150, 2.0, 2.1, 2, 30),
+    "R": (1600, 1485, 1.45, 1.52, 1, 25),          # v8 : recadré à droite : pote qui rit, changeur, prix, début de vitrine, chariot grille
+    "F": (2100, 1150, 2.0, 2.1, 2, 30),           # v8 : un peu à droite : le pote au vocal + le fumeur dehors, plus de bout de banc à gauche
 }
 SHOTS = {k: S.zoom_shot((lambda c, t, b=v[4]: world(c, t, b)), v[0], v[1], v[2], v[3], v[5]) for k, v in CAM.items()}
 PATTERN = ["W", "M", "L", "C", "R", "F", "W", "C", "L", "M", "R", "C"]

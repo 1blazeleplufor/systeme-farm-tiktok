@@ -21,8 +21,10 @@ RAIL_TOP, RAIL_BASE = 1205, 1478
 CW, XOFF = 240, 180       # colonnes de fenêtres de la façade d'en face
 FLA, FLB, FLC = 1090, 760, 1420     # lignes de plancher de la façade d'en face (A = même niveau que nous)
 PX_L, PX_R = 56, 1040     # intérieur des deux piliers de pierre du balcon
+CAT2_X = 985              # tour 5 : chat du balcon filant (visible dans le plan F)
 SMOKER_X = 780            # fumeur du balcon filant d'en face (entre deux fenêtres)
 SWITCH_ON = ("B", 0)      # fenêtre qui s'allume au début du clip
+JARD_X = 352              # tour 5 : jardinière posée sur la lisse, entre le pote assis et le héros
 
 STONE = (0.235, 0.205, 0.325)
 STONE_L = (0.33, 0.295, 0.43)
@@ -42,11 +44,12 @@ def glass_gradient(y0, y1, col, k=1.0):
     return g
 
 
-def dish(c, x, y, s=1.0, ang=-0.7, col=(0.74, 0.76, 0.82)):
+def dish(c, x, y, s=1.0, ang=-0.7, col=(0.74, 0.76, 0.82), arm=True):
     """Parabole (paraboles d'immeuble : bras + tête, pointée vers le ciel côté droit)."""
     c.save(); c.translate(x, y); c.scale(s, s); c.rotate(ang)
-    c.move_to(0, 0); c.line_to(0, 70); c.set_source_rgb(*INK); c.set_line_width(9); c.stroke_preserve()
-    c.set_source_rgb(0.5, 0.52, 0.58); c.set_line_width(5); c.stroke()
+    if arm:
+        c.move_to(0, 0); c.line_to(0, 70); c.set_source_rgb(*INK); c.set_line_width(9); c.stroke_preserve()
+        c.set_source_rgb(0.5, 0.52, 0.58); c.set_line_width(5); c.stroke()
     piece(c, lambda: ell(c, 0, -6, 20, 50), lit(col, 0.7), lw=3, shadow=False)           # dos de la parabole
     piece(c, lambda: ell(c, 6, -6, 17, 46), col, lw=3, shadow=False)
     c.move_to(6, -6); c.line_to(54, -6); c.set_source_rgb(*INK); c.set_line_width(5); c.stroke()
@@ -402,6 +405,8 @@ def facade_layer(c, t):
                     c.save(); c.rectangle(cx_ - 64, yl - 235, 128, 235); c.clip()
                     neighbor(c, cx_ + (12 if fig == "phone" else 0), yl - 6, fig, t, k * 3, s=128 / 130)
                     c.restore()
+    # tour 5 (Nora, F) : un 2e chat, assis sur le balcon filant devant les persiennes, pour qu'il entre dans le plan F
+    neighbor(c, CAT2_X, FLB - 14, "cat", t, 5, s=0.95)
     # paraboles sur les garde-corps (tour 3 : celle du balcon filant, coupée par le pilier en R, est retirée)
     for (dx, dy, s, a) in ((XOFF - CW * 1 + 40, FLA - 92, 0.95, -0.75),):
         dish(c, dx, dy, s, a)
@@ -534,9 +539,27 @@ def pier(c, t, left=True):
         hx_ = lx_ - 64 * k
         piece(c, lambda: (c.move_to(hx_ - 16 * k, ly_ - 10 * k), c.line_to(hx_ + 16 * k, ly_ - 10 * k), c.line_to(hx_ + 10 * k, ly_ + 40 * k), c.line_to(hx_ - 10 * k, ly_ + 40 * k), c.close_path()), (1, 0.9, 0.62), lw=3, shadow=False)
         c.save(); c.set_operator(cairo.OPERATOR_ADD); glow(c, hx_, ly_ + 16 * k, 110 * k, (1, 0.8, 0.5), 0.35); c.restore()
-    else:
-        for yy in (900, 1180):                                  # fixations de la parabole + câble
-            c.rectangle(PX_L - 40, yy, 30, 8); c.set_source_rgb(*INK); c.fill()
+
+
+def dish_wall(c, t):
+    """Tour 5 (bloquant n°2 de Nora) : parabole du mur de retour gauche, ANCRÉE dans la pierre.
+    Platine vissée sur la face du mur (dessinée en fuyante, comme les joints), bras tubulaire qui sort du mur
+    vers l'intérieur du balcon, puis la parabole (le disque déborde vers l'intérieur, le support touche la pierre)."""
+    k0, k1 = 1.015, 1.12                                       # platine : de k0 à k1 le long du mur (vers la caméra)
+    ya, yb = 846, 914
+    quad = [persp(PX_L, ya, k0), persp(PX_L, ya, k1), persp(PX_L, yb, k1), persp(PX_L, yb, k0)]
+    piece(c, lambda: (c.move_to(*quad[0]), [c.line_to(*q) for q in quad[1:]], c.close_path()), (0.36, 0.37, 0.43), lw=2.6, shadow=False)
+    for (kk, yy) in ((k0 + 0.03, ya + 12), (k1 - 0.03, ya + 12), (k0 + 0.03, yb - 12), (k1 - 0.03, yb - 12)):   # 4 vis
+        c.set_source_rgb(*INK); circle(c, *persp(PX_L, yy, kk), 3.2); c.fill()
+    mx, my = persp(PX_L, (ya + yb) / 2, (k0 + k1) / 2)       # milieu de la platine (sur la pierre)
+    cx_, cy_ = 112, 800                                        # centre de la parabole (à l'intérieur du balcon)
+    c.set_line_cap(cairo.LINE_CAP_ROUND)
+    c.move_to(mx, my); c.line_to(mx + 34, my); c.line_to(cx_ - 6, cy_ + 30)   # bras coudé : sort du mur à l'horizontale puis monte
+    c.set_source_rgb(*INK); c.set_line_width(13); c.stroke_preserve(); c.set_source_rgb(0.5, 0.52, 0.58); c.set_line_width(7); c.stroke()
+    dish(c, cx_, cy_, 1.15, -0.55, arm=False)
+    # câble coaxial : de la tête LNB, longe le bras puis descend contre le mur jusqu'au sol (avec 2 attaches)
+    c.move_to(mx + 4, my + 6); c.curve_to(mx - 6, my + 120, persp(PX_L, 1100, 1.3)[0], 1050, persp(PX_L, 1300, 1.32)[0], persp(PX_L, 1300, 1.32)[1])
+    c.set_source_rgba(*INK, 0.9); c.set_line_width(4); c.stroke()
 
 
 def clothesline(c, t):
@@ -625,12 +648,26 @@ def chair_bistro(c, x, y, s=1.0, back=True):
 def side_objects(c, t, layer):
     """Objets du balcon : plantes, pots, étendoir, parabole, mégots, enceinte..."""
     if layer == "behind":
-        # jardinière de géraniums posée sur la rambarde (côté gauche)
-        piece(c, lambda: rrect(c, 112, RAIL_TOP - 52, 200, 50, 5), (0.34, 0.34, 0.4), lw=3)
-        geraniums(c, 212, RAIL_TOP - 52, 190, t, seed=3)
-        # parabole fixée sur le pilier gauche (côté balcon voisin) + câble
-        dish(c, 40, 790, 1.25, -0.55)                     # tour 3 : descendue sous la corde à linge (étagement lisible)
-        c.move_to(40, 846); c.curve_to(36, 900, 52, 960, 46, 1010); c.set_source_rgba(*INK, 0.9); c.set_line_width(4); c.stroke()
+        # parabole fixée sur le mur de retour gauche (tour 5, bloquant n°2 de Nora : le support entre dans la pierre)
+        dish_wall(c, t)
+    elif layer == "jardiniere":
+        # tour 5 (Nora) : jardinière de géraniums dégagée, posée sur la lisse ENTRE le pote assis et le héros (bac visible)
+        jx, jw = JARD_X, 118
+        c.save(); c.translate(jx, RAIL_TOP - 8); c.scale(1, 0.2); glow(c, 0, 0, 80, (0, 0, 0), 0.5); c.restore()
+        def bac():
+            c.move_to(jx - jw / 2, RAIL_TOP - 50); c.line_to(jx + jw / 2, RAIL_TOP - 50); c.line_to(jx + jw / 2 - 7, RAIL_TOP - 6); c.line_to(jx - jw / 2 + 7, RAIL_TOP - 6); c.close_path()
+        piece(c, bac, (0.62, 0.32, 0.22), lw=3)
+        c.save(); bac(); c.clip()
+        g = cairo.LinearGradient(jx - jw / 2, 0, jx + jw / 2, 0); g.add_color_stop_rgba(0, 1, 0.8, 0.5, 0.25); g.add_color_stop_rgba(0.5, 0, 0, 0, 0); g.add_color_stop_rgba(1, 0, 0, 0, 0.3)
+        c.set_source(g); c.paint(); c.restore()
+        piece(c, lambda: rrect(c, jx - jw / 2 - 5, RAIL_TOP - 56, jw + 10, 11, 3), (0.7, 0.38, 0.26), lw=2.6, shadow=False)   # rebord
+        for sx in (-1, 1):                                    # 2 crochets sur la lisse
+            c.move_to(jx + sx * 36, RAIL_TOP - 12); c.line_to(jx + sx * 36, RAIL_TOP + 8); c.set_source_rgb(*INK); c.set_line_width(5); c.stroke()
+        geraniums(c, jx, RAIL_TOP - 56, jw - 6, t, seed=3, hang=False)
+        for i in range(3):                                    # quelques tiges qui retombent devant le bac
+            px = jx - 40 + i * 40
+            for k in range(2):
+                piece(c, lambda k=k, px=px: ell(c, px + 3 * math.sin(t * 0.9 + i + k), RAIL_TOP - 30 + k * 16, 10, 12), (0.14, 0.38, 0.22), lw=2, shadow=False)
     elif layer == "pots":
         # tour 3 : petits pots posés au sol DEVANT les pieds -> dessinés après le cast (le pot passe devant la chaussure)
         pot(c, 712, FLOOR + 14, 56, 54, (0.7, 0.32, 0.2))
@@ -662,14 +699,18 @@ def side_objects(c, t, layer):
             frond(c, 6 + dx * 0.05, FLOOR - 96, dx, dy, b, (0.12 + 0.02 * i, 0.4, 0.22), n=11, size=62, t=t, seed=i)
 
 
+SPK_X, SPK_Y = 850, 1772
+
+
 def floor_front(c, t):
     """Objets posés devant, sur le tapis : enceinte qui pulse sur les basses, mug, baskets au rebut."""
     b = fv(BASS, t)
     c.save(); c.set_operator(cairo.OPERATOR_ADD)
-    c.save(); c.translate(660, 1700); c.scale(1.7, 0.45); glow(c, 0, 0, 260, (0.62, 0.35, 1.0), 0.16 + 0.2 * b); c.restore()
+    c.save(); c.translate(SPK_X, SPK_Y - 35); c.scale(1.7, 0.45); glow(c, 0, 0, 260, (0.62, 0.35, 1.0), 0.16 + 0.2 * b); c.restore()
     c.restore()
     # enceinte nomade (sans marque) : cylindre sombre, grille, anneau lumineux
-    x, y = 660, 1735
+    # tour 5 (Nora, gênant 7) : déplacée à droite du tapis, le cartouche titre ne la cache plus
+    x, y = SPK_X, SPK_Y
     piece(c, lambda: ell(c, x, y + 6, 70, 17), (0.02, 0.02, 0.04), lw=0, shadow=False)
     piece(c, lambda: rrect(c, x - 62, y - 150, 124, 156, 36), (0.14, 0.14, 0.19), lw=3.5)
     c.save(); rrect(c, x - 62, y - 150, 124, 156, 36); c.clip()
@@ -694,9 +735,10 @@ def floor_front(c, t):
         c.move_to(-12, -34); c.line_to(18, -24); c.set_source_rgba(0, 0, 0, 0.4); c.set_line_width(3); c.stroke()
         c.restore()
     # mug + paquet de cartes sur le tapis, côté droit
-    piece(c, lambda: rrect(c, 905, 1690, 44, 50, 8), (0.9, 0.88, 0.82), lw=3)
-    c.set_source_rgba(0, 0, 0, 0.35); ell(c, 927, 1692, 18, 5); c.fill()
-    c.save(); c.translate(950, 1716); piece(c, lambda: (ell(c, 0, 0, 16, 18),), (0.9, 0.88, 0.82), lw=0, shadow=False); c.restore()
+    mx = 452                                                   # tour 5 : mug passé à gauche (l'enceinte prend sa place)
+    piece(c, lambda: rrect(c, mx, 1700, 44, 50, 8), (0.9, 0.88, 0.82), lw=3)
+    c.set_source_rgba(0, 0, 0, 0.35); ell(c, mx + 22, 1702, 18, 5); c.fill()
+    c.save(); c.translate(mx + 45, 1726); piece(c, lambda: (ell(c, 0, 0, 16, 18),), (0.9, 0.88, 0.82), lw=0, shadow=False); c.restore()
 
 
 # ------------------------------------------------------------------ nuage de vape doux (remplace, pour ce scénario seulement, les disques à bord dur de persos)
@@ -735,19 +777,30 @@ def pose_balcon(p, t):
         sway = math.sin(math.pi * (idx + ph))
         q["tilt"] = 0.11 * sway + 0.02 * math.sin(t * 0.9)
         q["bounce"] = 7 * abs(sway)
-        q["mouth"] = 0.0                                     # bouche fermée, sourire (plus de grand ovale rouge)
+        q["mouth"] = 0.0                                     # bouche fermée, sourire (tour 5 : il ne « chante » plus, c'est A qui parle)
         q["smile"] = 0.7
-        if int(t / 4.0) % 3 == 2 and fv(ENV, t) > 0.35:       # il chante quelques mots : bouche à peine ouverte
-            q["mouth"] = 0.11
         if t < 0.75:                                          # 1re seconde : tête baissée, yeux fermés...
             q["eyes"] = 0.0; q["tilt"] = -0.16 * (1 - t / 0.75); q["gy"] = 0.9; q["smile"] = 0.2
         elif t < 1.6:                                         # ... puis il relève la tête et regarde la caméra
             q["eyes"] = 1.0; q["gy"] = -0.1; q["gx"] = 0.0
-    elif p["role"] == "listen2":                              # pote assis : une main sur le genou, l'autre qui parle
+    elif p["role"] == "listen2":                              # pote assis : une main sur le genou, l'autre qui parle (clope entre les doigts)
         q["mouth"] = talk_amount(t, p["seed"])
         g = 0.5 + 0.5 * math.sin(t * 2.4 + p["seed"])
-        q["arms"] = {-1: ("libre", (-62, -224)), 1: ("libre", (56 + 14 * g, -400 - 34 * g))}
+        q["arms"] = {-1: ("libre", (-62, -224)), 1: ("libre", (60 + 22 * g, -404 - 40 * g))}
         q["brow"] = 0.4 * g
+        q["gx"] = 0.5; q["gy"] = -0.05; q["smile"] = 0.5          # tour 5 : il raconte son truc en regardant les deux autres
+        q["tilt"] = 0.06 + 0.03 * math.sin(t * 1.7)
+        q["prop"] = "clope"
+    elif p["role"] == "balcon":                               # tour 5 : B écoute A et se marre ; main gauche dans la poche (coude rentré)
+        q["arms"][-1] = ("poche", None)
+        if q.get("up", 0.0) < 0.3:
+            burst = max(0.0, math.sin((t + 1.3) * 0.9)) ** 2
+            q["gx"] = -0.6; q["gy"] = 0.0
+            q["smile"] = 0.6 + 0.4 * burst
+            q["mouth"] = 0.38 * burst
+            q["tilt"] = -0.03 - 0.07 * burst + 0.02 * math.sin(t * 20) * burst
+            if burst > 0.55:
+                q["eyes"] = 0.0
     return q
 
 
@@ -765,6 +818,10 @@ assert _OLD_STROKE in _src, "persos.person a changé : revoir le correctif de l'
 _src = _src.replace(_OLD_STROKE, "c.push_group(); arms_path(); c.set_source_rgba(*INK, 0.8); c.set_line_width(3); c.stroke(); "
                     "c.set_operator(cairo.OPERATOR_DEST_OUT); [seg_path(c, sg[0], sg[1], max(1, sg[2] - 7), max(1, sg[3] - 7)) for sg in segs_all]; "
                     "c.set_source_rgba(0, 0, 0, 1); c.fill(); c.pop_group_to_source(); c.paint(); c.restore()")
+_OLD_BANDES = 'c.set_source_rgba(*ACCENTS.get(p.get("stripe") or "blanc"), 0.9)'
+assert _src.count(_OLD_BANDES) == 1
+# tour 5 (Nora, gênant 5) : veste de survêtement de B SANS bandes blanches (brief) -> simple couture ton sur ton
+_src = _src.replace(_OLD_BANDES, 'c.set_source_rgba(*(lit(fit, 1.0, 0.05) if p.get("sans_bandes") else ACCENTS.get(p.get("stripe") or "blanc")), 0.45 if p.get("sans_bandes") else 0.9)')
 _OLD_CLIP = "    c.save(); c.rectangle(-600, -418, 1200, 900); c.clip()\n"
 assert _src.count(_OLD_CLIP) == 1
 # même ombrage latéral sur tout le bras que sur le buste : le haut du bras (épaule) et l'avant-bras ont la même lumière
@@ -787,9 +844,13 @@ def mk(role, x, y, s, skin, outfit, fit, pants, shoes, hair, hc, hat=None, hatco
     return p
 
 
-HERO = mk("listener", 548, FLOOR, 1.0, "foncee", "sweat", 1, 0, "blanc", "boucles", "noir", beard="courte", armrest=True, seed=2.3)
-POTE_A = mk("listen2", 180, FLOOR, 0.92, "ebene", "doudoune", 0, 3, "rouge", "buzz", "noir", hat="bonnet", hatcol="noir", seed=5.8)
-POTE_B = mk("balcon", 914, FLOOR, 0.93, "metisse", "survet", 4, 2, "orange", "taper", "brun", seed=0.705)
+# tour 5 : héros +37 px et B +16 px vers la droite (main du héros / coude de B : 80 px d'air), A 20 px à gauche et
+# agrandi (0,92 -> 1,05 : il est plus près de nous que les deux debout, ses pieds sont plus bas) ; jardinière dégagée entre A et le héros.
+# Différenciation (avis Jade, décision de Noë « varier, si c'est joli ») : A = bonnet rouge assorti à ses baskets rouges + clope ;
+# B = veste de survêtement SANS bandes (brief), vape ; le héros = écouteurs blancs, baskets blanches.
+HERO = mk("listener", 585, FLOOR, 1.0, "foncee", "sweat", 1, 0, "blanc", "boucles", "noir", beard="courte", armrest=True, seed=2.3)
+POTE_A = mk("listen2", 160, FLOOR, 1.05, "ebene", "doudoune", 0, 3, "rouge", "buzz", "noir", hat="bonnet", hatcol="rouge", seed=5.8)
+POTE_B = mk("balcon", 930, FLOOR, 0.93, "metisse", "survet", 4, 2, "orange", "taper", "brun", seed=0.705, sans_bandes=True)
 
 
 def seated_balcon(c, p, t, seat_drop):
@@ -816,7 +877,7 @@ def seated_balcon(c, p, t, seat_drop):
         sneaker(c, ank[0] + sx * 2, ank[1] + 32, sx, p["shoes"])
         chain(c, [(hip, knee, 80, 72)], lit(pants, 1.04, 0.006))   # cuisse en raccourci, posée sur l'assise
         c.save(); c.set_operator(cairo.OPERATOR_ADD)              # genou : simple reflet doux (plus de disque cerclé)
-        glow(c, knee[0], knee[1] - 4, 34, (1, 0.8, 0.55), 0.10); c.restore()
+        glow(c, knee[0], knee[1] - 4, 30, (1, 0.8, 0.55), 0.045); c.restore()
         folds(c, [((sx * 20, 4), (sx * 40, 14), (sx * 58, 8))], (0, 0, 0), 0.3, 3)
     # main gauche posée sur le genou : avant-bras + main redessinés par-dessus la cuisse
     q = pose_balcon(p, t)
@@ -844,12 +905,29 @@ def draw_cast(c, t):
         person(c, p, t, 1.0)
 
 
-def backlit(c, draw, col=(1.0, 0.8, 0.48), a=0.6, d=5):
+def cast_lights(t):
+    """Sources de lumière posées sur les persos (coordonnées du décor)."""
+    b = fv(BASS, t)
+    lamp = persp(PX_R, 700, 1.16)
+    return [
+        (HERO["x"], 2150, 1250, (1.0, 0.72, 0.44), 0.14),                                  # porte-fenêtre (appartement)
+        (lamp[0] - 40, lamp[1] + 60, 420, (1.0, 0.76, 0.46), 0.13 + 0.02 * math.sin(t * 1.7)),   # applique murale -> B
+        (SPK_X, SPK_Y - 60, 520, (0.62, 0.38, 1.0), 0.05 + 0.12 * b),                      # enceinte (basses)
+        (POTE_A["x"] + 80 * POTE_A["s"], FLOOR - 190 * POTE_A["s"] - 150 * POTE_A["s"], 170, (1.0, 0.5, 0.2), 0.16),   # braise de A
+        (300, 760, 520, (1.0, 0.8, 0.5), 0.07),                                            # fenêtres d'en face (haut gauche)
+    ]
+
+
+def backlit(c, draw, col=(1.0, 0.8, 0.48), a=0.6, d=5, lights=None):
     """Contre-jour (tour 3) : dessine `draw`, puis ajoute un liseré chaud sur les bords HAUTS des silhouettes
     (crânes, épaules, bras) = la lumière des fenêtres d'en face qui passe derrière eux."""
     c.push_group(); draw(c); pat = c.pop_group()
     c.set_source(pat); c.paint()
     m = pat.get_matrix()
+    # tour 5 (Nora, X) : le décalage était en unités du décor ; en très gros plan (zoom 5,6) le liseré faisait 28 px
+    # d'épaisseur et recouvrait le haut des cheveux -> « double contour ». Il est maintenant fixé à ~6 px à l'écran.
+    zx = math.hypot(*c.user_to_device_distance(1, 0))
+    d = min(d, 6.0 / max(zx, 1e-3))
     for (dx, dy, k) in ((0, d, 1.0), (d * 0.8, d * 0.6, 0.45), (-d * 0.8, d * 0.6, 0.45)):
         sh = cairo.SurfacePattern(pat.get_surface())
         sh.set_matrix(cairo.Matrix(1, 0, 0, 1, -dx, -dy).multiply(m))
@@ -858,6 +936,15 @@ def backlit(c, draw, col=(1.0, 0.8, 0.48), a=0.6, d=5):
         c.set_operator(cairo.OPERATOR_DEST_OUT); c.set_source_rgba(0, 0, 0, 1); c.mask(sh)
         rimp = c.pop_group()
         c.save(); c.set_operator(cairo.OPERATOR_ADD); c.set_source(rimp); c.paint(); c.restore()
+    if lights:
+        # tour 5 (avis Jade + lumière de Noë) : les sources du décor éclairent VRAIMENT les persos (masqué par leur silhouette) :
+        # lumière chaude de la porte-fenêtre (derrière la caméra, de face et d'en bas), applique du mur droit sur B,
+        # braise de la clope de A, bulle violette de l'enceinte qui pulse sur les basses.
+        c.push_group()
+        for (x, y, r, col, a) in lights(c):
+            glow(c, x, y, r, col, a)
+        lp = c.pop_group()
+        c.save(); c.set_operator(cairo.OPERATOR_ADD); c.set_source(lp); c.mask(pat); c.restore()
 
 
 # ------------------------------------------------------------------ bandeau titre (tour 3) : plus petit, plus bas, sous-titre sur cartouche sombre
@@ -912,8 +999,9 @@ def near_world(c, t):
     rail_layer(c, t)
     clothesline(c, t)
     garland(c, t)
+    side_objects(c, t, "jardiniere")
     side_objects(c, t, "mid")
-    backlit(c, lambda c_: draw_cast(c_, t))
+    backlit(c, lambda c_: draw_cast(c_, t), lights=lambda c_: cast_lights(t))
     side_objects(c, t, "pots")
     side_objects(c, t, "front")
     floor_front(c, t)
@@ -924,8 +1012,43 @@ def near_world(c, t):
     c.restore()
 
 
-def shot(cx, cy, z0, z1, blur_k=0, pan=0.0, par=0.35, align=1.0):
-    """Plan = caméra sur le décor ; le lointain (façade, ciel) bouge moins, flou pour les gros plans."""
+import numpy as _np
+
+
+def _box_blur(surf, r):
+    """Flou quasi gaussien (3 passes de flou-boîte, en numpy) d'une surface ARGB32 prémultipliée, en place.
+    Tour 5 (Nora, gênant 2) : remplace l'agrandissement d'une image réduite ×6/×8 qui faisait des escaliers."""
+    r = int(round(r))
+    if r < 1:
+        return
+    surf.flush()
+    h, w, st = surf.get_height(), surf.get_width(), surf.get_stride()
+    a = _np.ndarray((h, st // 4, 4), _np.uint8, surf.get_data())[:, :w].astype(_np.float32)
+    for _ in range(3):
+        for ax in (0, 1):
+            pad = [(0, 0)] * 3; pad[ax] = (r + 1, r)
+            cs = _np.cumsum(_np.pad(a, pad, mode="edge"), axis=ax)
+            if ax == 0:
+                a = (cs[2 * r + 1:] - cs[:-2 * r - 1]) / (2 * r + 1)
+            else:
+                a = (cs[:, 2 * r + 1:] - cs[:, :-2 * r - 1]) / (2 * r + 1)
+    _np.ndarray((h, st // 4, 4), _np.uint8, surf.get_data())[:, :w] = _np.clip(a + 0.5, 0, 255).astype(_np.uint8)
+    surf.mark_dirty()
+
+
+def _blurred(c, draw, radius, k=2):
+    """Dessine draw(ctx) (dans le repère écran) dans une image réduite ×k, la floute (rayon en px écran), la repose."""
+    small = cairo.ImageSurface(cairo.FORMAT_ARGB32, W // k, H // k)
+    sc = cairo.Context(small); sc.scale(1.0 / k, 1.0 / k)
+    draw(sc)
+    _box_blur(small, radius / k / 1.7)
+    c.save(); c.scale(k, k); c.set_source_surface(small, 0, 0); c.get_source().set_filter(cairo.FILTER_BILINEAR); c.paint(); c.restore()
+
+
+def shot(cx, cy, z0, z1, blur_k=0, pan=0.0, par=0.35, align=1.0, near=None, near_blur=0):
+    """Plan = caméra sur le décor ; le lointain (façade, ciel) bouge moins, flou pour les gros plans.
+    Tour 5 : near=(ncx, ncy, nz) cadre le premier plan indépendamment du lointain, near_blur = flou du premier plan
+    (plan F : voisins nets, pote flou devant)."""
     def f(c, t, u):
         z = z0 + (z1 - z0) * u
         ph, idx = beat_phase(t)
@@ -944,16 +1067,20 @@ def shot(cx, cy, z0, z1, blur_k=0, pan=0.0, par=0.35, align=1.0):
             ctx.translate(W / 2 * scale, H / 2 * scale); ctx.rotate(rot); ctx.scale(scale, scale)
             ctx.translate(vx, vy); ctx.scale(zf, zf); ctx.translate(-540, -HOR)
         if blur_k:
-            small = cairo.ImageSurface(cairo.FORMAT_ARGB32, W // blur_k, H // blur_k)
-            sc = cairo.Context(small); tr(sc, 1.0 / blur_k)
-            far_world(sc, t)
-            c.save(); c.scale(blur_k, blur_k); c.set_source_surface(small, 0, 0); c.get_source().set_filter(cairo.FILTER_BILINEAR); c.paint(); c.restore()
+            _blurred(c, lambda sc: (tr(sc, 1.0), far_world(sc, t)), blur_k * 2.2)
         else:
             c.save(); tr(c, 1.0); far_world(c, t); c.restore()
-        c.save()
-        c.translate(W / 2, H / 2); c.rotate(rot); c.scale(z, z); c.translate(-ccx + hx, -cy + hy)
-        near_world(c, t)
-        c.restore()
+        if near:
+            ncx, ncy, nz = near[0] + pan * (u - 0.5), near[1], near[2] * (z / z0)
+        else:
+            ncx, ncy, nz = ccx, cy, z
+        def nw(ctx):
+            ctx.translate(W / 2, H / 2); ctx.rotate(rot); ctx.scale(nz, nz); ctx.translate(-ncx + hx, -ncy + hy)
+            near_world(ctx, t)
+        if near_blur:
+            _blurred(c, nw, near_blur)
+        else:
+            c.save(); nw(c); c.restore()
     return f
 
 
@@ -974,16 +1101,50 @@ def moon_shot(c, t, u):
 
 SHOTS = {
     "W": shot(540, 1000, 1.0, 1.06, 0, par=60),       # plan large : la façade d'en face, le balcon, les trois potes
-    "M": shot(536, 1130, 2.55, 2.65, 3, par=80),      # moyen : le héros seul, cadré entier (plus de pote coupé au bord)
-    "C": shot(552, 1010, 3.0, 3.25, 6, par=30),       # gros plan : visage, écouteurs, coudes sur la rambarde
-    "L": shot(372, 1180, 1.52, 1.62, 3, par=60),      # pote assis + héros, tous deux entiers
-    "R": shot(952, 1140, 2.25, 2.4, 3, par=60),       # pote qui vape, linge, plantes (héros hors cadre)
-    "F": shot(950, 610, 2.2, 2.35, 6, par=60, align=0.0),   # les voisins d'en face (contre-plongée sur la façade, pote flou en bas : cadrage gardé)
-    "X": shot(552, 935, 5.6, 5.9, 8, par=20),         # très serré : yeux, écouteurs, bouche
+    "M": shot(573, 1130, 2.55, 2.65, 3, par=80),      # moyen : le héros seul, cadré entier (tour 5 : suit le héros, x 585)
+    "C": shot(589, 1010, 3.0, 3.25, 6, par=30),       # gros plan : visage, écouteurs, coudes sur la rambarde
+    "L": shot(382, 1185, 1.42, 1.5, 3, par=60),       # pote assis + jardinière + héros, entiers (tour 5 : un peu plus large)
+    "R": shot(968, 1140, 2.25, 2.4, 3, par=60),       # pote qui vape, linge, plantes (héros hors cadre)
+    # tour 5 (Nora, gênant 1) : mise au point remise à l'endroit -> façade d'en face NETTE (fumeur, téléphone, chat),
+    # pote B FLOU au premier plan, en bas à droite (sa tête ne passe plus sous le cartouche titre)
+    "F": shot(950, 610, 2.2, 2.35, 0, par=60, align=0.0, near=(763, 747, 2.4), near_blur=16),
+    "X": shot(589, 935, 5.6, 5.9, 8, par=20),         # très serré : yeux, écouteurs, bouche
     "N": moon_shot,                                    # lune et toits, guirlande en bokeh
 }
 PATTERN = ["W", "M", "L", "C", "R", "F", "X", "N", "W", "C", "L", "M", "R", "X"]
 DURB = {"W": 12, "M": 10, "L": 8, "C": 10, "R": 8, "F": 6, "X": 6, "N": 6}
+
+
+# ------------------------------------------------------------------ découpage (tour 5, bloquant n°1 de Nora)
+# solo.cuts_for place les coupes sur TOUS les temps de drive.npz, sans regarder la durée demandée (DUR) : avec un
+# extrait de 30 s, X tombait dans le fondu au noir final (28,2 → 31,2 s) et N commençait APRÈS la fin (31,2 s).
+# Version locale : (1) aucune coupe après DUR − 1,5 s (le dernier plan dure au moins ~1,5 s avant le fondu de 0,6 s),
+# (2) si la durée est trop courte pour un premier passage complet des 8 plans, leurs durées (en temps) sont réduites
+# en proportion (minimum 4 temps) : chaque plan du PATTERN apparaît au moins une fois, hors fondu.
+FIRST_BEATS = 14                                              # durée du 1er plan (comme solo.cuts_for)
+
+
+def cuts_balcon(pattern, durb):
+    beats = solo.BEATS
+    dur = solo.DUR
+    nb = int(sum(1 for b in beats if b < dur - 0.6))         # temps utilisables avant le fondu final
+    uniq = []
+    for sh in pattern:
+        if sh not in uniq:
+            uniq.append(sh)
+    first = [FIRST_BEATS] + [durb[sh] for sh in pattern[1:len(uniq)]]
+    k = min(1.0, (nb - 1) / max(1, sum(first)))               # le 1er passage des 8 plans doit tenir dans la durée
+    lens = [max(4, int(round(x * k))) for x in first]
+    cuts, b = [], 0
+    for i in range(400):
+        b += lens[i] if i < len(lens) else max(4, int(round(durb[pattern[i % len(pattern)]] * k)))
+        if b >= min(len(beats), nb) - 3:                     # plus de coupe trop près de la fin (ni après DUR)
+            break
+        cuts.append(float(beats[b]))
+    return cuts, [pattern[i % len(pattern)] for i in range(len(cuts) + 1)]
+
+
+solo.cuts_for = cuts_balcon
 
 if __name__ == "__main__":
     solo.run("balcon", SHOTS, PATTERN, DURB, tint=(1.0, 0.65, 0.35))
