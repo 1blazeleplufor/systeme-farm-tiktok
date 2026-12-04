@@ -15,8 +15,8 @@
 Lire plateau/RETOURS_NOE.md AVANT tout : ses retours priment sur ceux de Nora et Jade. Une planche n'est « validée » que pour l'équipe ; c'est Noë qui valide à la fin.
 
 ## Règles de la mission
-- Max 5 tours de correction par décor (en comptant depuis la première relecture indépendante).
-- Sami (dessin) et Nora (contrôle) en Opus ; Jade (spectatrice) et le reste en Sonnet.
+- MODE ÉCONOME (4 déc. 11h45) : UN seul décor par passage (le moins avancé), 2 tours max par passage. Orchestration en Sonnet ; Opus seulement pour Sami. Jade = une grille 480p ; Nora = zones découpées. Si le passage précédent a échoué (limite d'usage), s'arrêter sans rien lancer.
+- Max 5 tours de correction par décor au total.
 - Validé = Jade ≥ 8/10 partout ET Nora sans défaut bloquant. Alors créer projets/_planches/<decor>/valide_independant.md (notes + verdict).
 - Si un décor n'est pas validé au bout de 5 tours : garder la meilleure version et écrire ce qui coince dans le Tableau du Patron.
 - Ne jamais modifier persos.py, parking.py, solo.py, pipeline.py ni les projets déjà faits. Pas de rendu vidéo complet. Rien sur TikTok.
@@ -24,3 +24,4 @@ Lire plateau/RETOURS_NOE.md AVANT tout : ses retours priment sur ceux de Nora et
 ## Journal (chaque passage ajoute une ligne)
 - 04/12 00h10 : mission créée.
 - 04/12 00h13 : retours de Noë notés (RETOURS_NOE.md) : aucune planche validée par lui, priorité aux jambes des persos assis et à la lumière.
+- 04/12 11h45 : mode économe en place, passage en pause jusqu'à relance (voir PASSATION.md).
