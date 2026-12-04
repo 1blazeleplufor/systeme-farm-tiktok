@@ -32,3 +32,4 @@ Lire plateau/RETOURS_NOE.md AVANT tout : ses retours priment sur ceux de Nora et
 - 04/12 19h11 : deadline dépassée, arrêt sans lancer d'agent ; en attente de Noë (nouvelle date ou arrêt des passages).
 - 04/12 20h41 : deadline dépassée, arrêt sans lancer d'agent ; rien de changé, toujours en attente de Noë.
 - 04/12 22h11 : deadline dépassée, arrêt sans lancer d'agent ; rien de changé, toujours en attente de Noë.
+- 04/12 23h41 : deadline dépassée, arrêt sans lancer d'agent ; rien de changé, toujours en attente de Noë.
