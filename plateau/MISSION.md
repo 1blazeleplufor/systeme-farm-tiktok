@@ -26,3 +26,4 @@ Lire plateau/RETOURS_NOE.md AVANT tout : ses retours priment sur ceux de Nora et
 - 04/12 00h13 : retours de Noë notés (RETOURS_NOE.md) : aucune planche validée par lui, priorité aux jambes des persos assis et à la lumière.
 - 04/12 11h45 : mode économe en place, passage en pause jusqu'à relance (voir PASSATION.md).
 - 04/12 13h21 : passage économe sur le métro seul, 2 tours (v8, v9). v9 refusée (Nora : 2 bloquants ; Jade 5/7/7/4). Détails : projets/_planches/metro/journal_passage_04dec_13h.md.
+- 04/12 14h55 : passage économe sur la laverie seule, 2 tours (v9, v10). v10 refusée (Nora : 1 bloquant ; Jade 5/7/7,5/5), 5 tours sur 5 utilisés, v10 gardée. Détails : projets/_planches/laverie/journal_passage_04dec_14h.md.
