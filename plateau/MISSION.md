@@ -28,3 +28,4 @@ Lire plateau/RETOURS_NOE.md AVANT tout : ses retours priment sur ceux de Nora et
 - 04/12 13h21 : passage économe sur le métro seul, 2 tours (v8, v9). v9 refusée (Nora : 2 bloquants ; Jade 5/7/7/4). Détails : projets/_planches/metro/journal_passage_04dec_13h.md.
 - 04/12 14h55 : passage économe sur la laverie seule, 2 tours (v9, v10). v10 refusée (Nora : 1 bloquant ; Jade 5/7/7,5/5), 5 tours sur 5 utilisés, v10 gardée. Détails : projets/_planches/laverie/journal_passage_04dec_14h.md.
 - 04/12 16h18 : passage économe sur le balcon seul, 2 tours (relecture v5, puis v6). v6 refusée (Nora : 2 bloquants ; Jade 6/7/7,5/5,5), 3 tours sur 5 utilisés. Détails : projets/_planches/balcon/journal_passage_04dec_16h.md.
+- 04/12 17h46 : passage économe sur le snack seul (v6, v7). v7 sans bloquant pour Nora, mais Jade 6/6,5/7,5/5 : pas prête à montrer, 3 tours sur 5 utilisés. Deadline 18h : aucun des 5 décors prêt. Détails : projets/_planches/snack/journal_passage_04dec_17h.md.

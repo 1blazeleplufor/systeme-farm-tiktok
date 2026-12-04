@@ -865,7 +865,7 @@ CLOP = person_p("clope", 706, 1782, 0.9, "metisse", "taper", "brun", 4, "survet"
 PH3 = person_p("phone", 1680, 1696, 0.93, "ebene", "tresses", "noir", 2, "doudoune", "rouge", hat=None, snack="phoneback", no_hands=True,
                rim=dict(l=WARM, r=LAMPC, k=0.5))
 LAU4 = person_p("laugher", 1975, 1696, 0.93, "foncee", "boucles_mi", "noir", 3, "survet", "blanc", hat="casquette_dos", hatcol="beige", stripe="noir", snack="laugher4",
-                hand_l=(-40, -462), hand_r=(110, -322), elbow_l=(-29, -358), seated_dir=1, rim=dict(l=WARM, r=LAMPC, k=0.55))
+                hand_l=(-40, -462), hand_r=(110, -322), elbow_l=(-118, -384), seated_dir=1, rim=dict(l=WARM, r=LAMPC, k=0.55))
 
 _pose0 = PS.pose
 
@@ -1278,6 +1278,15 @@ _src_pr = _insp.getsource(PS.person_profile)
 _OLD_EL = "        el = (20 - 8 * up, -352 + 10 * up)\n"
 assert _src_pr.count(_OLD_EL) == 1, "persos.person_profile a changé : revoir le bras du fumeur dans snack.py"
 _src_pr = _src_pr.replace(_OLD_EL, "        el = _elbow_smoke(SHp, hd, up, (20, -352))\n")
+_OLD_RIM = "seg_path(c, el, hd, 48, 42)), -30, 100, 1.1, 0.2)"
+if _src_pr.count(_OLD_RIM) == 1:                 # v6 (bloquant Nora) : plus de coude beige, la manche garde la même teinte, liseré fin et discret
+    _src_pr = _src_pr.replace(_OLD_RIM, "seg_path(c, el, hd, 48, 42)), -30, 100, 0.3, 0.12)")
+_OLD_ARM = "lambda: seg_path(c, el, hd, 48, 42)], lit(fit, 1.05))"
+if _src_pr.count(_OLD_ARM) == 1:                 # v6 : manche aussi noire que le buste (plus de manche lilas)
+    _src_pr = _src_pr.replace(_OLD_ARM, "lambda: seg_path(c, el, hd, 48, 42)], lit(fit, 0.8))")
+_OLD_TALK = "        el, hd = (22, -356), (92 + 22 * math.sin(a), -380 + 30 * math.sin(a * 0.7 + 1))\n"
+if _src_pr.count(_OLD_TALK) == 1:                # v6 (gênant 3) : le bonnet vert garde la main dans la poche, plus de poing vide sous le coude du barbu
+    _src_pr = _src_pr.replace(_OLD_TALK, "        el, hd = (14, -352), (36, -300 + 4 * math.sin(a))\n")
 _ns_pr = dict(vars(PS)); _ns_pr["_elbow_smoke"] = _elbow_smoke
 exec(compile(_src_pr, PS.__file__ + " (copie snack)", "exec"), _ns_pr)
 PS.person_profile = _ns_pr["person_profile"]
@@ -1442,10 +1451,10 @@ def world(blur, fg=True):
         barquette(c, 1846, T2["y"] + 32, 116, 40)
         can(c, 1918, T2["y"] + 8, (0.42, 0.2, 0.62), 62, (0.98, 0.62, 0.2))
         phone_overlay(c, PH3)
-        hand_overlay(c, LAU4, LAU4["hand_r"], 1, lambda cc, x, y: can(cc, x, y + 18, (0.9, 0.42, 0.12), 66, (0.2, 0.2, 0.28)))
+        hand_overlay(c, LAU4, LAU4["hand_r"], 1, lambda cc, x, y: can(cc, x, y + 36, (0.9, 0.42, 0.12), 66, (0.2, 0.2, 0.28)))
         hand_overlay(c, LAU4, LAU4["hand_l"], -1, frite)
         hero_group(c, t)
-        hand_overlay(c, HERO, HERO["hand_l"], -1, lambda cc, x, y: can(cc, x, y + 20, (0.1, 0.52, 0.55), 70, (0.98, 0.84, 0.3)), t)
+        hand_overlay(c, HERO, HERO["hand_l"], -1, lambda cc, x, y: can(cc, x, y + 38, (0.1, 0.52, 0.55), 70, (0.98, 0.84, 0.3)), t)
         light_over(c, t)
     return f
 

@@ -23,12 +23,12 @@
   {
    "titre": "👀 À checker",
    "items": [
-    "Versions actuelles : toit v11, laverie v10, métro v9, snack v5, balcon v6. Aucune n'est encore « prête à montrer ».",
-    "Balcon v6 (4 déc. fin d'après-midi) : refusé (jambes du pote assis, fils d'écouteurs qui font cordons de capuche). Il reste 2 tours sur 5.",
-    "Laverie v10 : refusée, les 5 tours sont utilisés : à toi de dire si on en refait un.",
+    "Versions actuelles : toit v11, laverie v10, métro v9, snack v7, balcon v6. Aucune n'est « prête à montrer » à la deadline (4 déc. 18h).",
+    "Snack v7 : aucun défaut bloquant pour Nora, mais Jade le juge encore trop figé (accroche 6/10, envie de regarder 5/10). Il reste 2 tours sur 5.",
+    "Balcon v6 : refusé (jambes du pote assis, fils d'écouteurs qui font cordons de capuche). Il reste 2 tours sur 5.",
+    "Laverie v10 : refusée, les 5 tours sont utilisés.",
     "Métro v9 : refusé (jambes des assis, virgules sur les baskets). Il reste 1 tour sur 5.",
-    "Snack v5 : pas encore relu par Jade et Nora.",
-    "Ce qui t'attend : un coup d'œil au mur de décors pour orienter la suite."
+    "Ce qui t'attend : regarder le snack v7 et le mur de décors, puis dire si on continue."
    ]
   },
   {
@@ -38,7 +38,8 @@
     "Laverie : ouvrir sur le gros plan du héros dans le noir, ça te va comme accroche ?",
     "Laverie : le fumeur est dehors derrière la vitrine (panneau « interdit de fumer » dedans). Ça te va, ou tu veux qu'on fume à l'intérieur ?",
     "Métro : si la 5e et dernière correction ne passe pas, tu veux voir la meilleure version quand même ?",
-    "La deadline de ce soir (4 déc. 18h) passe sans décor prêt : on fixe une nouvelle date, ou on arrête les passages automatiques ?"
+    "Snack : la v7 te va comme base, ou on ajoute un événement dès la 1re seconde ?",
+    "La deadline est passée sans décor prêt : nouvelle date, ou on coupe les passages automatiques ?"
    ]
   }
  ]
