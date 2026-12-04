@@ -189,38 +189,43 @@ def eiffel(c, x, base, Ht, lit_on=True):
             c.line_to(x - hwf(u) * (0.2 if u > 0.98 else 1), ya(u))
         c.close_path()
 
-    glow(c, x, ya(0.45), Ht * 0.7, (1, 0.7, 0.35), 0.16)
-    # spire
-    c.move_to(x, ya(1.0)); c.line_to(x, ya(1.09)); c.set_source_rgb(*INK); c.set_line_width(4); c.stroke()
-    piece(c, sil, (0.15, 0.1, 0.14), lw=3.5, shadow=False)
+    # v10 : tour DORÉE et brillante (inspiration paris.py / vidéo INO) : corps doré en dégradé, treillis brun, étages lumineux
+    c.save(); c.set_operator(cairo.OPERATOR_ADD)
+    glow(c, x, ya(0.42), Ht * 0.85, (1, 0.66, 0.28), 0.22)
+    glow(c, x, ya(0.3), Ht * 0.45, (1, 0.75, 0.4), 0.18)
+    c.restore()
+    c.move_to(x, ya(1.0)); c.line_to(x, ya(1.09)); c.set_source_rgb(0.95, 0.8, 0.5); c.set_line_width(5); c.stroke()
+    g = cairo.LinearGradient(x - hw0, 0, x + hw0, 0)
+    g.add_color_stop_rgb(0, 0.86, 0.52, 0.18); g.add_color_stop_rgb(0.5, 1.0, 0.8, 0.42); g.add_color_stop_rgb(1, 0.84, 0.5, 0.16)
+    piece(c, sil, g, lw=3.0, shadow=False)
     c.save(); sil(); c.clip()
-    # treillis doré
+    gv = cairo.LinearGradient(0, ya(1.0), 0, base)                       # sommet plus pâle, pied plus chaud (éclairage doré de la tour)
+    gv.add_color_stop_rgba(0, 1, 0.95, 0.75, 0.25); gv.add_color_stop_rgba(0.6, 1, 0.9, 0.6, 0.0); gv.add_color_stop_rgba(1, 0.9, 0.45, 0.1, 0.25)
+    c.set_source(gv); c.paint()
     secs = [0.0, ua, 0.19, 0.37, 0.56, 0.78, 1.0]
-    for (u1, u2) in zip(secs[:-1], secs[1:]):
-        n = max(2, int((u2 - u1) * Ht / 30))
+    for (u1, u2) in zip(secs[:-1], secs[1:]):                            # croisillons du treillis (brun doré)
+        n = max(2, int((u2 - u1) * Ht / 26))
         for k in range(n):
             ua_, ub_ = u1 + (u2 - u1) * k / n, u1 + (u2 - u1) * (k + 1) / n
             c.move_to(x - hwf(ua_), ya(ua_)); c.line_to(x + hwf(ub_), ya(ub_))
             c.move_to(x + hwf(ua_), ya(ua_)); c.line_to(x - hwf(ub_), ya(ub_))
-        c.set_source_rgba(1, 0.74, 0.34, 0.55); c.set_line_width(2.0); c.stroke()
-    for u in (0.015, 0.045, 0.075):
-        c.move_to(x - hwf(u) - 4, ya(u)); c.line_to(x - hwf(u) * 0.66, ya(u)); c.move_to(x + hwf(u) * 0.66, ya(u)); c.line_to(x + hwf(u) + 4, ya(u))
-    c.set_source_rgba(1, 0.74, 0.34, 0.5); c.set_line_width(2.2); c.stroke()
-    # montants lumineux sur les bords
-    for sgn in (-1, 1):
-        for off in (0.0, 0.2, 0.4):
-            c.move_to(x + sgn * (hwf(0) * (1 - off * 0.2)), base)
-            for i in range(0, 31):
-                u = i / 30
-                c.line_to(x + sgn * hwf(u) * (1 - off * 0.35 * (1 - u)), ya(u))
-        c.set_source_rgba(1, 0.82, 0.45, 0.4); c.set_line_width(2.2); c.stroke()
+    c.set_source_rgba(0.42, 0.2, 0.06, 0.7); c.set_line_width(2.0); c.stroke()
+    for i in range(1, 26):                                                # traverses
+        u = i / 26 * 0.97
+        c.move_to(x - hwf(u), ya(u)); c.line_to(x + hwf(u), ya(u))
+    c.set_source_rgba(0.42, 0.2, 0.06, 0.45); c.set_line_width(1.6); c.stroke()
+    for sgn in (-1, 1):                                                   # arêtes très claires (les montants qui brillent)
+        c.move_to(x + sgn * hwf(0), base)
+        for i in range(0, 31):
+            u = i / 30
+            c.line_to(x + sgn * hwf(u), ya(u))
+        c.set_source_rgba(1, 0.95, 0.75, 0.9); c.set_line_width(3.2); c.stroke()
     c.restore()
-    # plateformes
-    for (u, ext, th) in ((0.19, 1.14, 13), (0.37, 1.1, 11), (0.78, 1.5, 9)):
+    for (u, ext, th) in ((0.19, 1.14, 13), (0.37, 1.1, 11), (0.78, 1.5, 9)):   # étages : bandes lumineuses
         w_ = hwf(u) * ext + 4
-        piece(c, lambda: c.rectangle(x - w_, ya(u) - th / 2, 2 * w_, th), (0.4, 0.26, 0.2), lw=3, shadow=False)
-        c.move_to(x - w_ + 3, ya(u) + th / 2 - 3); c.line_to(x + w_ - 3, ya(u) + th / 2 - 3); c.set_source_rgba(1, 0.78, 0.4, 0.9); c.set_line_width(2.4); c.stroke()
-    piece(c, lambda: c.rectangle(x - hwf(0.985) - 5, ya(0.99) - 5, 2 * hwf(0.985) + 10, 11), (0.4, 0.26, 0.2), lw=2.5, shadow=False)
+        c.save(); c.set_operator(cairo.OPERATOR_ADD); glow(c, x, ya(u), w_ * 1.6, (1, 0.75, 0.4), 0.3); c.restore()
+        piece(c, lambda: c.rectangle(x - w_, ya(u) - th / 2, 2 * w_, th), (1, 0.84, 0.52), lw=2.6, shadow=False)
+    piece(c, lambda: c.rectangle(x - hwf(0.985) - 5, ya(0.99) - 5, 2 * hwf(0.985) + 10, 11), (1, 0.88, 0.6), lw=2.4, shadow=False)
 
 
 def eiffel_dyn(c, t):
@@ -229,14 +234,14 @@ def eiffel_dyn(c, t):
     c.save(); c.set_operator(cairo.OPERATOR_ADD)
     r = random.Random(77)
     hw0 = 150 * Ht / 760.0
-    for i in range(70):                                  # scintillement : petits points doux qui pétillent (plus de croix)
-        u = r.uniform(0.04, 0.95); side = r.uniform(-0.8, 0.8)
+    for i in range(150):                                 # v10 : scintillement permanent (choix assumé, même à 2h14) : éclats blancs dorés
+        u = r.uniform(0.03, 0.97); side = r.uniform(-0.95, 0.95)
         px = x + side * (3 + hw0 * math.exp(-3.3 * u)); py = base - u * Ht
-        cyc = (t * 1.5 + i * 0.173) % 2.6
-        if cyc < 0.16:
-            a = math.sin(cyc / 0.16 * math.pi)
-            glow(c, px, py, 9, (1, 0.95, 0.85), 0.8 * a)
-            circle(c, px, py, 2.2); c.set_source_rgba(1, 1, 0.95, 0.9 * a); c.fill()
+        cyc = (t * 2.2 + i * 0.137 + r.random()) % 1.4
+        if cyc < 0.22:
+            a = math.sin(cyc / 0.22 * math.pi)
+            glow(c, px, py, 16, (1, 0.92, 0.7), 0.7 * a)
+            circle(c, px, py, 3.0); c.set_source_rgba(1, 1, 1, a); c.fill()
     # phare : deux faisceaux qui tournent
     ang = t * 0.9
     for k in (0, 1):
@@ -301,7 +306,7 @@ TWINK = []                                               # fenêtres qui s'allum
 FARW = 2400
 
 
-def build_far(surf):
+def build_far(surf, surf_tower=None, surf_front=None):
     f = cairo.Context(surf)
     g = cairo.LinearGradient(0, 0, 0, 1800)
     g.add_color_stop_rgb(0.0, 0.02, 0.025, 0.085); g.add_color_stop_rgb(0.3, 0.07, 0.06, 0.2); g.add_color_stop_rgb(0.52, 0.2, 0.12, 0.33)
@@ -342,9 +347,11 @@ def build_far(surf):
         g_.add_color_stop_rgba(0, *col, 0); g_.add_color_stop_rgba(1, *col, a)
         f.set_source(g_); f.rectangle(-50, y0, WW + 100, y1 - y0); f.fill()
     haze(1130, 1420, 0.5)
-    # --- tour Eiffel (devant la brume lointaine)
-    eiffel(f, *EIF)
-    haze(1250, 1420, 0.38, (0.55, 0.28, 0.42))
+    # --- tour Eiffel (devant la brume lointaine) : sur sa propre couche (v10), moins floutée que le reste pour rester brillante
+    eiffel(cairo.Context(surf_tower) if surf_tower is not None else f, *EIF)
+    if surf_front is not None:
+        f = cairo.Context(surf_front)
+    haze(1250, 1420, 0.22, (0.55, 0.28, 0.42))
     # --- couche 2 : immeubles moyens
     r = random.Random(21)
     x = -60
@@ -546,7 +553,7 @@ def build_near(surf):
 from persos import (ik, chain, seg_path, torso_path, union, folds, rim, head_path, hair_back, hair_front, face, face_details,
                     headwear, sneaker, sneaker_side, head_profile_path, ACCENTS, BLACKS, beat_phase)
 
-PS.RIM.update({"l": (0.58, 0.45, 1.0), "r": (1.0, 0.68, 0.36), "k": 0.62})       # liseré chaud plus marqué (persos détachés les uns des autres)
+PS.RIM.update({"l": (0.55, 0.5, 1.0), "r": (1.0, 0.7, 0.4), "k": 0.5})          # v10 : lune froide à gauche, guirlande/porte chaudes à droite ; moins fort (visages plus « lavés »)
 
 EVENT_T = 0.45                                         # le hero lance le son : tout le monde réagit
 CAT_JUMPS = (0.95, 3.3, 21.35)                              # le chat bondit sur un papillon de nuit (début de vidéo + plan R)
@@ -627,7 +634,7 @@ def phone_back(c, h, skin, t):
     """Téléphone tenu à deux mains, vu de DOS (l'écran est tourné vers lui) : coque, bloc photo, fuite de lumière."""
     x, y = h
     c.save(); c.set_operator(cairo.OPERATOR_ADD)
-    glow(c, x, y - 30, 120, (0.5, 0.62, 1.0), 0.18)
+    glow(c, x, y - 30, 70, (0.5, 0.62, 1.0), 0.14)
     c.restore()
     piece(c, lambda: rrect(c, x - 28, y - 56, 56, 98, 12), (0.16, 0.16, 0.2), lw=3, shadow=False)
     c.save(); rrect(c, x - 28, y - 56, 56, 98, 12); c.clip()
@@ -680,6 +687,15 @@ def hat_bob(c, hx, hy, R, col):
     rim(c, crown, hx - R, hx + R, 0.8)
 
 
+def body_light(c, path, dy=0.0):
+    """v10 : UNE seule lumière pour tout le vêtement (buste, haut du bras, avant-bras) : la guirlande est au-dessus,
+    donc le haut est réchauffé et le bas s'assombrit, avec le même dégradé partout (plus d'anneau au coude)."""
+    c.save(); path(); c.clip()
+    g = cairo.LinearGradient(0, -520 + dy, 0, -250 + dy)
+    g.add_color_stop_rgba(0, 1, 0.78, 0.5, 0.10); g.add_color_stop_rgba(0.45, 0, 0, 0, 0.0); g.add_color_stop_rgba(1, 0.02, 0, 0.06, 0.26)
+    c.set_source(g); c.paint(); c.restore()
+
+
 def person_t(c, p, t, shade=1.0, legs=True):
     """Personnage debout de face (ou de dos). Copie locale de persos.person, retouchée pour le toit (voir en-tête)."""
     q = PS.pose(p, t)
@@ -720,7 +736,7 @@ def person_t(c, p, t, shade=1.0, legs=True):
         elif mode == "pend":
             el, hd = (sx * (114 + bulk), -348), (sx * (108 + bulk), -252)
         elif mode == "appui":                                    # main posée à plat à côté de lui (assis sur le muret)
-            el, hd = (sx * (128 + bulk), -350), (sx * (150 + bulk), -268)
+            el, hd = (sx * (112 + bulk), -352), (sx * (122 + bulk), -272)            # v10 : bras plus serrés (le pote de dos n'est plus « en largeur »)
         elif tg is not None and tg[1] < -455:                    # main levée (bouche, oreille) : coude bas et DEHORS, avant-bras devant le buste
             hd = tg
             el = (sx * (132 + bulk), -372) if abs(tg[0]) < 70 else (sx * (136 + bulk), -410)
@@ -751,9 +767,6 @@ def person_t(c, p, t, shade=1.0, legs=True):
     arms_path = lambda: [seg_path(c, *sg) for sg in segs_all]
     union(c, [tp, arms_path], fit)
     c.save(); tp(); c.clip()
-    g = cairo.LinearGradient(-110, 0, 110, 0)
-    g.add_color_stop_rgba(0, 0, 0, 0, 0.3); g.add_color_stop_rgba(0.3, 0, 0, 0, 0); g.add_color_stop_rgba(0.72, 0, 0, 0, 0); g.add_color_stop_rgba(1, 0, 0, 0, 0.25)
-    c.set_source(g); c.paint()
     hi = lit(fit, 1.0, 0.25)
     if outfit in ("doudoune", "gilet"):                              # matelassage
         for k, yy in enumerate(range(-452, -262, 40 if outfit == "doudoune" else 32)):
@@ -797,6 +810,7 @@ def person_t(c, p, t, shade=1.0, legs=True):
         c.restore()
     c.save(); c.rectangle(-600, -418, 1200, 900); c.clip()
     arms_path(); c.set_source_rgba(*INK, 0.8); c.set_line_width(3); c.stroke(); c.restore()
+    body_light(c, lambda: (tp(), arms_path()))                         # même lumière sur le buste et les hauts de bras
     if outfit == "gilet":                                            # emmanchures du gilet
         for sx in (-1, 1):
             c.move_to(sx * (96 + bulk), -462); c.curve_to(sx * (118 + bulk), -430, sx * (112 + bulk), -380, sx * (100 + bulk), -360)
@@ -844,7 +858,8 @@ def person_t(c, p, t, shade=1.0, legs=True):
             continue
         if fore is not None:
             chain(c, [fore], sleeve)
-            rim(c, lambda fore=fore: seg_path(c, *fore), min(fore[0][0], fore[1][0]) - 30, max(fore[0][0], fore[1][0]) + 30, 1.0, 0.2)
+            body_light(c, lambda fore=fore: seg_path(c, *fore))              # avant-bras : même dégradé et même liseré que le haut du bras
+            rim(c, lambda fore=fore: seg_path(c, *fore), min(xs) - 25, max(xs) + 25, 1.3, 0.12)
         el_ = fore[0] if fore is not None else None
         if mode == "poche":
             if outfit == "sweat":
@@ -915,8 +930,10 @@ def person_t(c, p, t, shade=1.0, legs=True):
             hat_bob(c, hx, hy, R, ACCENTS.get(p.get("hatcol", "noir")))
         else:
             headwear(c, p, hx, hy, R, True)
-        if q["prop"] == "tel":
-            glow(c, hx, hy + 20, 100, (0.5, 0.78, 1), 0.25)
+        if q["prop"] == "tel":                                                   # écran tourné vers lui : lumière bleue sur le bas du visage seulement
+            c.save(); head_path(c, hx, hy, R); c.clip()
+            gph = cairo.LinearGradient(0, hy + R, 0, hy - R * 0.3); gph.add_color_stop_rgba(0, 0.5, 0.7, 1, 0.3); gph.add_color_stop_rgba(1, 0.5, 0.7, 1, 0)
+            c.set_source(gph); c.paint(); c.restore()
         if p["role"] == "listener":
             for sx in (-1, 1):
                 piece(c, lambda sx=sx: ell(c, hx + sx * R * 0.98, hy + R * 0.16, 11, 14), (0.98, 0.98, 1), lw=2.5, shadow=False)
@@ -947,8 +964,10 @@ def person_t(c, p, t, shade=1.0, legs=True):
         circle(c, y_split[0], y_split[1], 5); c.set_source_rgb(0.95, 0.95, 0.97); c.fill()
         flash = max(0.0, 1 - abs(t - EVENT_T) / 0.35)                                 # il appuie sur « lecture » : flash de l'écran
         c.save(); c.set_operator(cairo.OPERATOR_ADD)
-        glow(c, ph_[0] + 4, ph_[1] - 30, 120 + 80 * flash, (0.55, 0.6, 1.0), 0.32 + 0.5 * flash)
-        glow(c, 0, -520, 150, (0.5, 0.55, 1.0), 0.16 + 0.2 * flash)
+        glow(c, ph_[0] + 4, ph_[1] - 30, 60 + 80 * flash, (0.55, 0.6, 1.0), 0.18 + 0.5 * flash)      # v10 : lueur d'écran resserrée (plus de tache bleue sur le buste)
+        c.save(); head_path(c, 0, -566, 64); c.clip()                                              # l'écran éclaire le bas du visage (il regarde vers le bas)
+        gph = cairo.LinearGradient(0, -520, 0, -600); gph.add_color_stop_rgba(0, 0.5, 0.6, 1.0, 0.2 + 0.2 * flash); gph.add_color_stop_rgba(1, 0.5, 0.6, 1.0, 0)
+        c.set_source(gph); c.paint(); c.restore()
         c.restore()
         c.save(); c.translate(ph_[0], ph_[1] - 14); c.rotate(-0.25)
         piece(c, lambda: rrect(c, -22, -40, 44, 80, 9), (0.12, 0.12, 0.15), lw=3, shadow=False)
@@ -1000,9 +1019,6 @@ def person_profile_t(c, p, t, shade=1.0):
     piece(c, lambda: rrect(c, -18, -536, 40, 60, 12), lit(skin, 0.86), lw=3, shadow=False)
     piece(c, tp, fit, lw=3.5)
     c.save(); tp(); c.clip()
-    g = cairo.LinearGradient(-60, 0, 66, 0)
-    g.add_color_stop_rgba(0, 0, 0, 0, 0.25); g.add_color_stop_rgba(0.5, 0, 0, 0, 0); g.add_color_stop_rgba(1, 1, 1, 1, 0.05)
-    c.set_source(g); c.paint()
     if outfit in ("doudoune", "gilet"):
         for yy in range(-452, -262, 40):
             c.move_to(-80, yy + 12); c.curve_to(-20, yy + 22, 40, yy + 22, 80, yy + 12); c.set_source_rgba(0, 0, 0, 0.45); c.set_line_width(4); c.stroke()
@@ -1012,6 +1028,7 @@ def person_profile_t(c, p, t, shade=1.0):
     elif outfit == "bomber":
         c.move_to(56 + bulk * 0.3, -478); c.line_to(58, -290); c.set_source_rgba(1, 1, 1, 0.2); c.set_line_width(3); c.stroke()
     c.restore()
+    body_light(c, tp)
     rim(c, tp, -62 - bulk, 66 + bulk, 1.3, 0.16)
     piece(c, lambda: rrect(c, -56, -286, 116 + bulk, 26, 10), lit(fit, 0.8 if outfit != "bomber" else 1.1), lw=2.6, shadow=False)
     if outfit == "bomber":
@@ -1033,8 +1050,10 @@ def person_profile_t(c, p, t, shade=1.0):
     else:
         el, hd = (14, -352), (36, -300)
     hand_at_mouth = role in ("clope", "vaper") and q.get("up", 0.0) > 0.6
-    union(c, [lambda: seg_path(c, SHp, el, 52, 48), lambda: seg_path(c, el, hd, 48, 42)], lit(fit, 1.05))
-    rim(c, lambda: (seg_path(c, SHp, el, 52, 48), seg_path(c, el, hd, 48, 42)), -30, 100, 1.1, 0.2)
+    armp = lambda: (seg_path(c, SHp, el, 52, 48), seg_path(c, el, hd, 48, 42))
+    union(c, [lambda: seg_path(c, SHp, el, 52, 48), lambda: seg_path(c, el, hd, 48, 42)], fit)
+    body_light(c, armp)                                                 # bras entier : une seule lumière, même liseré que le buste
+    rim(c, armp, -62 - bulk, 66 + bulk, 1.3, 0.16)
     if role in ("clope", "vaper") and not hand_at_mouth:
         cig_t(c, (hd[0] + 4, hd[1] - 10), (hd[0] + 60, hd[1] - 26), t)
     if role not in ("listen2", "laugher", "listener") and not hand_at_mouth:
@@ -1128,12 +1147,12 @@ def cast():
     mk = K.mk
     A = PS.ACCENTS
     B = PS.BLACKS
-    hero = dict(role="listener", kind="parapet", x=1300, y=PAR_TOP - 4, s=1.0, turn=0.0, seed=2.3, outfit="coupevent",
+    hero = dict(role="listener", kind="parapet", x=1300, y=PAR_TOP - 4, s=0.88, turn=0.0, seed=2.3, outfit="coupevent",
                 fit=B[1], pants=B[0], shoes=A["blanc"], skin=K.SKINS["metisse"], hair="boucles", hc=K.HAIRCOLS["noir"],
-                hat=None, hatcol="noir", beard="rase", stripe=None, phone_hand=True, armrest=True, hero=True, skip_arm=1)
+                hat=None, hatcol="noir", beard=None, stripe=None, phone_hand=True, armrest=True, hero=True, skip_arm=1)
     return [
         # 1. de dos sur le muret, regarde la ville : doudoune, bonnet rouge, mains posées sur la couvertine
-        mk("listen2", "parapet", 660, PAR_TOP - 8, 0.95, 0.0, back=True, hat="bonnet", hatcol="rouge", outfit="doudoune", fit=B[2], pants=B[0],
+        mk("listen2", "parapet", 660, PAR_TOP - 8, 0.7, 0.0, back=True, hat="bonnet", hatcol="rouge", outfit="doudoune", fit=B[2], pants=B[0],
            skin=K.SKINS["foncee"], hair="buzz", hc=K.HAIRCOLS["noir"], shoes=A["blanc"], seed=1.1),
         # 2. + 3. les deux qui parlent / clopent, de profil
         mk("clope", "debout", 835, 2010, 0.97, 0.0, view="profil", facing=1, outfit="survet", stripe="blanc", hat="casquette", hatcol="beige", fit=B[3], pants=B[1],
@@ -1200,6 +1219,8 @@ def turned(p, t):
 
 # ============================================================================ monde
 FAR = cairo.ImageSurface(cairo.FORMAT_ARGB32, WW, WH)
+TOWER = cairo.ImageSurface(cairo.FORMAT_ARGB32, WW, WH)
+FARF = cairo.ImageSurface(cairo.FORMAT_ARGB32, WW, WH)
 NEAR = cairo.ImageSurface(cairo.FORMAT_ARGB32, WW, WH)
 
 
@@ -1210,9 +1231,10 @@ def blurred(src, k):
 
 
 def init():
-    global CAST, FAR_B, NEAR_B
-    build_far(FAR); build_near(NEAR)
+    global CAST, FAR_B, NEAR_B, TOWER_B, FARF_B
+    build_far(FAR, TOWER, FARF); build_near(NEAR)
     FAR_B, NEAR_B = blurred(FAR, 6), blurred(NEAR, 4)
+    TOWER_B, FARF_B = blurred(TOWER, 2), blurred(FARF, 6)
     CAST = cast()
 
 
@@ -1273,33 +1295,78 @@ def plane(c, t):
     c.restore()
 
 
+SEAT_FOOT = 192                                          # (repère local du hero) dessus des caisses sous ses pieds : genou ~150 au-dessus, comme debout
+
+
+def seated_legs(c, p, t, sh, foot_y, wall_shadow=False):
+    """v10 : jambes d'un perso assis de face (origine = milieu de l'assise). Cuisses en raccourci posées SUR l'assise,
+    genou au bord, tibia vertical, pied à plat à foot_y. Renvoie le petit « tap » du beat pour la main posée sur la cuisse."""
+    pants = lit(p["pants"], sh * 1.1, 0.01)
+    if wall_shadow:
+        c.save(); c.scale(1, 0.55); glow(c, 0, 150, 150, (0, 0, 0), 0.45); c.restore()          # ombre portée des jambes sur la face du muret (guirlande devant, au-dessus)
+    tapk = 4 * nod_amt(t)
+    for sx in (-1, 1):
+        knee = (sx * 66, 40)
+        ank = (sx * 70, foot_y - 40)
+        PS.chain(c, [(knee, ank, 62, 54)], lit(pants, 0.86))                                  # tibia vertical (sous la cuisse, plus sombre)
+        K.sneaker(c, ank[0] + sx * 2, foot_y - 12, sx, p["shoes"])                        # pied à plat sur la caisse
+    for sx in (-1, 1):                                                                        # cuisses en raccourci, posées SUR la couvertine
+        def thigh(sx=sx):
+            c.new_sub_path()
+            c.move_to(sx * 4, -20); c.line_to(sx * 84, -20)
+            c.curve_to(sx * 104, -6, sx * 108, 18, sx * 106, 36)
+            c.curve_to(sx * 104, 60, sx * 30, 62, sx * 28, 36)
+            c.curve_to(sx * 26, 14, sx * 6, 0, sx * 4, -20); c.close_path()
+        piece(c, thigh, pants, lw=3.2, shadow=False)
+        c.save(); thigh(); c.clip()
+        g = cairo.LinearGradient(0, -20, 0, 60)                                                # dessus de la cuisse touché par la guirlande, bas dans l'ombre
+        g.add_color_stop_rgba(0, 0.9, 0.85, 1, 0.07); g.add_color_stop_rgba(0.55, 0, 0, 0, 0); g.add_color_stop_rgba(1, 0, 0, 0.05, 0.28)
+        c.set_source(g); c.paint(); c.restore()
+        c.move_to(sx * 40, 44); c.curve_to(sx * 56, 54, sx * 84, 54, sx * 98, 42)            # rotule (pli du genou) au bord de la couvertine
+        c.set_source_rgba(0.85, 0.8, 1, 0.22); c.set_line_width(4); c.stroke()
+        PS.folds(c, [((sx * 22, -4), (sx * 46, 8), (sx * 70, 2))], (0, 0, 0), 0.3, 3)
+    return tapk
+
+
+def seated_chair_t(c, p, t, sh):
+    """Assis sur la chaise de camping (copie locale de persos.seated « avant ») avec les jambes refaites."""
+    c.save(); c.translate(0, 262)
+    PS.person(c, dict(p, x=0, y=0, s=1.0), t, sh, legs=False)
+    c.restore()
+    seated_legs(c, p, t, sh, 196)
+
+
 def seated_ledge(c, p, t, sh):
-    """Assis sur un muret, de face (ou de dos) : cuisses raccourcies vers nous, genoux écartés, mollets dans le vide."""
+    """v10 : assis sur le muret, de face. Cuisses vues en raccourci posées SUR la couvertine (elles avancent vers nous),
+    genoux au bord de la couvertine, tibias verticaux, pieds à plat sur deux caisses de lait (le muret fait ~1 m)."""
     c.save(); c.translate(0, 262)
     PS.person(c, dict(p, x=0, y=0, s=1.0), t, sh, legs=False)
     c.restore()
     if p.get("back"):
         return
-    pants = lit(p["pants"], sh * 1.1, 0.01)
-    sw = 0.13 * math.sin(t * 1.5 + p["seed"])
-    for sx in (-1, 1):
-        a = sw * sx * 0.6 + sx * 0.05
-        knee = (sx * 64, 58)
-        ank = (knee[0] + math.sin(a) * 150, knee[1] + math.cos(a) * 150)           # mollets raccourcis (jambes moins longues)
-        PS.chain(c, [(knee, ank, 62, 50)], lit(pants, 0.92))
-        PS.chain(c, [((sx * 36, -4), knee, 84, 72)], pants)
-        piece(c, lambda: ell(c, knee[0], knee[1] - 2, 38, 28), lit(pants, 1.12, 0.012), lw=2.6, shadow=False)
-        PS.folds(c, [((sx * 40, 4), (sx * 56, 18), (sx * 70, 40))], (0, 0, 0), 0.3, 3)
-        K.sneaker(c, ank[0] + sx * 3, ank[1] + 26, sx, p["shoes"])
-    if p.get("skip_arm") == 1:                                                        # avant-bras droit + main posée sur la cuisse, par-dessus le jean
+    tapk = seated_legs(c, p, t, sh, SEAT_FOOT, wall_shadow=True)
+    if p.get("skip_arm") == 1:                                                                # avant-bras droit + main posée sur la cuisse
         q = PS.pose(p, t)
         bulk = 6
-        tap = 6 * nod_amt(t)
         el = (122 + bulk, -362 + 262 + q["bounce"] * 0.5)
-        hd = (80, 14 - tap)
+        hd = (62, 4 - tapk)
         PS.chain(c, [(el, hd, 50, 44)], lit(p["fit"], sh))
-        rim(c, lambda: seg_path(c, el, hd, 50, 44), 40, 180, 1.0, 0.2)
+        body_light(c, lambda: seg_path(c, el, hd, 50, 44), 262)
+        rim(c, lambda: seg_path(c, el, hd, 50, 44), -175, 175, 1.3, 0.12)
         draw_hand_t(c, hd[0], hd[1], p["skin"], 1)
+
+
+def milk_crates(c, x, yb, w=250, hh=88):
+    """Deux caisses de lait empilées devant le muret : le repose-pieds du hero."""
+    for k in range(2):
+        y1 = yb - k * hh
+        col = (0.15, 0.16, 0.24) if k == 0 else (0.18, 0.19, 0.28)
+        piece(c, lambda: rrect(c, x - w / 2, y1 - hh, w, hh, 8), col, lw=3.2, shadow=(k == 0))
+        for i in range(5):
+            c.rectangle(x - w / 2 + 16 + i * (w - 32) / 5, y1 - hh + 18, (w - 32) / 5 - 12, hh - 34); c.set_source_rgba(0, 0, 0, 0.5); c.fill()
+        c.move_to(x - w / 2 + 6, y1 - hh + 7); c.line_to(x + w / 2 - 6, y1 - hh + 7); c.set_source_rgba(1, 0.8, 0.55, 0.3); c.set_line_width(3); c.stroke()
+    piece(c, lambda: (c.move_to(x - w / 2, yb - 2 * hh), c.line_to(x + w / 2, yb - 2 * hh), c.line_to(x + w / 2 - 14, yb - 2 * hh - 22), c.line_to(x - w / 2 + 14, yb - 2 * hh - 22), c.close_path()),
+          (0.24, 0.25, 0.36), lw=3, shadow=False)                                              # dessus de la caisse (vu d'en haut)
 
 
 def draw_member(c, p, t, sh):
@@ -1310,9 +1377,12 @@ def draw_member(c, p, t, sh):
         c.save(); c.translate(p["x"], p["y"] - 200 * sc); c.scale(sc, sc)
         c.save(); c.scale(1, 0.2); c.translate(0, 262 * 5); glow(c, 0, 0, 230, (0, 0, 0), 0.6); c.restore()
         PS_camping_chair(c, True, p["chair"]); camping_chair_t(c, False, p["chair"])
-        PS.seated(c, p, t, sh, "avant")
+        seated_chair_t(c, p, t, sh)
         c.restore()
     elif kind == "parapet":
+        if not p.get("back"):
+            c.save(); c.translate(p["x"], PAR_BASE + 16); c.scale(1, 0.2); glow(c, 0, 0, 200, (0, 0, 0), 0.55); c.restore()
+            milk_crates(c, p["x"], PAR_BASE + 16, 250 * p["s"], (p["y"] + SEAT_FOOT * p["s"] + 11 - PAR_BASE - 16) / -2.0)
         c.save(); c.translate(p["x"], p["y"]); c.scale(p["s"], p["s"])
         seated_ledge(c, p, t, sh)
         c.restore()
@@ -1455,11 +1525,46 @@ def door_light(c, t):
 
 
 def hero_aura(c, t):
+    """v10 : plus de gros halo violet sur le hero (il « lavait » tout le buste) : juste un léger souffle sur les basses."""
     bass = fv(BASS, t)
     c.save(); c.set_operator(cairo.OPERATOR_ADD)
-    glow(c, 1300, 1330, 460, (0.6, 0.3, 1), 0.09 + 0.14 * bass)             # sa bulle de musique : pulse sur les basses
-    glow(c, 1300, 1250, 170, (1, 0.8, 0.55), 0.1)
+    glow(c, 1300, 1330, 380, (0.6, 0.35, 1), 0.02 + 0.05 * bass)
     c.restore()
+
+
+def floor_light_and_shadows(c, t):
+    """v10 : lumière au sol cohérente avec les sources.
+    - guirlande : une flaque chaude sous chaque ampoule (projetée sur le zinc devant le muret), pas autour des gens ;
+    - porte de l'escalier : les gens à droite ont une ombre longue qui part à l'opposé de la porte (vers nous, à gauche) ;
+    - à gauche (loin de la porte) : lune derrière à gauche + guirlande au-dessus -> ombre courte vers la droite."""
+    c.save(); c.set_operator(cairo.OPERATOR_ADD)
+    for si, (a, b, sag) in enumerate(STR[:1]):
+        n = 17
+        for i in range(1, n):
+            u = i / n
+            bx = a[0] + (b[0] - a[0]) * u
+            fy = 2060 + 60 * math.sin(u * math.pi)                              # sol à l'aplomb de la guirlande
+            fl = 0.88 + 0.12 * math.sin(t * 3 + i * 1.7 + si)
+            c.save(); c.translate(bx, fy); c.scale(1, 0.22); glow(c, 0, 0, 170, (1, 0.72, 0.4), 0.1 * fl); c.restore()
+    c.restore()
+    door = (2245, 1960)
+    for p in CAST:
+        if p["kind"] not in ("debout", "chaise"):
+            continue
+        fx, fy = p["x"], p["y"]
+        s_ = p.get("s", 1.0)
+        if fx > 1650:
+            dx, dy = fx - door[0], (fy - door[1]) * 3.0 + 120
+            L = 230 + 120 * min(1.0, 300 / max(60.0, math.hypot(fx - door[0], fy - door[1])))
+            a_ = 0.5
+        else:
+            dx, dy = 0.6, 1.0
+            L, a_ = 120, 0.35
+        ang = math.atan2(dy, dx)
+        c.save(); c.translate(fx, fy - 4); c.scale(1, 0.45); c.rotate(ang); c.translate(L * 0.5 * s_, 0); c.scale(1, 0.32)
+        glow(c, 0, 0, L * 0.62 * s_, (0.02, 0.0, 0.05), a_)
+        c.restore()
+        c.save(); c.translate(fx, fy - 4); c.scale(1, 0.18); glow(c, 0, 0, 120 * s_, (0, 0, 0), 0.5); c.restore()    # contact au sol
 
 
 def world(c, t, blur, k_shot=0):
@@ -1472,12 +1577,7 @@ def world(c, t, blur, k_shot=0):
     c.restore()
     door_light(c, t)
     smoke(c, t, 190, CHIM_TOP - 150, 0.3, 1.1)
-    c.save(); c.set_operator(cairo.OPERATOR_ADD)                           # flaque de lumière chaude de la guirlande au pied de chacun
-    for p in CAST:
-        if p["kind"] in ("debout",):
-            c.save(); c.translate(p["x"], p["y"] - 6); c.scale(1, 0.2); glow(c, 0, 0, 260, (1, 0.7, 0.4), 0.2); c.restore()
-    c.save(); c.translate(1300, 2000); c.scale(1, 0.22); glow(c, 0, 0, 520, (1, 0.7, 0.4), 0.13); c.restore()
-    c.restore()
+    floor_light_and_shadows(c, t)
     speaker(c, 1448, PAR_TOP - 30, t)
     moth_and_cat(c, t)                                                     # le chat est sur le muret : derrière les potes debout
     for p in sorted(CAST, key=lambda q: q["y"] if q["kind"] != "parapet" else 0):
@@ -1502,7 +1602,9 @@ def world(c, t, blur, k_shot=0):
 
 def far(c, t, blur):
     paint_layer(c, FAR, FAR_B, 6, blur > 0)
+    paint_layer(c, TOWER, TOWER_B, 2, blur > 0)                          # la tour reste nette et dorée même quand le fond est flou
     eiffel_dyn(c, t)
+    paint_layer(c, FARF, FARF_B, 6, blur > 0)
     plane(c, t)
     r = random.Random(9)
     c.save()
@@ -1615,6 +1717,6 @@ DURB = {"W": 12, "M": 10, "L": 8, "C": 10, "R": 8, "F": 6}
 init()
 
 if __name__ == "__main__":
-    S.run("toit", SHOTS, PATTERN, DURB, tint=(0.6, 0.3, 1))
+    S.run("toit", SHOTS, PATTERN, DURB, tint=(0.3, 0.16, 0.45))             # v10 : pulsation violette globale adoucie
     if PLANCHE:
         planche_from_stills(PLANCHE)

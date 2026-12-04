@@ -144,23 +144,24 @@ def counter(c, x, w, ytop=1150):
 
 
 def pricing(c, x, y, w, h):
-    glow(c, x + w / 2, y + h / 2, w * 0.8, (0.7, 0.85, 1), 0.22)
-    piece(c, lambda: rrect(c, x, y, w, h, 14), (0.9, 0.92, 0.95), lw=4, shadow=True)
-    piece(c, lambda: rrect(c, x + 10, y + 10, w - 20, h - 20, 8), (0.06, 0.13, 0.3), lw=3, shadow=False)
-    piece(c, lambda: rrect(c, x + 10, y + 10, w - 20, 54, 8), (0.98, 0.78, 0.18), lw=3, shadow=False)
-    txt(c, "TARIFS", x + w / 2, y + 50, 36, INK, font=FONT_B, bold=False)
-    rows = [("LAVAGE  7 kg", "4,50 €"), ("LAVAGE 14 kg", "8,00 €"), ("SÉCHAGE 10 min", "1,00 €"), ("LESSIVE", "0,80 €")]
+    """Tableau des prix (sans marque). v7 : compact, posé au-dessus du changeur, hors de la zone du titre dans tous les plans."""
+    glow(c, x + w / 2, y + h / 2, w * 0.8, (0.7, 0.85, 1), 0.18)
+    piece(c, lambda: rrect(c, x, y, w, h, 12), (0.9, 0.92, 0.95), lw=4, shadow=True)
+    piece(c, lambda: rrect(c, x + 8, y + 8, w - 16, h - 16, 7), (0.06, 0.13, 0.3), lw=3, shadow=False)
+    piece(c, lambda: rrect(c, x + 8, y + 8, w - 16, 44, 7), (0.98, 0.78, 0.18), lw=3, shadow=False)
+    txt(c, "TARIFS", x + w / 2, y + 42, 30, INK, font=FONT_B, bold=False)
+    rows = [("LAVAGE 7 kg", "4,50 €"), ("LAVAGE 14 kg", "8,00 €"), ("SÉCHAGE", "1,00 €"), ("LESSIVE", "0,80 €")]
     for i, (a, b) in enumerate(rows):
-        yy = y + 106 + i * 40
-        txt(c, a, x + 30, yy, 24, (0.96, 0.97, 1), align="l")
-        txt(c, b, x + w - 30, yy, 24, (1, 0.88, 0.35), align="r")
-        c.move_to(x + 30, yy + 12); c.line_to(x + w - 30, yy + 12); c.set_source_rgba(1, 1, 1, 0.18); c.set_line_width(2); c.stroke()
+        yy = y + 84 + i * 33
+        txt(c, a, x + 18, yy, 15, (0.96, 0.97, 1), align="l")
+        txt(c, b, x + w - 18, yy, 15, (1, 0.88, 0.35), align="r")
+        c.move_to(x + 20, yy + 10); c.line_to(x + w - 20, yy + 10); c.set_source_rgba(1, 1, 1, 0.18); c.set_line_width(2); c.stroke()
 
 
 def neon_sign(c, x, y):
-    for xx in (x - 250, x + 250):                                 # supports
+    for xx in (x - 220, x + 220):                                 # supports
         c.move_to(xx, y - 84); c.line_to(xx, 462); c.set_source_rgb(*INK); c.set_line_width(3); c.stroke()
-    for text, size, yy in (("LAVERIE", 100, y), ("24h/24", 46, y + 58)):
+    for text, size, yy in (("LAVERIE", 88, y), ("24h/24", 42, y + 52)):
         c.save(); c.select_font_face(FONT_B, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_NORMAL); c.set_font_size(size)
         e = c.text_extents(text)
         c.new_path(); c.move_to(x - e.x_advance / 2, yy); c.text_path(text)
@@ -211,7 +212,7 @@ def changeur(c, x, yb, w, h):
 
 
 def pictos(c):
-    x, y = 1750, 900                                              # interdiction de fumer
+    x, y = 1500, 905                                              # interdiction de fumer
     piece(c, lambda: circle(c, x, y, 37), (0.97, 0.97, 0.97), lw=3, shadow=False)
     c.set_source_rgb(0.1, 0.1, 0.12); c.rectangle(x - 22, y - 5, 34, 9); c.fill()
     c.set_source_rgb(0.95, 0.5, 0.1); c.rectangle(x + 12, y - 5, 10, 9); c.fill()
@@ -337,7 +338,7 @@ def build_bg():
     changeur(c, 1560, FLOOR0, 150, 495)
     pictos(c)
     window(c)
-    for (px, py, ang) in ((1545, 760, 0.04), (1630, 790, -0.05)):                                                             # règlement punaisé
+    for (px, py, ang) in ((1150, 790, 0.04), (1395, 800, -0.05)):                                                             # règlement punaisé
         c.save(); c.translate(px, py); c.rotate(ang)
         piece(c, lambda: c.rectangle(0, 0, 70, 96), (0.97, 0.96, 0.9), lw=2.5, shadow=True)
         for k in range(6):
@@ -352,9 +353,9 @@ def build_bg():
         piece(c, lambda cx=cx: rrect(c, cx - 290, 396, 580, 50, 8), (0.78, 0.8, 0.86), lw=3.5, shadow=True)
         for yy in (404, 424):
             piece(c, lambda cx=cx, yy=yy: rrect(c, cx - 270, yy, 540, 14, 7), (1, 1, 1), lw=2.2, shadow=False)
-    clock(c, 1670, 650, 60)
-    pricing(c, 1100, 738, 430, 250)
-    neon_sign(c, 1330, 640)
+    clock(c, 1000, 640, 54)
+    pricing(c, 1546, 600, 224, 222)
+    neon_sign(c, 1300, 640)
 
 
 build_bg()
@@ -418,13 +419,66 @@ def live_machines(c, t):
         hublot_live(c, cx, cy, r, state, seed, t, kind)
 
 
+# lumière des personnages : liseré froid des néons des deux côtés (plus de violet à gauche / orange à droite), discret
+# pour que le haut du bras et l'avant-bras restent de la même valeur (plus d'« anneau au coude »)
+PS.RIM.update(l=(0.78, 0.9, 1.0), r=(0.82, 0.92, 1.0), k=0.2)
+
+
+def lights_k(t):
+    """Événement d'ouverture (0-2 s) : les néons sautent (coupure), le local tombe dans le noir —
+    il ne reste que les hublots et l'écran du hero — puis tout se rallume d'un coup avec un flash."""
+    if t < 0.22:
+        return 1.0
+    if t < 0.32:
+        return 0.15
+    if t < 0.4:
+        return 0.9
+    if t < 1.05:
+        return 0.12
+    if t < 1.25:
+        return 1.35 - 0.35 * (t - 1.05) / 0.2
+    return 1.0
+
+
+def blackout(c, t):
+    k = lights_k(t)
+    if k >= 0.99:
+        return
+    c.save(); c.identity_matrix()
+    if k < 1:
+        c.set_source_rgba(0.0, 0.01, 0.04, 0.78 * (1 - k)); c.paint()
+    else:
+        c.set_operator(cairo.OPERATOR_ADD); c.set_source_rgba(0.85, 0.93, 1, 0.25 * (k - 1)); c.paint()
+    c.restore()
+    if k < 1:                                                       # ce qui éclaire encore dans le noir
+        c.save(); c.set_operator(cairo.OPERATOR_ADD)
+        for (cx, cy, r, state, seed, kind) in HUBLOTS:
+            if state != "off":
+                glow(c, cx, cy, r * 1.5, (1, 0.62, 0.3) if kind == "dry" else (0.45, 0.7, 1), 0.3 * (1 - k))
+        glow(c, 1262, 1520, 150, (0.6, 0.7, 1), 0.45 * (1 - k))    # écran du téléphone du hero
+        glow(c, 1310, 1270, 120, (0.6, 0.7, 1), 0.18 * (1 - k))    # qui remonte sur son visage
+        c.restore()
+
+
+def hublot_spill(c, t):
+    """Les hublots allumés éclairent un peu le sol devant les machines (ambre pour les séchoirs, bleu pour les lave-linge)."""
+    c.save(); c.set_operator(cairo.OPERATOR_ADD)
+    for (cx, cy, r, state, seed, kind) in HUBLOTS:
+        if state == "off" or cy < FLOOR0 - 400:
+            continue
+        col = (1, 0.66, 0.36) if kind == "dry" else (0.5, 0.75, 1)
+        c.save(); c.translate(cx, FLOOR0 + 60); c.scale(1, 0.22); glow(c, 0, 0, r * 2.2, col, 0.16); c.restore()
+    c.restore()
+
+
 def tubes_glow(c, t):
     """Lumière blanche des néons (un tube grésille de temps en temps)."""
     c.save(); c.set_operator(cairo.OPERATOR_ADD)
+    kk = min(1.0, lights_k(t))
     for i, (cx, cy, w) in enumerate(TUBES):
-        k = 1.0
+        k = kk
         if i == 1:
-            k = 0.82 + 0.18 * (math.sin(t * 23) > -0.2) * (1 if int(t * 1.1) % 6 else 0.5)
+            k = kk * (0.82 + 0.18 * (math.sin(t * 23) > -0.2) * (1 if int(t * 1.1) % 6 else 0.5))
         c.save(); c.translate(cx, cy); c.scale(1, 0.22); glow(c, 0, 0, w * 0.75, (0.85, 0.94, 1), 0.34 * k); c.restore()
         c.move_to(cx - w * 0.4, cy + 18); c.line_to(cx + w * 0.4, cy + 18); c.line_to(cx + w * 0.75, FLOOR0 - 40); c.line_to(cx - w * 0.75, FLOOR0 - 40); c.close_path()
         c.set_source(lg(0, cy, 0, FLOOR0, (0, 0.8, 0.92, 1, 0.03 * k), (1, 0.8, 0.92, 1, 0.0))); c.fill()
@@ -433,12 +487,14 @@ def tubes_glow(c, t):
 
 
 def floor_streaks(c, t):
+    """Reflet de chaque néon sur le carrelage : une seule traînée verticale douce, juste sous le tube (plus de pile d'ovales)."""
+    kk = min(1.0, lights_k(t))
     c.save(); c.set_operator(cairo.OPERATOR_ADD)
     for i, (cx, cy, w) in enumerate(TUBES):
-        for k in range(10):
-            y = FLOOR0 + 90 + k * 70
-            wd = 160 - k * 5 + 12 * math.sin(t * 1.6 + k)
-            c.save(); c.translate(cx, y); c.scale(1, 0.1); glow(c, 0, 0, wd * 1.9, (0.85, 0.95, 1), 0.3 * (1 - k / 11)); c.restore()
+        g = lg(0, FLOOR0 + 40, 0, WH, (0, 0.85, 0.95, 1, 0.16 * kk), (0.6, 0.85, 0.95, 1, 0.05 * kk), (1, 0.85, 0.95, 1, 0))
+        c.save(); c.translate(cx, 0); c.scale(1.0, 1.0)
+        c.move_to(-90, FLOOR0 + 40); c.line_to(90, FLOOR0 + 40); c.line_to(170, WH); c.line_to(-170, WH); c.close_path()
+        c.set_source(g); c.fill(); c.restore()
     c.restore()
 
 
@@ -579,15 +635,18 @@ def caution(c, x, y, s):
     c.restore()
 
 
+BENCH_FLOOR = 168                    # hauteur d'assise : tibia + basket des persos (avant : 226, jambes trop longues)
+
+
 def bench(c, cx, ys, w, front):
     """Banc de laverie : assise plastique bleue sur tubes métalliques. front=False : dossier + pieds (avant les persos)."""
     if not front:
-        gshadow(c, cx, ys + 226, w * 0.62, 26, 0.6)
-        for sx in (-1, 1):
-            bx = cx + sx * (w / 2 - 48)
-            bar(c, bx, ys + 30, bx - sx * 6, ys + 224, (0.7, 0.72, 0.78), 13)
-            bar(c, bx + 26 * sx, ys + 30, bx + 24 * sx, ys + 224, (0.62, 0.65, 0.72), 11)
-            piece(c, lambda bx=bx: rrect(c, bx - 28, ys + 220, 68, 10, 4), (0.15, 0.16, 0.2), lw=2.5, shadow=False)
+        gshadow(c, cx, ys + BENCH_FLOOR, w * 0.6, 22, 0.6)
+        for sx in (-1, 1):                                          # un seul pied par extrémité, bien à l'écart des jambes des persos
+            bx = cx + sx * (w / 2 - 34)
+            bar(c, bx, ys + 30, bx, ys + BENCH_FLOOR - 6, (0.74, 0.76, 0.82), 14)
+            piece(c, lambda bx=bx: rrect(c, bx - 34, ys + BENCH_FLOOR - 8, 68, 10, 4), (0.15, 0.16, 0.2), lw=2.5, shadow=False)
+        piece(c, lambda: rrect(c, cx - w / 2 + 40, ys + 44, w - 80, 14, 5), (0.2, 0.22, 0.28), lw=2.5, shadow=False)    # longeron sous l'assise
         piece(c, lambda: rrect(c, cx - w / 2 + 6, ys - 175, w - 12, 34, 12), (0.17, 0.35, 0.58), lw=3.5, shadow=False)
         piece(c, lambda: rrect(c, cx - w / 2 + 6, ys - 132, w - 12, 34, 12), (0.2, 0.4, 0.65), lw=3.5, shadow=False)
         for sx in (-1, 1):
@@ -603,20 +662,22 @@ def pal(**kw):
     return p
 
 
-HERO = pal(role="listener", x=1310, y=1590, s=1.05, seed=2.3, outfit="survet", fit=(0.12, 0.12, 0.15), stripe="blanc", pants=BLACKS[2], shoes=ACCENTS["blanc"],
-           skin=SKINS["metisse"], hair="boucles_mi", hc=(0.13, 0.075, 0.045), hat=None, beard="bouc", armrest=True, phone_hand=True)
-P_LEFT = pal(role="scroll", x=1052, y=1590, s=0.98, seed=4.1, outfit="doudoune", fit=BLACKS[1], pants=BLACKS[0], shoes=ACCENTS["orange"], skin=SKINS["ebene"],
-             hair="buzz", hat="bonnet", hatcol="noir", beard="rase")
-P_RIGHT = pal(role="rit", x=1560, y=1590, s=0.99, seed=1.3, outfit="coupevent", fit=BLACKS[3], pants=BLACKS[4], shoes=ACCENTS["rouge"], skin=SKINS["claire"],
-              hair="taper", hc=HAIRCOLS["chatain"], hat="casquette", hatcol="beige", beard=None)
-P_TALK = pal(role="talker", x=240, y=1600, s=0.84, seed=3.2, view="profil", facing=1, outfit="doudoune", fit=BLACKS[4], pants=BLACKS[2], shoes=ACCENTS["blanc"],
+# v7 : coupe du hero remplacée (l'ancienne est INTERDITE par Noë), tenues variées (2 doudounes, 2 sweats, 2 survêts, 1 coupe-vent),
+# trio du banc espacé (coudes qui ne se touchent plus), mains posées sur les genoux.
+HERO = pal(role="listener", x=1310, y=1590, s=1.05, seed=2.3, outfit="survet", fit=(0.11, 0.11, 0.12), stripe="blanc", pants=BLACKS[2], shoes=ACCENTS["blanc"],
+           skin=SKINS["metisse"], hair="taper", hc=HAIRCOLS["noir"], hat=None, beard="bouc", armrest=True, phone_hand=True, spread=60)
+P_LEFT = pal(role="scroll", x=980, y=1590, s=0.98, seed=4.1, outfit="doudoune", fit=BLACKS[1], pants=BLACKS[0], shoes=ACCENTS["orange"], skin=SKINS["ebene"],
+             hair="buzz", hat="bonnet", hatcol="noir", beard="rase", spread=54)
+P_RIGHT = pal(role="rit", x=1640, y=1590, s=0.99, seed=1.3, outfit="sweat", fit=BLACKS[3], pants=BLACKS[4], shoes=ACCENTS["rouge"], skin=SKINS["claire"],
+              hair="taper", hc=HAIRCOLS["chatain"], hat="casquette", hatcol="beige", beard=None, spread=66)
+P_TALK = pal(role="talker", x=240, y=1600, s=0.84, seed=3.2, view="profil", facing=1, outfit="sweat", fit=BLACKS[4], pants=BLACKS[2], shoes=ACCENTS["blanc"],
              skin=SKINS["mate"], hair="taper", hat=None, beard="courte")
-P_LISTEN = pal(role="listen2", x=548, y=1600, s=0.84, seed=6.6, view="profil", facing=-1, outfit="coupevent", fit=BLACKS[0], pants=BLACKS[3], shoes=ACCENTS["gris"],
+P_LISTEN = pal(role="vaper", x=548, y=1600, s=0.84, seed=6.6, view="profil", facing=-1, outfit="doudoune", fit=BLACKS[0], pants=BLACKS[3], shoes=ACCENTS["gris"],
                skin=SKINS["foncee"], hair="buzz", hat="bonnet", hatcol="rouge", beard=None)
 P_FOLD = pal(role="plie", x=800, y=1710, s=0.9, seed=5.5, outfit="survet", fit=BLACKS[3], pants=BLACKS[1], shoes=ACCENTS["beige"], skin=SKINS["doree"],
              hair="boucles", hat=None, stripe="gris", beard="rase")
-P_PHONE = pal(role="appel", x=1950, y=1570, s=0.86, seed=8.4, turn=-0.3, outfit="doudoune", fit=BLACKS[2], pants=BLACKS[4], shoes=ACCENTS["blanc"], skin=SKINS["metisse"],
-              hair="taper", hat="casquette", hatcol="vert", beard="courte")
+P_PHONE = pal(role="appel", x=1950, y=1570, s=0.86, seed=8.4, turn=-0.3, outfit="coupevent", fit=BLACKS[2], pants=BLACKS[4], shoes=ACCENTS["blanc"], skin=SKINS["metisse"],
+              hair="bouclettes", hat="casquette", hatcol="vert", beard="courte")
 
 # rôle « plie » : il plie une serviette (mains écartées, serviette suspendue entre les deux)
 _pose0 = PS.pose
@@ -646,8 +707,18 @@ def _pose(p, t):
         q["mouth"] = 0.1 + 0.9 * burst
         q["eyes"] = 0.0 if burst > 0.3 else 1.0
         q["smile"] = 0.75
+        sp = p.get("spread", 60)                                    # v7 : les deux mains posées sur SES genoux (plus de bras qui part sur le hero)
+        q["arms"] = {sx: ("libre", (sx * (sp + 4), -236 - 4 * burst)) for sx in (-1, 1)}
+        q["lean"] = 0.02 * math.sin((t + p["seed"]) * 26) * burst
         return q
-    return _pose0(p, t)
+    if role == "appel":                                             # v7 : téléphone à l'oreille (avant-bras raccourci), l'autre main visible le long du corps
+        q = _pose0(p, t)
+        q["arms"] = {-1: ("pend", None), 1: ("tient", (74, -524))}
+        return q
+    q = _pose0(p, t)
+    if role == "listener" and p.get("armrest"):                     # v7 : hero, main droite posée sur son genou (plus sur le genou du voisin)
+        q["arms"][1] = ("libre", (p.get("spread", 60) + 4, -236))
+    return q
 
 
 PS.pose = _pose
@@ -684,25 +755,81 @@ def person_any(c, p, t, shade=1.0):
     _FOLD["on"] = None
 
 
+def seated_legs(c, p, shade):
+    """Jambes assises (copie locale, v7) : cuisse vue en raccourci posée SUR l'assise, genou au bord avant de l'assise,
+    tibia vertical jusqu'au sol, basket à plat. Origine = milieu de l'assise (y=0), bord avant de l'assise à y=+36."""
+    pants = PS.lit(p["pants"], shade * 1.1, 0.01)
+    sp = p.get("spread", 60)
+    floor = BENCH_FLOOR / p["s"] + 10                                # le pied est un peu devant le pied du banc : un peu plus bas à l'écran
+    for sx in (-1, 1):
+        kx = sx * sp
+        ank = (kx + sx * 3, floor - 44)
+        gshadow(c, ank[0] + sx * 4, floor + 2, 58, 9, 0.6)
+        PS.chain(c, [((kx, 28), ank, 58, 52)], PS.lit(pants, 0.9))                 # tibia vertical
+        if p.get("stripe"):
+            c.move_to(kx + sx * 25, 40); c.line_to(ank[0] + sx * 22, ank[1] - 8)
+            c.set_source_rgba(*ACCENTS.get(p["stripe"], (1, 1, 1)), 0.85); c.set_line_width(5); c.stroke()
+        PS.chain(c, [((ank[0], ank[1] - 6), (ank[0], ank[1] + 4), 58, 58)], PS.lit(pants, 0.78), 3)
+        PS.sneaker(c, ank[0] + sx * 2, ank[1] + 32, sx, p["shoes"])
+        PS.chain(c, [((sx * 34, -18), (kx, 16), 70, 64)], pants)                    # cuisse en raccourci, posée sur l'assise
+        piece(c, lambda kx=kx: ell(c, kx, 20, 34, 24), PS.lit(pants, 1.12, 0.01), lw=3, shadow=False)   # genou au bord de l'assise
+        c.move_to(kx - 24, 34); c.curve_to(kx - 8, 40, kx + 8, 40, kx + 24, 34); c.set_source_rgba(0, 0, 0, 0.35); c.set_line_width(3); c.stroke()
+
+
 def seated_at(c, p, t, cx, ys, shade=1.0):
     c.save(); c.translate(cx, ys); c.scale(p["s"], p["s"])
     _FOLD["on"] = p.get("role")
-    PS.seated(c, dict(p, x=0, y=0, s=1.0), t, shade, "avant")
+    seated_legs(c, p, shade)                                         # jambes d'abord : le bas du blouson recouvre le haut des cuisses
+    c.save(); c.translate(0, 262)
+    PS.person(c, dict(p, x=0, y=0, s=1.0), t, shade, legs=False)
+    knee_hands(c, p, t, shade)
+    c.restore()
     _FOLD["on"] = None
     c.restore()
 
 
+def knee_hands(c, p, t, shade):
+    """Mains posées sur les genoux : persos.py dessine la bande du bas du blouson PAR-DESSUS l'avant-bras ;
+    on redessine ici l'avant-bras et la main au premier plan (même calcul que persos.person)."""
+    q = PS.pose(p, t)
+    bulk = {"doudoune": 18, "coupevent": 6}.get(p.get("outfit"), 0)
+    sw = {"doudoune": (66, 58, 50), "coupevent": (58, 50, 44)}.get(p.get("outfit"), (54, 48, 42))
+    c.save(); c.translate(0, -262 + q["bounce"]); c.rotate(q["lean"]); c.translate(0, 262 - q["bounce"] * 0.5)
+    for sx in (-1, 1):
+        mode, tg = q["arms"][sx]
+        if mode != "libre" or tg[1] < -290:
+            continue
+        sh = (sx * (94 + bulk * 0.8), -440)
+        el, hd = PS.ik(sh, tg, 114, 108, side=sx)
+        if el[1] < sh[1] + 70:
+            el = (sx * (122 + bulk), -362)
+        PS.chain(c, [(el, hd, sw[1], sw[2])], PS.lit(p["fit"], shade))
+        PS.draw_hand(c, hd[0], hd[1], p["skin"], sx)
+    c.restore()
+
+
+_glow0 = PS.glow
+
+
+def _glow_soft(c, x, y, r, col, a):
+    """Halo du téléphone du hero adouci (blouson qui virait au bleu-violet)."""
+    _glow0(c, x, y, r, col, a * (0.45 if col[2] > 0.9 and col[0] < 0.7 else 1.0))
+
+
 def bench_group(c, t):
-    cx, ys, w = 1310, 1590, 800
+    cx, ys, w = 1310, 1590, 1000
     bench(c, cx, ys, w, False)
     for p in (P_LEFT, P_RIGHT, HERO):
+        if p is HERO:
+            PS.glow = _glow_soft
         seated_at(c, p, t, p["x"], ys, 1.0 if p is HERO else 0.97)
+        PS.glow = _glow0
 
 
 def fx_hero(c, t):
+    """Lumière sur le hero : la même lumière blanche froide que les néons (plus de halo violet), pulsée très légèrement sur la basse."""
     c.save(); c.set_operator(cairo.OPERATOR_ADD)
-    glow(c, 1310, 1290, 260, (0.85, 0.93, 1), 0.07)
-    glow(c, 1310, 1330, 320, (0.6, 0.3, 1), 0.04 + 0.12 * fv(K.BASS, t))
+    glow(c, 1310, 1290, 260, (0.85, 0.93, 1), (0.05 + 0.03 * fv(K.BASS, t)) * lights_k(t))
     c.restore()
 
 
@@ -724,34 +851,36 @@ def world(c, t, blur=0):
     street_car(c, t)
     tubes_glow(c, t)
     floor_streaks(c, t)
+    hublot_spill(c, t)
     dust(c, t)
     items = [
         (1570, lambda: person_any(c, P_PHONE, t, 0.96)),
         (1600, lambda: PS.person(c, P_TALK, t, 0.97)),
         (1601, lambda: PS.person(c, P_LISTEN, t, 0.97)),
         (1710, lambda: person_any(c, P_FOLD, t, 1.0)),
-        (1850, lambda: caution(c, 975, 1850, 0.8)),
-        (1822, lambda: bench_group(c, t)),
-        (1860, lambda: bag_check(c, 905, 1880, 0.62)),
-        (1960, lambda: basket(c, 1105, 1960, 0.8)),
-        (1915, lambda: duffel(c, 1690, 1915, 0.7)),
+        (1900, lambda: caution(c, 690, 1900, 0.8)),
+        (1780, lambda: bench_group(c, t)),
+        (1905, lambda: bag_check(c, 835, 1905, 0.62)),
+        (1960, lambda: basket(c, 1150, 1960, 0.8)),
+        (1935, lambda: duffel(c, 1800, 1935, 0.7)),
         (2030, lambda: cart_wire(c, 1920, 2030, 0.86)),
         (1990, lambda: cart_canvas(c, 420, 2010, 0.8)),
     ]
     for _, f in sorted(items, key=lambda a: a[0]):
         f()
     fx_hero(c, t)
+    blackout(c, t)
 
 
 # ------------------------------------------------------------------ plans
 # nom : (centre x, centre y, zoom début, zoom fin, flou de l'arrière-plan, panoramique)
 CAM = {
     "W": (1445, 1140, 0.95, 1.02, 0, 50),
-    "M": (1310, 1395, 1.55, 1.68, 1, 30),
+    "M": (1310, 1425, 1.55, 1.68, 1, 30),
     "L": (535, 1340, 1.34, 1.42, 1, 30),
     "C": (1310, 1260, 3.0, 3.25, 2, 10),
-    "R": (1455, 1385, 1.55, 1.65, 1, 25),
-    "F": (2040, 1150, 2.0, 2.1, 2, 30),
+    "R": (1400, 1428, 1.55, 1.65, 1, 25),
+    "F": (2030, 1150, 2.0, 2.1, 2, 30),
 }
 SHOTS = {k: S.zoom_shot((lambda c, t, b=v[4]: world(c, t, b)), v[0], v[1], v[2], v[3], v[5]) for k, v in CAM.items()}
 PATTERN = ["W", "M", "L", "C", "R", "F", "W", "C", "L", "M", "R", "C"]
@@ -786,6 +915,11 @@ def planche(path, t0=13.0):
         sc_.select_font_face("DejaVu Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD); sc_.set_font_size(26); sc_.set_source_rgb(1, 1, 0.3)
         sc_.move_to(24 + (i % 3) * (W * sc + 10), 40 + (i // 3) * (H * sc + 20)); sc_.show_text(n)
     sheet.write_to_png(path)
+    for (n, t) in (("W", 0.7), ("W", 1.1)):                           # ouverture : la coupure des néons puis le rallumage
+        c = cairo.Context(surf); c.set_source_rgb(0.04, 0.035, 0.07); c.paint()
+        c.save(); SHOTS[n](c, t, 0.0); c.restore()
+        caption(c, t)
+        surf.flush(); surf.write_to_png(f"{base}_ouverture_{str(t).replace('.', 's')}.png")
 
 
 if __name__ == "__main__":

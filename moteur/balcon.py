@@ -490,31 +490,50 @@ def rail_layer(c, t):
     c.move_to(PX_L - 8, RAIL_TOP - 4); c.line_to(PX_R + 8, RAIL_TOP - 4); c.set_source_rgba(1, 0.78, 0.5, 0.5); c.set_line_width(3); c.stroke()
 
 
+def persp(x, y, k):
+    """Point (x, y) du plan de la rambarde, ramené k fois plus près de la caméra (point de fuite unique = (540, HOR))."""
+    return 540 + (x - 540) * k, HOR + (y - HOR) * k
+
+
 def pier(c, t, left=True):
-    """Pilier de pierre qui ferme le balcon de chaque côté (avec chaperon)."""
-    x = -400 if left else PX_R
-    w = PX_L + 400 if left else 600
-    top, bot = 470, RAIL_BASE + 14
-    piece(c, lambda: c.rectangle(x, top, w, bot - top), STONE, lw=3.5, shadow=False)
+    """Tour 4 (perspective) : les « piliers » deviennent les deux murs de retour du balcon (loggia), vus en fuyante.
+    Leurs arêtes (chaperon, socle, joints) filent toutes vers le point de fuite (540, HOR) : la dalle du balcon est
+    enfin bornée à gauche et à droite, comme le tapis et les joints du sol."""
     edge = PX_L if left else PX_R
-    g = cairo.LinearGradient(edge, 0, edge + (-120 if left else 120), 0)
-    g.add_color_stop_rgba(0, 0, 0, 0, 0.0); g.add_color_stop_rgba(1, 0, 0, 0, 0.5)
-    c.save(); c.rectangle(x, top, w, bot - top); c.clip(); c.set_source(g); c.paint(); c.restore()
-    for yy in range(top + 40, bot, 52):
-        c.move_to(x, yy); c.line_to(x + w, yy); c.set_source_rgba(0, 0, 0, 0.22); c.set_line_width(2); c.stroke()
-    piece(c, lambda: c.rectangle(x - 10 if left else edge - 14, top - 18, w + 24, 24), STONE_L, lw=3, shadow=False)          # chaperon
-    piece(c, lambda: c.rectangle(x - 10 if left else edge - 14, bot - 26, w + 24, 26), lit(STONE_L, 0.85), lw=3, shadow=False)   # socle
+    top, bot = 470, RAIL_BASE + 14
+    KM = 4.0                                                    # jusqu'à la caméra (bien au-delà du cadre)
+    def face(y0, y1, k0=1.0, k1=KM):
+        c.move_to(*persp(edge, y0, k0)); c.line_to(*persp(edge, y0, k1)); c.line_to(*persp(edge, y1, k1)); c.line_to(*persp(edge, y1, k0)); c.close_path()
+    piece(c, lambda: face(top, bot), STONE, lw=3.5, shadow=False)
+    c.save(); face(top, bot); c.clip()
+    x_far, x_near = persp(edge, 0, 1)[0], persp(edge, 0, 1.6)[0]
+    g = cairo.LinearGradient(x_far, 0, x_near, 0)              # fond du mur dans l'ombre, partie proche éclairée par l'appartement
+    g.add_color_stop_rgba(0, 0, 0, 0, 0.45); g.add_color_stop_rgba(1, 1, 0.72, 0.42, 0.10)
+    c.set_source(g); c.paint()
+    for yy in range(top + 40, bot, 52):                          # joints d'assise : fuyantes
+        c.move_to(*persp(edge, yy, 1)); c.line_to(*persp(edge, yy, KM)); c.set_source_rgba(0, 0, 0, 0.22); c.set_line_width(2); c.stroke()
+    c.restore()
+    piece(c, lambda: face(top - 18, top + 6), STONE_L, lw=3, shadow=False)                 # chaperon (fuyant)
+    piece(c, lambda: face(bot - 26, bot), lit(STONE_L, 0.85), lw=3, shadow=False)          # socle (fuyant)
+    c.move_to(edge, top - 18); c.line_to(edge, bot); c.set_source_rgb(*INK); c.set_line_width(5); c.stroke()     # arête du mur contre la rambarde
     if not left:
-        # tuyau de descente en zinc + colliers, applique murale allumée
-        px = edge + 46
-        piece(c, lambda: c.rectangle(px - 11, top, 22, bot - top - 26), (0.52, 0.54, 0.62), lw=3, shadow=False)
-        for yy in range(top + 90, bot - 60, 250):
-            piece(c, lambda yy=yy: c.rectangle(px - 16, yy, 32, 10), (0.3, 0.3, 0.38), lw=2.4, shadow=False)
-        c.save(); c.set_operator(cairo.OPERATOR_ADD)
-        glow(c, edge + 110, 700, 240, (1, 0.78, 0.45), 0.34 + 0.04 * math.sin(t * 1.7))
+        # tuyau de descente en zinc (vertical, posé sur le mur à k = 1.07) + colliers
+        k = 1.07
+        px = persp(edge, 0, k)[0]
+        y0, y1 = persp(edge, top, k)[1] + 10 * k, persp(edge, bot - 26, k)[1]
+        piece(c, lambda: c.rectangle(px - 11 * k, y0, 22 * k, y1 - y0), (0.52, 0.54, 0.62), lw=3, shadow=False)
+        for yy in range(int(y0 + 90), int(y1 - 60), 250):
+            piece(c, lambda yy=yy: c.rectangle(px - 16 * k, yy, 32 * k, 10 * k), (0.3, 0.3, 0.38), lw=2.4, shadow=False)
+        # applique murale allumée (fixée au mur à k = 1.16), elle éclaire le mur autour d'elle
+        k = 1.16
+        lx_, ly_ = persp(edge, 700, k)
+        c.save(); face(top, bot); c.clip(); c.set_operator(cairo.OPERATOR_ADD)
+        glow(c, lx_ - 64 * k, ly_ + 10, 240 * k, (1, 0.78, 0.45), 0.34 + 0.04 * math.sin(t * 1.7))
         c.restore()
-        c.move_to(edge + 110, 700); c.line_to(edge + 30, 700); c.set_source_rgb(*INK); c.set_line_width(7); c.stroke()
-        piece(c, lambda: (c.move_to(edge + 94, 690), c.line_to(edge + 126, 690), c.line_to(edge + 120, 740), c.line_to(edge + 100, 740), c.close_path()), (1, 0.9, 0.62), lw=3, shadow=False)
+        c.move_to(lx_, ly_); c.line_to(lx_ - 64 * k, ly_); c.set_source_rgb(*INK); c.set_line_width(7 * k); c.stroke()
+        hx_ = lx_ - 64 * k
+        piece(c, lambda: (c.move_to(hx_ - 16 * k, ly_ - 10 * k), c.line_to(hx_ + 16 * k, ly_ - 10 * k), c.line_to(hx_ + 10 * k, ly_ + 40 * k), c.line_to(hx_ - 10 * k, ly_ + 40 * k), c.close_path()), (1, 0.9, 0.62), lw=3, shadow=False)
+        c.save(); c.set_operator(cairo.OPERATOR_ADD); glow(c, hx_, ly_ + 16 * k, 110 * k, (1, 0.8, 0.5), 0.35); c.restore()
     else:
         for yy in (900, 1180):                                  # fixations de la parabole + câble
             c.rectangle(PX_L - 40, yy, 30, 8); c.set_source_rgb(*INK); c.fill()
@@ -568,23 +587,38 @@ def garland(c, t, xa=PX_L + 6, ya=468, xb=PX_R - 6, yb_=486, sag=74):
         piece(c, lambda px=px, py=py: ell(c, px, py + 28, 7, 10), (1, 0.93, 0.7), lw=1.6, shadow=False)
 
 
+CH_FRONT = 64           # tour 4 : les pieds avant de la chaise (plus près de nous) touchent le sol 64 px plus bas que les pieds arrière
+
+
 def chair_bistro(c, x, y, s=1.0, back=True):
-    """Chaise de bistrot en métal (y = sol)."""
+    """Chaise de bistrot en métal (y = sol au pied de la rambarde, sous les pieds ARRIÈRE).
+    Tour 4 (perspective) : assise vue en ellipse (on la voit d'au-dessus), pieds arrière sur la ligne de la rambarde,
+    pieds avant plus bas (plus près de la caméra) ; ombre portée au sol."""
     c.save(); c.translate(x, y); c.scale(s, s)
     col = (0.1, 0.1, 0.14)
+    c.set_line_cap(cairo.LINE_CAP_ROUND)
+    def rod(x0, y0, x1, y1, w=12, k=1.5):
+        c.move_to(x0, y0); c.line_to(x1, y1); c.set_source_rgb(*INK); c.set_line_width(w); c.stroke_preserve()
+        c.set_source_rgb(*lit(col, k)); c.set_line_width(w * 0.5); c.stroke()
     if back:
-        c.set_line_cap(cairo.LINE_CAP_ROUND)
-        for sx in (-1, 1):
-            c.move_to(sx * 128, -192); c.line_to(sx * 128, -410); c.set_source_rgb(*INK); c.set_line_width(13); c.stroke_preserve()
-            c.set_source_rgb(*lit(col, 1.5)); c.set_line_width(7); c.stroke()
+        # ombre de la chaise (la lumière vient de l'appartement, derrière la caméra : l'ombre file vers la rambarde)
+        c.save(); c.translate(0, CH_FRONT * 0.45); c.scale(1, 0.2); glow(c, 0, 0, 190, (0, 0, 0), 0.6); c.restore()
+        for sx in (-1, 1):                                       # pieds arrière (contre la rambarde)
+            rod(sx * 96, -196, sx * 104, -4, 11, 1.3)
+        for sx in (-1, 1):                                       # montants du dossier
+            rod(sx * 128, -206, sx * 128, -410, 13, 1.5)
         piece(c, lambda: rrect(c, -138, -424, 276, 30, 14), lit(col, 1.2), lw=3, shadow=False)
         for xx in (-100, -50, 50, 100):
             c.move_to(xx, -396); c.line_to(xx, -216); c.set_source_rgb(*INK); c.set_line_width(8); c.stroke()
     else:
-        piece(c, lambda: ell(c, 0, -186, 138, 30), lit(col, 1.25), lw=3, shadow=False)
-        for sx in (-1, 1):
-            c.move_to(sx * 108, -170); c.line_to(sx * 126, -4); c.set_source_rgb(*INK); c.set_line_width(12); c.stroke_preserve()
-            c.set_source_rgb(*lit(col, 1.5)); c.set_line_width(6); c.stroke()
+        # assise ronde vue d'au-dessus : bord arrière à -214, bord avant à -150 (plus bas = plus près)
+        piece(c, lambda: ell(c, 0, -182, 140, 34), lit(col, 1.25), lw=3, shadow=False)
+        c.save(); ell(c, 0, -182, 140, 34); c.clip()
+        g = cairo.LinearGradient(0, -216, 0, -148); g.add_color_stop_rgba(0, 0, 0, 0, 0.35); g.add_color_stop_rgba(1, 1, 0.8, 0.55, 0.18)
+        c.set_source(g); c.paint(); c.restore()
+        piece(c, lambda: (c.move_to(-140, -182), c.curve_to(-140, -140, 140, -140, 140, -182), c.line_to(140, -170), c.curve_to(140, -126, -140, -126, -140, -170), c.close_path()), lit(col, 0.9), lw=2.6, shadow=False)   # tranche de l'assise
+        for sx in (-1, 1):                                       # pieds avant : partent du bord avant, arrivent plus bas
+            rod(sx * 112, -150, sx * 128, CH_FRONT - 4, 12, 1.5)
     c.restore()
 
 
@@ -606,7 +640,8 @@ def side_objects(c, t, layer):
         for a in (-0.8, -0.25, 0.3, 0.85):
             leaf(c, 1000, FLOOR - 24, -math.pi / 2 + a, 46, 14, (0.15, 0.42, 0.22))
     elif layer == "mid":
-        # monstera / plante tropicale dans un seau en zinc, côté droit
+        # monstera / plante tropicale dans un seau en zinc, côté droit (tour 4 : décalée de 36 px pour ne plus rentrer dans le mur de droite en fuyante)
+        c.save(); c.translate(-36, 0)
         def seau():
             c.move_to(1032, FLOOR - 120); c.line_to(1152, FLOOR - 120); c.line_to(1132, FLOOR + 50); c.line_to(1052, FLOOR + 50); c.close_path()
         piece(c, seau, (0.5, 0.52, 0.58), lw=3.5)
@@ -619,6 +654,7 @@ def side_objects(c, t, layer):
             ex, ey = lx + 170 * math.cos(ang_), ly + 170 * math.sin(ang_)
             c.move_to(lx, ly); c.line_to(ex, ey); c.set_source_rgb(*INK); c.set_line_width(6); c.stroke_preserve(); c.set_source_rgb(0.16, 0.34, 0.2); c.set_line_width(3); c.stroke()
             leaf(c, ex - 2 * math.cos(ang_), ey - 2 * math.sin(ang_), ang_, 108, 60, (0.1 + 0.025 * (i % 3), 0.32 + 0.04 * (i % 2), 0.2), rib=True)
+        c.restore()
     else:
         # grande plante (kentia) dans un gros pot en terre, devant le pilier gauche
         pot(c, 6, FLOOR + 48, 140, 140, (0.62, 0.3, 0.2))
@@ -666,6 +702,7 @@ def floor_front(c, t):
 # ------------------------------------------------------------------ nuage de vape doux (remplace, pour ce scénario seulement, les disques à bord dur de persos)
 import persos as _PS
 from persos import ik, chain, folds, sneaker, talk_amount
+from persos import seg_path as seg_path_l
 
 
 def soft_vape_cloud(c, x, y, t, seed, k=1.0):
@@ -676,7 +713,8 @@ def soft_vape_cloud(c, x, y, t, seed, k=1.0):
     for j in range(8):                                        # tour 3 : nuage plus dense et plus large (lisible en image fixe)
         r = (36 + 30 * u + j * 9) * k
         a = max(0.0, 0.36 * (1 - u / 5.5) * (1 - j * 0.09))
-        glow(c, x + (34 * u * (j % 3 - 1) + 16 * math.sin(t * 1.5 + j)) * k, y - (70 * u + j * 16) * k, r, (0.93, 0.95, 1.0), a)
+        # tour 4 (lumière) : le nuage dérive sur le côté avec l'air de la rue au lieu de faire une auréole blanche derrière la tête
+        glow(c, x + (34 * u * (j % 3 - 1) + 16 * math.sin(t * 1.5 + j) + 70 * u + 12 * j) * k, y - (52 * u + j * 12) * k, r * 0.85, (0.93, 0.95, 1.0), a * 0.85)
 
 
 _PS.vape_cloud = soft_vape_cloud
@@ -708,12 +746,37 @@ def pose_balcon(p, t):
     elif p["role"] == "listen2":                              # pote assis : une main sur le genou, l'autre qui parle
         q["mouth"] = talk_amount(t, p["seed"])
         g = 0.5 + 0.5 * math.sin(t * 2.4 + p["seed"])
-        q["arms"] = {-1: ("libre", (-60, -236)), 1: ("libre", (56 + 14 * g, -400 - 34 * g))}
+        q["arms"] = {-1: ("libre", (-62, -224)), 1: ("libre", (56 + 14 * g, -400 - 34 * g))}
         q["brow"] = 0.4 * g
     return q
 
 
 _PS.pose = pose_balcon
+
+
+# ------------------------------------------------------------------ « anneau au coude » (tour 4, retour de Noë), pour ce scénario seulement
+# Dans persos.person, le contour des manches est tracé segment par segment : le bout rond du haut du bras se voit
+# comme un cercle sur l'avant-bras (l'« anneau »). Copie locale de person() (persos.py n'est pas modifié) où ce
+# contour est effacé à l'intérieur des manches : il ne reste que le contour extérieur, bras d'un seul tenant.
+import inspect as _insp
+_src = _insp.getsource(_PS.person)
+_OLD_STROKE = "arms_path(); c.set_source_rgba(*INK, 0.8); c.set_line_width(3); c.stroke(); c.restore()"
+assert _OLD_STROKE in _src, "persos.person a changé : revoir le correctif de l'anneau au coude dans balcon.py"
+_src = _src.replace(_OLD_STROKE, "c.push_group(); arms_path(); c.set_source_rgba(*INK, 0.8); c.set_line_width(3); c.stroke(); "
+                    "c.set_operator(cairo.OPERATOR_DEST_OUT); [seg_path(c, sg[0], sg[1], max(1, sg[2] - 7), max(1, sg[3] - 7)) for sg in segs_all]; "
+                    "c.set_source_rgba(0, 0, 0, 1); c.fill(); c.pop_group_to_source(); c.paint(); c.restore()")
+_OLD_CLIP = "    c.save(); c.rectangle(-600, -418, 1200, 900); c.clip()\n"
+assert _src.count(_OLD_CLIP) == 1
+# même ombrage latéral sur tout le bras que sur le buste : le haut du bras (épaule) et l'avant-bras ont la même lumière
+_src = _src.replace(_OLD_CLIP, "    c.save(); arms_path(); c.clip(); _g = cairo.LinearGradient(-110, 0, 110, 0); "
+                    "_g.add_color_stop_rgba(0, 0, 0, 0, 0.3); _g.add_color_stop_rgba(0.3, 0, 0, 0, 0); _g.add_color_stop_rgba(0.72, 0, 0, 0, 0); "
+                    "_g.add_color_stop_rgba(1, 0, 0, 0, 0.25); c.push_group(); c.set_source(_g); c.paint(); "
+                    "c.rectangle(-600, -900, 1200, 475); c.clip(); tp(); c.set_operator(cairo.OPERATOR_DEST_OUT); c.set_source_rgba(0, 0, 0, 1); c.fill(); "
+                    "c.pop_group_to_source(); c.paint(); c.restore()\n" + _OLD_CLIP)
+_ns = dict(vars(_PS))
+exec(compile(_src, _PS.__file__ + " (copie balcon)", "exec"), _ns)
+_PS.person = _ns["person"]
+person = _ns["person"]
 
 
 # ------------------------------------------------------------------ casting
@@ -730,21 +793,31 @@ POTE_B = mk("balcon", 914, FLOOR, 0.93, "metisse", "survet", 4, 2, "orange", "ta
 
 
 def seated_balcon(c, p, t, seat_drop):
-    """Pote assis (tour 3) : jambes d'un seul tenant (plus de genoux en disques), resserrées, pieds à plat sous lui,
-    pieds de la chaise visibles de chaque côté ; main posée sur le genou, couleur peau, par-dessus la cuisse."""
+    """Pote assis (tour 4, retour de Noë) : copie locale des jambes assises, dessinées en perspective.
+    Cuisse vue en raccourci posée SUR l'assise (courte, large), genou au bord avant de l'assise, tibia VERTICAL
+    jusqu'au sol (le sol à la profondeur du genou est plus bas que la ligne de la rambarde : + CH_FRONT), pied à plat.
+    Rien ne traverse la chaise : les jambes sont devant l'assise, les pieds de chaise passent à l'extérieur des genoux.
+    Repère : origine = milieu de l'assise ; la ligne du sol au pied de la rambarde est à y = seat_drop."""
     c.save(); c.translate(0, 262)
     _PS.person(c, dict(p, x=0, y=0, s=1.0), t, 1.0, legs=False)
     c.restore()
     pants = p["pants"]
-    fy = seat_drop - 44                                        # cheville au-dessus du sol
+    knee_y = 40                                                # bord avant de l'assise (ellipse : -182 + 34 = -148 au sol -> 42 ici)
+    sole_y = seat_drop + CH_FRONT                              # sol sous les genoux
     for sx in (-1, 1):
-        hip, knee, ank = (sx * 40, -6), (sx * 54, 46), (sx * (58 + (6 if sx > 0 else 0)), fy)
-        chain(c, [(hip, knee, 72, 66), (knee, ank, 60, 52)], lit(pants, 1.04, 0.006))
-        c.save(); c.translate(0, 0)
-        c.move_to(knee[0] - 26, knee[1] - 6); c.curve_to(knee[0] - 8, knee[1] + 6, knee[0] + 8, knee[1] + 6, knee[0] + 26, knee[1] - 6)   # pli du genou
-        c.set_source_rgba(0, 0, 0, 0.35); c.set_line_width(3); c.stroke(); c.restore()
-        folds(c, [((ank[0] - 20, ank[1] - 50), (ank[0], ank[1] - 40), (ank[0] + 20, ank[1] - 52))], (0, 0, 0), 0.3, 3)
+        hip = (sx * 38, -10)
+        knee = (sx * 60, knee_y)
+        ank = (sx * 62, sole_y - 34)
+        chain(c, [(knee, ank, 60, 50)], lit(pants, 0.92))     # tibia (vertical, un peu dans l'ombre sous le genou)
+        c.save(); seg_path_l(c, knee, ank, 60, 50); c.clip()
+        g = cairo.LinearGradient(0, knee[1], 0, knee[1] + 60); g.add_color_stop_rgba(0, 0, 0, 0, 0.35); g.add_color_stop_rgba(1, 0, 0, 0, 0)
+        c.set_source(g); c.paint(); c.restore()
+        folds(c, [((ank[0] - 20, ank[1] - 46), (ank[0], ank[1] - 36), (ank[0] + 20, ank[1] - 48))], (0, 0, 0), 0.3, 3)
         sneaker(c, ank[0] + sx * 2, ank[1] + 32, sx, p["shoes"])
+        chain(c, [(hip, knee, 80, 72)], lit(pants, 1.04, 0.006))   # cuisse en raccourci, posée sur l'assise
+        c.save(); c.set_operator(cairo.OPERATOR_ADD)              # genou : simple reflet doux (plus de disque cerclé)
+        glow(c, knee[0], knee[1] - 4, 34, (1, 0.8, 0.55), 0.10); c.restore()
+        folds(c, [((sx * 20, 4), (sx * 40, 14), (sx * 58, 8))], (0, 0, 0), 0.3, 3)
     # main gauche posée sur le genou : avant-bras + main redessinés par-dessus la cuisse
     q = pose_balcon(p, t)
     bulk = 18
@@ -851,7 +924,7 @@ def near_world(c, t):
     c.restore()
 
 
-def shot(cx, cy, z0, z1, blur_k=0, pan=0.0, par=0.35):
+def shot(cx, cy, z0, z1, blur_k=0, pan=0.0, par=0.35, align=1.0):
     """Plan = caméra sur le décor ; le lointain (façade, ciel) bouge moins, flou pour les gros plans."""
     def f(c, t, u):
         z = z0 + (z1 - z0) * u
@@ -864,7 +937,12 @@ def shot(cx, cy, z0, z1, blur_k=0, pan=0.0, par=0.35):
         zf = 1 + (z - 1) * 0.55
         fcx = 540 + (ccx - 540) * 0.6; fcy = 960 + (cy - 960) * 0.6
         def tr(ctx, scale):
-            ctx.translate(W / 2 * scale, H / 2 * scale); ctx.rotate(rot); ctx.scale(zf * scale, zf * scale); ctx.translate(-fcx + hx * 0.5, -fcy + hy * 0.5)
+            # tour 4 (perspective) : l'horizon du lointain tombe EXACTEMENT sur celui du balcon (hauteur des yeux de la caméra).
+            # Avant, la façade d'en face glissait verticalement par rapport au balcon dès qu'on zoomait (M, L, R : jusqu'à 250 px d'écart).
+            vx = (540 - fcx + hx * 0.5) * zf                              # léger décalage latéral gardé (travelling)
+            vy = (HOR - cy + hy) * z * align + (HOR - fcy + hy * 0.5) * zf * (1 - align)
+            ctx.translate(W / 2 * scale, H / 2 * scale); ctx.rotate(rot); ctx.scale(scale, scale)
+            ctx.translate(vx, vy); ctx.scale(zf, zf); ctx.translate(-540, -HOR)
         if blur_k:
             small = cairo.ImageSurface(cairo.FORMAT_ARGB32, W // blur_k, H // blur_k)
             sc = cairo.Context(small); tr(sc, 1.0 / blur_k)
@@ -900,7 +978,7 @@ SHOTS = {
     "C": shot(552, 1010, 3.0, 3.25, 6, par=30),       # gros plan : visage, écouteurs, coudes sur la rambarde
     "L": shot(372, 1180, 1.52, 1.62, 3, par=60),      # pote assis + héros, tous deux entiers
     "R": shot(952, 1140, 2.25, 2.4, 3, par=60),       # pote qui vape, linge, plantes (héros hors cadre)
-    "F": shot(950, 610, 2.2, 2.35, 6, par=60),        # les voisins d'en face (fenêtres éclairées), pote flou en bas
+    "F": shot(950, 610, 2.2, 2.35, 6, par=60, align=0.0),   # les voisins d'en face (contre-plongée sur la façade, pote flou en bas : cadrage gardé)
     "X": shot(552, 935, 5.6, 5.9, 8, par=20),         # très serré : yeux, écouteurs, bouche
     "N": moon_shot,                                    # lune et toits, guirlande en bokeh
 }

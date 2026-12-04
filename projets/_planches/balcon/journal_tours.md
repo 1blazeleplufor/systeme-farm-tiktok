@@ -12,3 +12,5 @@ Les avis du tour 2 sont donc moins indépendants qu'avec de vrais agents distinc
 
 - Tour 3 (avis EXTERNES Nora + Jade) : v3.png (8 plans : W M L C R F + X très serré + N lune) + final_plans_v3/. Détail dans avis_createur_3.md.
   En attente de validation de Noë : final.png reste égal à v2.png.
+- Tour 4 (retours de Noë : perspective des premiers plans, jambes assises, lumière, anneau au coude) : v4.png + plans_v4/. Détail dans avis_createur_4.md.
+  Horizon commun lointain/balcon, murs de retour en fuyante, chaise en perspective, jambes assises refaites, plus d'anneau au coude. DA inchangée. final.png non touché.
