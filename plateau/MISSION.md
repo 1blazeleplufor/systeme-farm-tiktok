@@ -50,3 +50,4 @@ Lire plateau/RETOURS_NOE.md AVANT tout : ses retours priment sur ceux de Nora et
 - 05/12 20h55 : laverie seule, 2 tours (v11, v12). v12 sans bloquant pour Nora, Jade 5/7/7/5 : non validée, v12 gardée. Détails : projets/_planches/laverie/journal_passage_05dec_20h.md.
 - 05/12 22h28 : balcon seul, 2 tours (v7, v8). v8 non validée (Nora : 3 bloquants ; Jade 6/7/8,5/6), v8 gardée. Détails : projets/_planches/balcon/journal_passage_05dec_22h.md.
 - 05/12 23h14 : toit seul, 2 tours (v14, v15), assis passés de trois quarts. v15 non validée (Nora : 3 bloquants, assis ; Jade 6/6/8,5/6), v15 gardée. Détails : projets/_planches/toit/journal_passage_05dec_23h.md.
+- 05/12 23h41 : métro seul, 2 tours (v12, v13). v13 sans bloquant pour Nora, Jade 6/7/7/4,5 : non validée, v13 gardée. Détails : projets/_planches/metro/journal_passage_05dec_23h40.md.
