@@ -620,19 +620,19 @@ def soft_vape_cloud(c, x, y, t, seed, k=1.0):
 PS.vape_cloud = soft_vape_cloud
 
 
-def cig_t(c, a, b, t, leaf=False):
+def cig_t(c, a, b, t, leaf=False, drift=1.0):
     """Cigarette plus grande et fumée plus lisible (ruban + volutes douces)."""
     ang = math.atan2(b[1] - a[1], b[0] - a[0])
-    L = 78.0
+    L = 54.0                                                                       # v15 : ~30 % plus courte et plus fine
     b = (a[0] + L * math.cos(ang), a[1] + L * math.sin(ang))
     c.save(); c.translate(*a); c.rotate(ang)
-    piece(c, lambda: rrect(c, 0, -8, L, 16, 5), (0.97, 0.96, 0.93), lw=2.6, shadow=False)
-    c.rectangle(0, -7, 20, 14); c.set_source_rgb(0.85, 0.6, 0.35); c.fill()
-    c.rectangle(L - 9, -7, 9, 14); c.set_source_rgb(0.4, 0.38, 0.38); c.fill()
-    c.rectangle(L - 4, -7, 4, 14); c.set_source_rgb(1, 0.45, 0.12); c.fill()
+    piece(c, lambda: rrect(c, 0, -5.5, L, 11, 4), (0.97, 0.96, 0.93), lw=2.2, shadow=False)
+    c.rectangle(0, -4.5, 14, 9); c.set_source_rgb(0.85, 0.6, 0.35); c.fill()
+    c.rectangle(L - 7, -4.5, 7, 9); c.set_source_rgb(0.4, 0.38, 0.38); c.fill()
+    c.rectangle(L - 3, -4.5, 3, 9); c.set_source_rgb(1, 0.45, 0.12); c.fill()
     c.restore()
-    glow(c, b[0], b[1], 30, (1, 0.45, 0.1), 0.9)
-    pts = [(b[0] + 30 * math.sin(t * 2.0 + k * 0.45) * (k / 18) ** 0.8 + 1.2 * k * k / 8, b[1] - k * 13) for k in range(19)]   # v11 : ondule et dérive
+    glow(c, b[0], b[1], 24, (1, 0.45, 0.1), 0.9)
+    pts = [(b[0] + 30 * math.sin(t * 2.0 + k * 0.45) * (k / 18) ** 0.8 + 1.2 * drift * k * k / 8, b[1] - k * 13) for k in range(19)]   # v11 : ondule et dérive (v14 : drift < 0 = loin du visage)
     c.move_to(*pts[0])
     for p_ in pts[1:]:
         c.line_to(*p_)
@@ -967,20 +967,27 @@ def person_t(c, p, t, shade=1.0, legs=True):
     if p.get("hat") != "bob":
         headwear(c, p, hx, hy, R, False)
     if back:
-        for sx in (-1, 1):
-            piece(c, lambda sx=sx: ell(c, hx + sx * R * 0.97, hy + R * 0.08, R * 0.15, R * 0.24), lit(skin, 0.85), lw=3, shadow=False)
+        piece(c, lambda: rrect(c, hx - R * 0.42, hy + R * 0.5, R * 0.84, R * 0.75, R * 0.2), lit(skin, 0.72), lw=3, shadow=False)   # v14 : cou / nuque
         piece(c, lambda: head_path(c, hx, hy, R), lit(skin, 0.85), lw=3.5, shadow=False)
         c.save(); head_path(c, hx, hy, R); c.clip()
-        c.move_to(hx - 2 * R, hy - 2 * R); c.line_to(hx + 2 * R, hy - 2 * R); c.line_to(hx + 2 * R, hy + R * 0.6)
-        c.curve_to(hx + R * 0.5, hy + R * 0.95, hx - R * 0.5, hy + R * 0.95, hx - 2 * R, hy + R * 0.6); c.close_path()
+        c.move_to(hx - 2 * R, hy - 2 * R); c.line_to(hx + 2 * R, hy - 2 * R); c.line_to(hx + 2 * R, hy + R * 0.25)   # v14 : ligne de cheveux
+        c.curve_to(hx + R * 0.7, hy + R * 0.3, hx + R * 0.3, hy + R * 0.52, hx, hy + R * 0.62)                      # qui descend en pointe sur la nuque
+        c.curve_to(hx - R * 0.3, hy + R * 0.52, hx - R * 0.7, hy + R * 0.3, hx - 2 * R, hy + R * 0.25); c.close_path()
         c.set_source_rgb(*p["hc"]); c.fill()
-        for k in range(-5, 6):
-            c.move_to(hx + k * R * 0.17, hy - R * 0.9); c.line_to(hx + k * R * 0.19, hy + R * 0.7)
-        c.set_source_rgba(*lit(p["hc"], 1.0, 0.15), 0.3); c.set_line_width(2.5); c.stroke()
         c.restore()
+        c.move_to(hx, hy + R * 0.66); c.line_to(hx, hy + R * 0.95)                       # creux de la nuque (vertical : pas un sourire)
+        c.set_source_rgba(0, 0, 0, 0.25); c.set_line_width(3); c.stroke()
+        for sx in (-1, 1):                                                       # v14 : oreilles bien visibles, vues de derrière
+            piece(c, lambda sx=sx: ell(c, hx + sx * R * 0.98, hy + R * 0.1, R * 0.19, R * 0.3, sx * 0.25), lit(skin, 0.8), lw=3, shadow=False)
+            c.move_to(hx + sx * R * 0.92, hy - R * 0.1); c.curve_to(hx + sx * R * 1.06, hy, hx + sx * R * 1.06, hy + R * 0.2, hx + sx * R * 0.94, hy + R * 0.3)
+            c.set_source_rgba(0, 0, 0, 0.35); c.set_line_width(2.5); c.stroke()
         rim(c, lambda: head_path(c, hx, hy, R), hx - R, hx + R)
         if p.get("hat") in ("bonnet", "casquette", "casquette_dos"):
             headwear(c, p, hx, hy, R, True)
+        piece(c, lambda: (c.move_to(hx - R * 0.95, hy + R * 1.18), c.curve_to(hx - R * 0.6, hy + R * 0.9, hx + R * 0.6, hy + R * 0.9, hx + R * 0.95, hy + R * 1.18),
+                          c.line_to(hx + R * 1.05, hy + R * 1.45), c.line_to(hx - R * 1.05, hy + R * 1.45), c.close_path()), lit(fit, 1.25), lw=3, shadow=False)   # v14 : col arrière
+        c.move_to(hx - R * 0.7, hy + R * 1.08); c.curve_to(hx - R * 0.3, hy + R * 0.98, hx + R * 0.3, hy + R * 0.98, hx + R * 0.7, hy + R * 1.08)
+        c.set_source_rgba(1, 0.85, 0.7, 0.25); c.set_line_width(2.5); c.stroke()
         warm_top_end(c, hy - R * 1.45, hy - R * 0.4)
     else:
         hair_back(c, p, hx, hy, R)
@@ -1066,14 +1073,14 @@ def person_profile_t(c, p, t, shade=1.0):
     far_ = lit(fit, 0.7)
     c.save(); c.scale(1, 0.18); glow(c, 0, 0, 140, (0, 0, 0), 0.55); c.restore()
     bob = q["bounce"]
-    for k, (hx_, kx, fx, col) in enumerate(((-6, -14, -30, lit(pants, 0.72)), (8, 20, 32, pants))):   # v13 : jambe arrière décalée, genou doux
-        relax = 0
-        hip, knee, ank = (hx_, -262), (kx + relax, -140), (fx, -44)
-        calf = (knee[0] * 0.62 + ank[0] * 0.38 - 5, knee[1] * 0.62 + ank[1] * 0.38)          # v12 : mollet derrière, cheville fine
-        chain(c, [(hip, knee, 80, 58), (knee, calf, 58, 56), (calf, (ank[0], ank[1] + 4), 56, 50)], col)   # v13 : continu, ourlet simple (plus de cloche)
-        sneaker_side(c, ank[0] + 6, ank[1] + 34, lit(p["shoes"], 0.75 if k == 0 else 1.0))
+    for k, (hip, knee, hem) in enumerate((((-6, -262), (-16, -144), (-26, -26)), ((8, -262), (22, -146), (28, -26)))):
+        # v14 : jambes d'un seul contour (fesse, cuisse, genou qui casse vers l'avant, mollet, cheville au-dessus du talon),
+        # jambe arrière en retrait et plus sombre, baskets ~25 % plus petites
+        side_shoe(c, hem[0], 0, p["shoes"], 0.75, far=(k == 0))
+        draw_leg(c, hip, knee, hem, (84, 76, 54, 58, 42, 10), pants, far=(k == 0))
         if p.get("stripe") and k == 1:
-            c.move_to(hip[0] - 2, hip[1]); c.line_to(knee[0], knee[1]); c.line_to(ank[0], ank[1] - 8)
+            c.move_to(hip[0] - 4, hip[1] + 6); c.curve_to(knee[0] - 10, knee[1] - 40, knee[0] - 8, knee[1], knee[0] - 10, knee[1] + 10)
+            c.curve_to(knee[0] - 14, knee[1] + 50, hem[0] - 18, hem[1] - 40, hem[0] - 16, hem[1] - 6)
             c.set_source_rgba(*ACCENTS.get(p["stripe"], (1, 1, 1)), 0.9); c.set_line_width(5); c.stroke()
     c.save(); c.translate(0, -262 + bob); c.rotate(0.035 + q["lean"] * 0.5); c.translate(0, 262 - bob)
     chain(c, [((-4, -440), (-12, -350), 50, 46), ((-12, -350), (8, -290), 46, 40)], far_)
@@ -1123,9 +1130,12 @@ def person_profile_t(c, p, t, shade=1.0):
     body_light(c, armp)                                                 # bras entier : une seule lumière, même liseré que le buste
     rim(c, armp, -62 - bulk, 66 + bulk, 1.3, 0.16)
     if role in ("clope", "vaper") and not hand_at_mouth:
-        cig_t(c, (hd[0] + 4, hd[1] - 10), (hd[0] + 60, hd[1] - 26), t)
+        pass
     if role not in ("listen2", "laugher", "listener") and not hand_at_mouth:
         draw_hand_t(c, hd[0], hd[1], skin, 1)
+    if role in ("clope", "vaper") and not hand_at_mouth:                 # v15 : clope pincée entre index et majeur (doigt repassé par-dessus)
+        cig_t(c, (hd[0] - 2, hd[1] + 12), (hd[0] + 60, hd[1] + 2), t, drift=-2.2)
+        piece(c, lambda: rrect(c, hd[0] - 6, hd[1] + 6, 14, 17, 6.5), lit(skin, 0.97), lw=2.2, shadow=False)
     c.restore()
     # ---------- tête de profil
     c.save(); c.translate(0, -500 + bob); c.rotate(q["tilt"] * 0.6); c.scale(0.85, 0.85); c.translate(0, 500 - bob)
@@ -1222,7 +1232,7 @@ def cast():
                 hat=None, hatcol="noir", beard=None, stripe=None, phone_hand=True, armrest=True, hero=True, skip_arm=1)
     return [
         # 1. de dos sur le muret, regarde la ville : doudoune, bonnet rouge, mains posées sur la couvertine
-        mk("listen2", "parapet", 660, PAR_TOP - 8, 0.7, 0.0, back=True, hat="bonnet", hatcol="rouge", outfit="doudoune", fit=B[2], pants=B[0],
+        mk("listen2", "debout", 640, PAR_BASE + 22, 0.74, 0.0, back=True, hat="bonnet", hatcol="rouge", outfit="doudoune", fit=B[2], pants=B[0],
            skin=K.SKINS["foncee"], hair="buzz", hc=K.HAIRCOLS["noir"], shoes=A["blanc"], seed=1.1),
         # 2. + 3. les deux qui parlent / clopent, de profil
         mk("clope", "debout", 835, 2010, 0.97, 0.0, view="profil", facing=1, outfit="survet", stripe="blanc", hat="casquette", hatcol="beige", fit=B[3], pants=B[1],
@@ -1259,7 +1269,7 @@ def _pose(p, t):
         q["eyes"] = 0.0 if PS.blink_on(t, p["seed"]) else 1.0  # yeux mi-clos constants (paupières lourdes), plus de yeux fermés d'un plan à l'autre
         q["gx"], q["gy"] = 0.15, 0.35
     elif p["role"] == "listen2":
-        q["arms"] = {-1: ("appui", None), 1: ("appui", None)}
+        q["arms"] = {-1: ("poche", None), 1: ("poche", None)}          # v14 : debout de dos contre le muret, mains dans les poches
         q["tilt"] += 0.05 * nod
     elif p["role"] == "laugher":
         burst = 0.6 + 0.4 * max(0.0, math.sin((t + p["seed"]) * 0.6))
@@ -1399,7 +1409,7 @@ def plane(c, t):
     c.restore()
 
 
-SEAT_FOOT = 236                                          # (repère local du hero) semelles sur la caisse : tibia ~1,4 tête (v13, avant 192 = tibias nains)
+SEAT_FOOT = 206                                          # (repère local du hero) semelles sur la caisse : tibia ~1,4 tête (v13, avant 192 = tibias nains)
 
 
 def front_shoe(c, x, y, sx, col):
@@ -1426,6 +1436,120 @@ def front_shoe(c, x, y, sx, col):
     for k in range(2):                                                                                  # lacets
         yy = y - 50 + k * 9
         c.move_to(x - 13, yy); c.line_to(x + 13, yy); c.set_source_rgba(*ac, 0.75); c.set_line_width(3); c.stroke()
+
+
+def _cr_path(c, pts, start=True):
+    """Courbe lisse (Catmull-Rom -> Bézier) passant par pts."""
+    if start:
+        c.move_to(*pts[0])
+    else:
+        c.line_to(*pts[0])
+    P = [pts[0]] + list(pts) + [pts[-1]]
+    for i in range(1, len(P) - 2):
+        p0, p1, p2, p3 = P[i - 1], P[i], P[i + 1], P[i + 2]
+        c.curve_to(p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6,
+                   p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6, p2[0], p2[1])
+
+
+def leg_path(c, hip, knee, hem, w):
+    """v14 : UNE jambe de pantalon vue de profil (pointe du pied vers +x), d'un seul contour lisse :
+    devant = cuisse (quadriceps légèrement bombé) > rotule > tibia droit > cheville ; derrière = cheville > mollet bombé
+    > creux du genou > dessous de cuisse > fesse. w = (hanche, cuisse, genou, mollet, ourlet, fesse).
+    Marche debout (hanche au-dessus du genou) comme assis (cuisse horizontale, tibia vertical) : le « derrière » est
+    toujours le côté +normale (dessous de la cuisse quand on est assis)."""
+    wh, wt, wk, wc, wa, bt = w
+    def nrm(a, b):
+        dx, dy = b[0] - a[0], b[1] - a[1]; L = math.hypot(dx, dy) or 1
+        return (-dy / L, dx / L)
+    def at(a, b, u, n, d):
+        return (a[0] + (b[0] - a[0]) * u + n[0] * d, a[1] + (b[1] - a[1]) * u + n[1] * d)
+    n1, n2 = nrm(hip, knee), nrm(knee, hem)
+    nk = (n1[0] + n2[0], n1[1] + n2[1]); L = math.hypot(*nk) or 1; nk = (nk[0] / L, nk[1] / L)
+    bend = 1.0 + 0.25 * max(0.0, 1 - (n1[0] * n2[0] + n1[1] * n2[1]))     # genou plié : la rotule s'arrondit vers l'extérieur
+    front = [at(hip, knee, 0.0, n1, -wh / 2), at(hip, knee, 0.45, n1, -wt / 2 - 3), at(hip, knee, 0.86, n1, -wk / 2 - 1),
+             at(knee, knee, 0, nk, -wk / 2 * bend), at(knee, hem, 0.16, n2, -wk / 2 + 2), at(knee, hem, 0.6, n2, -wa / 2 - 3),
+             at(knee, hem, 1.0, n2, -wa / 2)]
+    back = [at(knee, hem, 1.0, n2, wa / 2), at(knee, hem, 0.72, n2, wa / 2 + 1), at(knee, hem, 0.36, n2, wc / 2),
+            at(knee, hem, 0.08, n2, wk / 2 - 2), at(knee, knee, 0, nk, wk * 0.36), at(hip, knee, 0.84, n1, wk / 2),
+            at(hip, knee, 0.42, n1, wt / 2), at(hip, knee, 0.0, n1, wh / 2 + bt)]
+    c.new_sub_path()
+    _cr_path(c, front)
+    c.curve_to(front[-1][0] - n2[1] * 3, front[-1][1] + n2[0] * 3, back[0][0] - n2[1] * 3, back[0][1] + n2[0] * 3, *back[0])   # ourlet
+    _cr_path(c, back, start=False)
+    d1 = (hip[0] - knee[0], hip[1] - knee[1]); L1 = math.hypot(*d1) or 1
+    c.curve_to(back[-1][0] + d1[0] / L1 * 12, back[-1][1] + d1[1] / L1 * 12,
+               front[0][0] + d1[0] / L1 * 10, front[0][1] + d1[1] / L1 * 10, *front[0])
+    c.close_path()
+    return n1, n2, nk
+
+
+def draw_leg(c, hip, knee, hem, w, col, far=False):
+    """Une jambe de pantalon pleine (contour encre), lumière harmonisée, pli derrière le genou."""
+    path = lambda: leg_path(c, hip, knee, hem, w)
+    piece(c, path, lit(col, 0.7) if far else col, lw=3.2, shadow=False)
+    c.save(); n1, n2, nk = leg_path(c, hip, knee, hem, w); c.clip()
+    g = cairo.LinearGradient(knee[0] - nk[0] * 60, knee[1] - nk[1] * 60, knee[0] + nk[0] * 60, knee[1] + nk[1] * 60)
+    g.add_color_stop_rgba(0, 0.9, 0.85, 1, 0.12 if not far else 0.04)                                 # devant/dessus éclairé
+    g.add_color_stop_rgba(1, 0, 0, 0.04, 0.3)                                                      # derrière/dessous dans l'ombre
+    c.set_source(g); c.paint(); c.restore()
+    if n1[0] * n2[0] + n1[1] * n2[1] < 0.6:                                                        # genou plié : petit pli dans le creux
+        bk = (knee[0] + nk[0] * w[2] * 0.3, knee[1] + nk[1] * w[2] * 0.3)
+        d = (hip[0] - knee[0], hip[1] - knee[1]); L = math.hypot(*d) or 1
+        c.move_to(*bk); c.curve_to(bk[0] + d[0] / L * 10 - nk[0] * 8, bk[1] + d[1] / L * 10 - nk[1] * 8,
+                                   bk[0] + d[0] / L * 22 - nk[0] * 12, bk[1] + d[1] / L * 22 - nk[1] * 12,
+                                   bk[0] + d[0] / L * 30 - nk[0] * 12, bk[1] + d[1] / L * 30 - nk[1] * 12)
+        c.set_source_rgba(0, 0, 0, 0.4); c.set_line_width(3); c.set_line_join(cairo.LINE_JOIN_ROUND); c.stroke()
+
+
+def side_shoe(c, x, y, col, k=0.75, far=False):
+    """v14 : basket de profil, pointe vers +x, ~25 % plus petite ; x = au-dessus du TALON (cheville), y = sol."""
+    c.save(); c.scale(1, 0.18); c.translate(0, y / 0.18); glow(c, x + 18, 0, 70 * k / 0.75, (0, 0, 0), 0.55); c.restore()
+    c.save(); c.translate(x, y); c.scale(k, k)
+    sneaker_side(c, 20, -10, lit(col, 0.72) if far else col)
+    c.restore()
+
+
+def seated_legs_3q(c, p, t, sh, foot_y, side=-1):
+    """v14 : assis de TROIS QUARTS (buste de face, bassin tourné) : les deux jambes partent du même côté (side),
+    cuisse longue posée sur l'assise, genou plié net au bord, tibia presque vertical, pied à plat de profil.
+    Repère : milieu de l'assise, hanches à y=0. Jambe proche (dessinée devant) un ton plus claire."""
+    pants = lit(p["pants"], sh * 1.1, 0.01)
+    c.save(); c.scale(side * -1, 1)                                                            # jambes vers -x dans le repère local
+    W_ = (84, 80, 58, 62, 46, 10)
+    legs = (dict(hip=(-18, -12), knee=(-148, 34), hem=(-156, foot_y - 30), far=True, fy=foot_y - 4),
+            dict(hip=(36, 0), knee=(-100, 54), hem=(-104, foot_y - 26), far=False, fy=foot_y + 4))
+    # v15 : UN seul bassin, posé à plat sur l'assise, soudé à la cuisse avant (un contour, aucune coupe) ;
+    # la jambe arrière, plus sombre, sort de dessous. Repère retourné : genoux vers +x, fesse vers -x.
+    far_, near = legs
+    F = lambda q: (-q[0], q[1])
+    c.save(); c.scale(-1, 1)
+    side_shoe(c, -far_["hem"][0] + 2, far_["fy"], p["shoes"], 0.8, True)
+    draw_leg(c, F(far_["hip"]), F(far_["knee"]), F(far_["hem"]), W_, pants, True)
+    side_shoe(c, -near["hem"][0] + 2, near["fy"], p["shoes"], 0.8, False)
+    def pelvis():
+        c.new_sub_path()
+        c.move_to(70, -42); c.curve_to(-40, -50, -96, -44, -112, -24)
+        c.curve_to(-124, -6, -118, 16, -100, 22); c.line_to(60, 22); c.curve_to(76, 18, 82, -20, 70, -42); c.close_path()
+    nl = lambda: leg_path(c, F(near["hip"]), F(near["knee"]), F(near["hem"]), W_)
+    pc = lit(pants, 1.3, 0.02)                                                                  # jambe avant plus claire que l'arrière
+    pelvis(); nl()
+    c.set_source_rgb(*INK); c.set_line_width(6.4); c.set_line_join(cairo.LINE_JOIN_ROUND); c.stroke()
+    pelvis(); nl(); c.set_source_rgb(*pc); c.fill()
+    c.save(); pelvis(); nl(); c.clip()
+    g = cairo.LinearGradient(0, -50, 0, foot_y)
+    g.add_color_stop_rgba(0, 0.9, 0.85, 1, 0.1); g.add_color_stop_rgba(0.35, 0, 0, 0.04, 0.12); g.add_color_stop_rgba(1, 0, 0, 0.04, 0.3)
+    c.set_source(g); c.paint()
+    c.save(); c.translate(-2, 3); nl(); c.restore()                                             # liseré : dessus de cuisse et devant du tibia
+    c.set_source_rgba(1, 0.86, 0.7, 0.3); c.set_line_width(6); c.stroke()
+    c.restore()
+    c.move_to(-96, 22); c.curve_to(-60, 26, 20, 26, 56, 22); c.set_source_rgba(0, 0, 0, 0.5); c.set_line_width(4); c.stroke()   # appui à plat
+    kn = F(near["knee"])
+    c.move_to(kn[0] - 30, kn[1] + 20); c.curve_to(kn[0] - 22, kn[1] + 12, kn[0] - 10, kn[1] + 14, kn[0] - 4, kn[1] + 24)          # pli au creux du genou
+    c.set_source_rgba(0, 0, 0, 0.4); c.set_line_width(3); c.stroke()
+    c.restore()
+    seat_contact(c, 150, 26)
+    c.restore()
+    return 4 * nod_amt(t)
 
 
 def seated_legs(c, p, t, sh, foot_y, wall_shadow=False):
@@ -1496,7 +1620,7 @@ def seated_chair_t(c, p, t, sh):
     c.save(); c.translate(0, 262)
     PS.person(c, dict(p, x=0, y=0, s=1.0), t, sh, legs=False)
     c.restore()
-    seated_legs(c, p, t, sh, 204)
+    seated_legs_3q(c, p, t, sh, 204, side=1)                                                 # v14 : trois quarts, genoux vers la droite
 
 
 def seated_ledge(c, p, t, sh):
@@ -1528,16 +1652,16 @@ def seated_ledge(c, p, t, sh):
     c.save(); c.translate(0, 262)
     PS.person(c, dict(p, x=0, y=0, s=1.0), t, sh, legs=False)
     c.restore()
-    tapk = seated_legs(c, p, t, sh, SEAT_FOOT, wall_shadow=True)
+    tapk = seated_legs_3q(c, p, t, sh, SEAT_FOOT, side=-1)                                   # v14 : trois quarts, genoux vers la gauche
     if p.get("skip_arm") == 1:                                                                # avant-bras droit + main posée sur la cuisse
         q = PS.pose(p, t)
         bulk = 6
         el = (122 + bulk, -362 + 262 + q["bounce"] * 0.5)
-        hd = (62, 4 - tapk)
-        PS.chain(c, [(el, hd, 50, 44)], lit(p["fit"], sh))
+        hd = (-4, -22 - tapk)                                                                  # v15 : main à plat sur le dessus de la cuisse avant
+        PS.chain(c, [(el, hd, 50, 44)], lit(p["fit"], sh), shadow=True)                       # ombre portée : l'avant-bras se détache de la jambe
         body_light(c, lambda: seg_path(c, el, hd, 50, 44), 262)
         rim(c, lambda: seg_path(c, el, hd, 50, 44), -175, 175, 1.3, 0.12)
-        draw_hand_t(c, hd[0], hd[1], p["skin"], 1)
+        draw_hand_t(c, hd[0], hd[1], p["skin"], -1, 24, 0.55)                                 # pouce côté genou, doigts à plat
 
 
 def milk_crates(c, x, yb, w=250, hh=88):
@@ -1565,8 +1689,8 @@ def draw_member(c, p, t, sh):
         c.restore()
     elif kind == "parapet":
         if not p.get("back"):
-            c.save(); c.translate(p["x"], PAR_BASE + 16); c.scale(1, 0.2); glow(c, 0, 0, 200, (0, 0, 0), 0.55); c.restore()
-            milk_crates(c, p["x"], PAR_BASE + 16, 250 * p["s"], (p["y"] + SEAT_FOOT * p["s"] + 11 - PAR_BASE - 16) / -2.0)
+            c.save(); c.translate(p["x"], PAR_BASE + 16); c.scale(1, 0.2); glow(c, -130 * p["s"], 0, 200, (0, 0, 0), 0.55); c.restore()
+            milk_crates(c, p["x"] - 130 * p["s"], PAR_BASE + 16, 250 * p["s"], (p["y"] + SEAT_FOOT * p["s"] + 11 - PAR_BASE - 16) / -2.0)
         c.save(); c.translate(p["x"], p["y"]); c.scale(p["s"], p["s"])
         seated_ledge(c, p, t, sh)
         c.restore()
