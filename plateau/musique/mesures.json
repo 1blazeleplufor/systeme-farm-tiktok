@@ -1,0 +1,158 @@
+[
+ {
+  "son": "Djadja & Dinaz - Déstabilisé [Clip Officiel]",
+  "duree": 290,
+  "silence_debut": 10.1,
+  "energie_debut_0_2s": -12.5,
+  "accroches": [
+   {
+    "seconde": 72.5,
+    "energie": -3.0,
+    "saut": 17.0,
+    "score": 15.4
+   },
+   {
+    "seconde": 148.8,
+    "energie": -2.9,
+    "saut": 12.1,
+    "score": 15.2
+   },
+   {
+    "seconde": 26.7,
+    "energie": -2.3,
+    "saut": 11.4,
+    "score": 14.8
+   }
+  ]
+ },
+ {
+  "son": "Djadja & Dinaz - Possédé [Clip Officiel]",
+  "duree": 270,
+  "silence_debut": 0.65,
+  "energie_debut_0_2s": -11.4,
+  "accroches": [
+   {
+    "seconde": 84.7,
+    "energie": -3.5,
+    "saut": 11.3,
+    "score": 14.7
+   },
+   {
+    "seconde": 14.9,
+    "energie": -4.9,
+    "saut": 12.3,
+    "score": 14.5
+   },
+   {
+    "seconde": 156.8,
+    "energie": -4.1,
+    "saut": 9.5,
+    "score": 9.9
+   }
+  ]
+ },
+ {
+  "son": "Elle ",
+  "duree": 211,
+  "silence_debut": 0.0,
+  "energie_debut_0_2s": -11.4,
+  "accroches": [
+   {
+    "seconde": 123.5,
+    "energie": -4.2,
+    "saut": 7.4,
+    "score": 10.5
+   },
+   {
+    "seconde": 47.6,
+    "energie": -3.3,
+    "saut": 7.2,
+    "score": 9.5
+   },
+   {
+    "seconde": 15.7,
+    "energie": -4.4,
+    "saut": 8.2,
+    "score": 8.4
+   }
+  ]
+ },
+ {
+  "son": "PNL - Hasta La Vista",
+  "duree": 267,
+  "silence_debut": 0.35,
+  "energie_debut_0_2s": -12.6,
+  "accroches": [
+   {
+    "seconde": 168.4,
+    "energie": -1.6,
+    "saut": 8.9,
+    "score": 14.3
+   },
+   {
+    "seconde": 91.6,
+    "energie": -2.3,
+    "saut": 9.7,
+    "score": 14.3
+   },
+   {
+    "seconde": 158.8,
+    "energie": -3.2,
+    "saut": 7.5,
+    "score": 12.7
+   }
+  ]
+ },
+ {
+  "son": "PNL - Menace",
+  "duree": 172,
+  "silence_debut": 1.7,
+  "energie_debut_0_2s": -25.4,
+  "accroches": [
+   {
+    "seconde": 123.6,
+    "energie": -1.9,
+    "saut": 9.2,
+    "score": 9.9
+   },
+   {
+    "seconde": 93.9,
+    "energie": -3.4,
+    "saut": 8.6,
+    "score": 8.7
+   },
+   {
+    "seconde": 44.1,
+    "energie": -3.0,
+    "saut": 5.4,
+    "score": 5.4
+   }
+  ]
+ },
+ {
+  "son": "PNL - Tchiki Tchiki (Clip Officiel)",
+  "duree": 254,
+  "silence_debut": 0.1,
+  "energie_debut_0_2s": -13.3,
+  "accroches": [
+   {
+    "seconde": 54.5,
+    "energie": -3.0,
+    "saut": 16.0,
+    "score": 13.4
+   },
+   {
+    "seconde": 109.8,
+    "energie": -2.1,
+    "saut": 12.1,
+    "score": 13.4
+   },
+   {
+    "seconde": 100.7,
+    "energie": -4.3,
+    "saut": 12.0,
+    "score": 12.9
+   }
+  ]
+ }
+]
