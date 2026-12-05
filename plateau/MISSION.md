@@ -21,6 +21,9 @@ Lire plateau/RETOURS_NOE.md AVANT tout : ses retours priment sur ceux de Nora et
 - Si un décor n'est pas validé au bout de 5 tours : garder la meilleure version et écrire ce qui coince dans le Tableau du Patron.
 - Ne jamais modifier persos.py, parking.py, solo.py, pipeline.py ni les projets déjà faits. Pas de rendu vidéo complet. Rien sur TikTok.
 
+## Sons
+6 sons mesurés le 6 déc. 00h45 : plateau/musique/MESURES.md. Un passage sur deux est un passage musique (Noë).
+
 ## Journal (chaque passage ajoute une ligne)
 - 04/12 00h10 : mission créée.
 - 04/12 00h13 : retours de Noë notés (RETOURS_NOE.md) : aucune planche validée par lui, priorité aux jambes des persos assis et à la lumière.
@@ -51,4 +54,3 @@ Lire plateau/RETOURS_NOE.md AVANT tout : ses retours priment sur ceux de Nora et
 - 05/12 22h28 : balcon seul, 2 tours (v7, v8). v8 non validée (Nora : 3 bloquants ; Jade 6/7/8,5/6), v8 gardée. Détails : projets/_planches/balcon/journal_passage_05dec_22h.md.
 - 05/12 23h14 : toit seul, 2 tours (v14, v15), assis passés de trois quarts. v15 non validée (Nora : 3 bloquants, assis ; Jade 6/6/8,5/6), v15 gardée. Détails : projets/_planches/toit/journal_passage_05dec_23h.md.
 - 05/12 23h41 : métro seul, 2 tours (v12, v13). v13 sans bloquant pour Nora, Jade 6/7/7/4,5 : non validée, v13 gardée. Détails : projets/_planches/metro/journal_passage_05dec_23h40.md.
-- 06/12 00h45 : 6 sons mesurés (plateau/musique/MESURES.md) ; un passage sur deux devient un passage musique (Noë).
