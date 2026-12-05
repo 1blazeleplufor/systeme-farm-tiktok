@@ -774,15 +774,15 @@ def person_t(c, p, t, shade=1.0, legs=True):
         st = p.get("stance", 1.0)
         rl = p.get("relax", 0)                                    # v11 : jambe relâchée (genou qui rentre, pied un peu tourné) : moins « poteau »
         for sx in (-1, 1):
-            hip, knee, ank = (sx * 38, -262), (sx * (44 + 6 * st), -140), (sx * (44 + 10 * st), -44)
+            hip, knee, ank = (sx * 38, -262), (sx * (42 + 4 * st), -142), (sx * (46 + 6 * st), -46)   # v13 : hanche, genou, cheville presque alignés
             if sx == rl:
-                knee, ank = (sx * 26, -146), (sx * (52 + 10 * st), -48)
-            chain(c, [(hip, knee, 66, 58), (knee, ank, 58, 50)], pants)
+                knee, ank = (sx * 36, -144), (sx * (50 + 6 * st), -46)                           # jambe relâchée : flexion de repos de quelques degrés
+            chain(c, [(hip, knee, 76, 58), (knee, ank, 58, 48)], pants)                           # v13 : contour continu cuisse > genou > cheville
             if p.get("stripe"):
                 c.move_to(sx * 66, -258); c.line_to(knee[0] + sx * 26, knee[1]); c.line_to(ank[0] + sx * 22, ank[1] - 10)
                 c.set_source_rgba(*ACCENTS.get(p["stripe"], (1, 1, 1)), 0.9); c.set_line_width(5); c.stroke()
-            folds(c, [((sx * 20, -150), (sx * 40, -130), (sx * 62, -140)), ((sx * 22, -80), (sx * 44, -64), (sx * 64, -76))], (0, 0, 0), 0.3, 3)
-            chain(c, [((ank[0], ank[1] - 6), (ank[0], ank[1] + 4), 60, 60)], lit(pants, 0.85), 3)
+            folds(c, [((knee[0] - sx * 16, knee[1] - 6), (knee[0], knee[1] + 6), (knee[0] + sx * 18, knee[1] - 4))], (0, 0, 0), 0.3, 3)   # un seul pli par genou
+            folds(c, [((ank[0] - sx * 18, ank[1] - 6), (ank[0], ank[1]), (ank[0] + sx * 18, ank[1] - 6))], (0, 0, 0), 0.3, 3)          # ourlet qui casse
             sneaker(c, ank[0] + sx * 2, ank[1] + 32, sx, p["shoes"])
     # ---------- buste
     c.save(); c.translate(0, -262 + q["bounce"]); c.rotate(q["lean"]); c.translate(0, 262 - q["bounce"] * 0.5)
@@ -1066,11 +1066,11 @@ def person_profile_t(c, p, t, shade=1.0):
     far_ = lit(fit, 0.7)
     c.save(); c.scale(1, 0.18); glow(c, 0, 0, 140, (0, 0, 0), 0.55); c.restore()
     bob = q["bounce"]
-    for k, (hx_, kx, fx, col) in enumerate(((-6, -2, -22, lit(pants, 0.72)), (8, 24, 26, pants))):
-        relax = 10 if k == 1 else 0
+    for k, (hx_, kx, fx, col) in enumerate(((-6, -14, -30, lit(pants, 0.72)), (8, 20, 32, pants))):   # v13 : jambe arrière décalée, genou doux
+        relax = 0
         hip, knee, ank = (hx_, -262), (kx + relax, -140), (fx, -44)
-        chain(c, [(hip, knee, 70, 60), (knee, ank, 60, 50)], col)
-        chain(c, [((ank[0], ank[1] - 6), (ank[0], ank[1] + 4), 62, 62)], lit(col, 0.85), 3)
+        calf = (knee[0] * 0.62 + ank[0] * 0.38 - 5, knee[1] * 0.62 + ank[1] * 0.38)          # v12 : mollet derrière, cheville fine
+        chain(c, [(hip, knee, 80, 58), (knee, calf, 58, 56), (calf, (ank[0], ank[1] + 4), 56, 50)], col)   # v13 : continu, ourlet simple (plus de cloche)
         sneaker_side(c, ank[0] + 6, ank[1] + 34, lit(p["shoes"], 0.75 if k == 0 else 1.0))
         if p.get("stripe") and k == 1:
             c.move_to(hip[0] - 2, hip[1]); c.line_to(knee[0], knee[1]); c.line_to(ank[0], ank[1] - 8)
@@ -1399,55 +1399,135 @@ def plane(c, t):
     c.restore()
 
 
-SEAT_FOOT = 192                                          # (repère local du hero) dessus des caisses sous ses pieds : genou ~150 au-dessus, comme debout
+SEAT_FOOT = 236                                          # (repère local du hero) semelles sur la caisse : tibia ~1,4 tête (v13, avant 192 = tibias nains)
+
+
+def front_shoe(c, x, y, sx, col):
+    """v13 : basket vue de face (un peu d'en haut) : bout rond large, semelle, lacets. y = dessous de la semelle.
+    Le haut (col) est caché par l'ourlet du pantalon, dessiné par-dessus."""
+    c.save(); c.scale(1, 0.18); c.translate(0, (y + 2) / 0.18); glow(c, x, 0, 70, (0, 0, 0), 0.6); c.restore()   # ombre de contact
+    light = sum(col) > 1.5
+    sole = (0.93, 0.92, 0.9) if not light else (0.78, 0.78, 0.8)
+    piece(c, lambda: rrect(c, x - 44, y - 16, 88, 16, 7), sole, lw=3, shadow=False)                       # semelle
+    def upper():
+        c.new_sub_path()
+        c.move_to(x - 42, y - 14)
+        c.curve_to(x - 46, y - 40, x - 30, y - 60, x, y - 60)
+        c.curve_to(x + 30, y - 60, x + 46, y - 40, x + 42, y - 14)
+        c.close_path()
+    piece(c, upper, col, lw=3, shadow=False)
+    c.save(); upper(); c.clip()
+    g = cairo.LinearGradient(0, y - 60, 0, y - 14)
+    g.add_color_stop_rgba(0, 0, 0, 0, 0.25); g.add_color_stop_rgba(1, 1, 1, 1, 0.12)
+    c.set_source(g); c.paint(); c.restore()
+    c.move_to(x - 34, y - 22); c.curve_to(x - 16, y - 30, x + 16, y - 30, x + 34, y - 22)                 # couture du bout
+    ac = (0.15, 0.15, 0.18) if light else (0.95, 0.95, 0.95)
+    c.set_source_rgba(*ac, 0.5); c.set_line_width(2.5); c.stroke()
+    for k in range(2):                                                                                  # lacets
+        yy = y - 50 + k * 9
+        c.move_to(x - 13, yy); c.line_to(x + 13, yy); c.set_source_rgba(*ac, 0.75); c.set_line_width(3); c.stroke()
 
 
 def seated_legs(c, p, t, sh, foot_y, wall_shadow=False):
-    """v10 : jambes d'un perso assis de face (origine = milieu de l'assise). Cuisses en raccourci posées SUR l'assise,
-    genou au bord, tibia vertical, pied à plat à foot_y. Renvoie le petit « tap » du beat pour la main posée sur la cuisse."""
+    """v13 : jambes d'un perso assis de face (origine = milieu de l'assise, hanches à y=0), d'UN SEUL contour du bassin
+    à l'ourlet : cuisse vue en raccourci (dessus éclairé) qui avance vers nous et se termine par une rotule ronde AU BORD
+    de l'assise ; sous le genou, le tibia rentre (le genou le déborde : la pliure se lit), pend presque vertical et
+    s'affine (genou > mollet > cheville) ; l'ourlet couvre le col de la basket, vue de face, posée à plat à foot_y.
+    Genoux à peine plus écartés que les hanches (plus de « grenouille »). Renvoie le « tap » du beat (main sur la cuisse)."""
     pants = lit(p["pants"], sh * 1.1, 0.01)
     if wall_shadow:
-        c.save(); c.scale(1, 0.55); glow(c, 0, 150, 150, (0, 0, 0), 0.45); c.restore()          # ombre portée des jambes sur la face du muret (guirlande devant, au-dessus)
+        c.save(); c.scale(1, 0.55); glow(c, 0, 150, 150, (0, 0, 0), 0.45); c.restore()
     tapk = 4 * nod_amt(t)
+    A = foot_y - 52                                                                           # cheville
+    H = foot_y - 36                                                                           # ourlet (sur la basket)
+
+    def leg(sx):
+        c.new_sub_path()
+        c.move_to(0, -16)
+        c.line_to(sx * 102, -16)
+        c.curve_to(sx * 110, -2, sx * 106, 18, sx * 102, 34)                                  # dehors de la cuisse (s'affine vers le genou)
+        c.curve_to(sx * 100, 50, sx * 96, 60, sx * 90, 66)                                    # genou
+        c.curve_to(sx * 94, 96, sx * 96, 124, sx * 90, A)                                     # mollet -> cheville
+        c.curve_to(sx * 89, A + 8, sx * 90, H - 4, sx * 92, H)
+        c.line_to(sx * 36, H)                                                                 # ourlet
+        c.curve_to(sx * 38, H - 4, sx * 40, A + 8, sx * 42, A)
+        c.curve_to(sx * 34, 124, sx * 32, 96, sx * 36, 68)                                    # mollet intérieur
+        c.curve_to(sx * 30, 62, sx * 26, 48, sx * 26, 34)                                     # dedans du genou
+        c.curve_to(sx * 20, 14, sx * 8, 2, 0, 0)                                              # dedans de cuisse -> entrejambe
+        c.close_path()
+
     for sx in (-1, 1):
-        knee = (sx * 66, 40)
-        ank = (sx * 70, foot_y - 40)
-        PS.chain(c, [(knee, ank, 62, 54)], lit(pants, 0.86))                                  # tibia vertical (sous la cuisse, plus sombre)
-        K.sneaker(c, ank[0] + sx * 2, foot_y - 12, sx, p["shoes"])                        # pied à plat sur la caisse
-    for sx in (-1, 1):                                                                        # cuisses en raccourci, posées SUR la couvertine
-        def thigh(sx=sx):
-            c.new_sub_path()
-            c.move_to(sx * 4, -20); c.line_to(sx * 84, -20)
-            c.curve_to(sx * 104, -6, sx * 108, 18, sx * 106, 36)
-            c.curve_to(sx * 104, 60, sx * 30, 62, sx * 28, 36)
-            c.curve_to(sx * 26, 14, sx * 6, 0, sx * 4, -20); c.close_path()
-        piece(c, thigh, pants, lw=3.2, shadow=False)
-        c.save(); thigh(); c.clip()
-        g = cairo.LinearGradient(0, -20, 0, 60)                                                # dessus de la cuisse touché par la guirlande, bas dans l'ombre
-        g.add_color_stop_rgba(0, 0.9, 0.85, 1, 0.07); g.add_color_stop_rgba(0.55, 0, 0, 0, 0); g.add_color_stop_rgba(1, 0, 0, 0.05, 0.28)
-        c.set_source(g); c.paint(); c.restore()
-        c.move_to(sx * 40, 44); c.curve_to(sx * 56, 54, sx * 84, 54, sx * 98, 42)            # rotule (pli du genou) au bord de la couvertine
-        c.set_source_rgba(0.85, 0.8, 1, 0.22); c.set_line_width(4); c.stroke()
-        PS.folds(c, [((sx * 22, -4), (sx * 46, 8), (sx * 70, 2))], (0, 0, 0), 0.3, 3)
+        front_shoe(c, sx * 66, foot_y, sx, p["shoes"])
+    for sx in (-1, 1):
+        piece(c, lambda sx=sx: leg(sx), pants, lw=3.2, shadow=False)
+        c.save(); leg(sx); c.clip()
+        g = cairo.LinearGradient(0, -16, 0, H)                                                # dessus de cuisse éclairé, ombre sous le genou
+        g.add_color_stop_rgba(0, 0.9, 0.85, 1, 0.05)
+        g.add_color_stop_rgba(0.2, 0.9, 0.85, 1, 0.13)
+        g.add_color_stop_rgba(0.27, 0, 0, 0.04, 0.42)
+        g.add_color_stop_rgba(0.5, 0, 0, 0.04, 0.2)
+        g.add_color_stop_rgba(1, 0, 0, 0.04, 0.3)
+        c.set_source(g); c.paint()
+        c.restore()
+        c.move_to(sx * 44, 40); c.curve_to(sx * 56, 48, sx * 76, 48, sx * 88, 40)            # rotule (petit reflet, pas de « ballon »)
+        c.set_source_rgba(0.88, 0.84, 1, 0.18); c.set_line_width(4); c.stroke()
+        c.move_to(sx * 34, 60); c.curve_to(sx * 48, 72, sx * 80, 72, sx * 94, 60)            # dessous du genou : la cuisse déborde du tibia
+        c.set_source_rgba(*INK, 0.85); c.set_line_width(3.2); c.stroke()
+        PS.folds(c, [((sx * 20, -2), (sx * 46, 8), (sx * 76, 2)),                             # pli de l'aine
+                     ((sx * 48, H - 10), (sx * 64, H - 4), (sx * 82, H - 10))], (0, 0, 0), 0.32, 3)  # cassure de l'ourlet
+    c.move_to(0, -12); c.line_to(0, 4); c.set_source_rgba(*INK, 0.6); c.set_line_width(3); c.stroke()
     return tapk
 
 
+def seat_contact(c, w=150, y=-18):
+    """Ombre de contact des fesses sur l'assise (visible de chaque côté du bassin)."""
+    c.save(); c.translate(0, y); c.scale(1, 0.16); glow(c, 0, 0, w, (0, 0, 0), 0.75); c.restore()
+
+
 def seated_chair_t(c, p, t, sh):
-    """Assis sur la chaise de camping (copie locale de persos.seated « avant ») avec les jambes refaites."""
+    """Assis sur la chaise de camping (copie locale de persos.seated « avant ») avec les jambes refaites.
+    v13 : toile d'assise pleine, plus large que le bassin, sous les fesses (il ne flotte plus)."""
+    col = p["chair"]
+    piece(c, lambda: (c.move_to(-158, -44), c.curve_to(-60, -32, 60, -32, 158, -44), c.line_to(152, 14),
+                      c.curve_to(60, 34, -60, 34, -152, 14), c.close_path()), lit(col, 2.2, 0.08), lw=3.2, shadow=False)
+    c.move_to(-150, 6); c.curve_to(-60, 26, 60, 26, 150, 6); c.set_source_rgba(1, 1, 1, 0.22); c.set_line_width(4); c.stroke()  # ourlet de la toile
+    c.move_to(-156, -40); c.curve_to(-60, -28, 60, -28, 156, -40); c.set_source_rgba(1, 0.85, 0.6, 0.25); c.set_line_width(3); c.stroke()  # bord éclairé par la guirlande
+    seat_contact(c, 135, -14)
     c.save(); c.translate(0, 262)
     PS.person(c, dict(p, x=0, y=0, s=1.0), t, sh, legs=False)
     c.restore()
-    seated_legs(c, p, t, sh, 196)
+    seated_legs(c, p, t, sh, 204)
 
 
 def seated_ledge(c, p, t, sh):
-    """v10 : assis sur le muret, de face. Cuisses vues en raccourci posées SUR la couvertine (elles avancent vers nous),
-    genoux au bord de la couvertine, tibias verticaux, pieds à plat sur deux caisses de lait (le muret fait ~1 m)."""
+    """v13 : assis sur le muret. De face (hero) : fesses sur la couvertine (ombre de contact de chaque côté du bassin),
+    cuisses en raccourci jusqu'à l'arête avant, tibias qui pendent devant le muret, pieds sur les caisses.
+    De dos (bonnet rouge) : bassin et fesses écrasés sur la couvertine, jambes pendant côté vide (cachées)."""
+    if p.get("back"):
+        c.save(); c.translate(0, -26)                                                          # assis au milieu du dessus du muret
+        seat_contact(c, 150, 10)
+        c.save(); c.translate(0, 262)
+        PS.person(c, dict(p, x=0, y=0, s=1.0), t, sh, legs=False)
+        c.restore()
+        pants = lit(p["pants"], sh * 1.1, 0.01)
+        def seat():
+            c.new_sub_path()
+            c.move_to(-104, -34); c.curve_to(-124, -20, -128, 8, -118, 22)
+            c.line_to(118, 22); c.curve_to(128, 8, 124, -20, 104, -34); c.close_path()
+        piece(c, seat, lit(pants, 1.5, 0.03), lw=3.2, shadow=False)                         # bassin / fesses écrasés sur la couvertine
+        c.move_to(0, -30); c.curve_to(3, -8, 0, 10, 0, 21); c.set_source_rgba(*INK, 0.7); c.set_line_width(3); c.stroke()   # couture arrière
+        for sx in (-1, 1):
+            c.move_to(sx * 20, -4); c.curve_to(sx * 50, 4, sx * 90, 4, sx * 112, -6); c.set_source_rgba(0, 0, 0, 0.3); c.set_line_width(3); c.stroke()  # poches arrière / pli de fesse
+        c.move_to(-100, -32); c.line_to(100, -32); c.set_source_rgba(0, 0, 0, 0.4); c.set_line_width(6); c.stroke()  # ombre de la doudoune sur la ceinture
+        c.save(); c.translate(0, 262); c.rectangle(-200, -600, 400, 600 - 262 - 34); c.clip()
+        PS.person(c, dict(p, x=0, y=0, s=1.0), t, sh, legs=False)                            # le buste repasse devant le haut du bassin
+        c.restore()
+        c.restore()
+        return
+    seat_contact(c, 160, -22)
     c.save(); c.translate(0, 262)
     PS.person(c, dict(p, x=0, y=0, s=1.0), t, sh, legs=False)
     c.restore()
-    if p.get("back"):
-        return
     tapk = seated_legs(c, p, t, sh, SEAT_FOOT, wall_shadow=True)
     if p.get("skip_arm") == 1:                                                                # avant-bras droit + main posée sur la cuisse
         q = PS.pose(p, t)

@@ -45,3 +45,4 @@ Lire plateau/RETOURS_NOE.md AVANT tout : ses retours priment sur ceux de Nora et
 - 05/12 14h42 : deadline dépassée, arrêt sans lancer d'agent ; rien de changé, toujours en attente de Noë.
 - 05/12 16h11 : deadline dépassée, arrêt sans lancer d'agent ; rien de changé, toujours en attente de Noë.
 - 05/12 16h50 : Noë lève la deadline et la limite de tours, répond aux questions (voir REPONSES_NOE.md), ajoute la réponse via l'openspace.
+- 05/12 17h41 : toit seul, 2 tours (v12, v13). v13 non validée (Nora : 2 bloquants, jambes ; Jade 6/7/8/5), v13 gardée. Détails : projets/_planches/toit/journal_passage_05dec_17h41.md.
