@@ -23,7 +23,7 @@ small{color:#9b97bd;font-size:11px}.btn{display:inline-block;margin:5px 4px 0 0;
 @media(max-width:700px){#hud{width:auto;right:12px;max-height:38%}#help{display:none}}
 </style>
 <div id="hud" class="panel"><h1>Le <span>Plateau</span> 🎬</h1><p class="sl" id="sl"></p><div id="decs"></div>
-<button class="btn y" id="tb">📋 Tableau du Patron</button><br><button class="btn" id="bureau">Aller à mon bureau</button><a class="btn g" href="dashboard.html">Détails</a>
+<button class="btn y" id="tb">📋 Tableau du Patron</button><br><button class="btn" id="bureau">Aller à mon bureau</button><button class="btn y" id="rep">✍️ Répondre au Plateau</button><a class="btn g" href="dashboard.html">Détails</a>
 <p><small id="maj"></small></p></div>
 <div id="card" class="panel"></div>
 <div id="help" class="panel">Clique le sol pour marcher · clique un collègue, une planche ou le tableau · glisse pour tourner · molette pour zoomer</div>
@@ -197,7 +197,21 @@ ren.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-d
   while(o&&!o.userData.agent)o=o.parent;
   if(o){const a=o.userData.agent;showCard(a);noeTo=a.g.position.clone().add(new THREE.Vector3(.9,0,.9));noeSit=false;return}
   if(h.object.name==='floor'||h.object.geometry?.parameters?.height===.03){noeTo=new THREE.Vector3(Math.max(-13,Math.min(19.4,h.point.x)),0,Math.max(-8,Math.min(8.5,h.point.z)));noeSit=false;return}}});
-$('bureau').onclick=()=>{noeTo=noeSeat.clone();noeSit=true};
+$('bureau').onclick=()=>{noeTo=noeSeat.clone();noeSit=true;setTimeout(showDesk,600)};
+const REPO='https://github.com/1blazeleplufor/systeme-farm-tiktok';
+function showDesk(){
+  const docs=S.decors.filter(d=>d.img).map(d=>`<a href="${d.img}" target="_blank"><img src="${d.img}" style="width:110px;max-height:150px;object-fit:cover;margin:4px;display:inline-block;border-radius:8px"></a>`).join('');
+  const files=['plateau/PASSATION.md','plateau/RETOURS_NOE.md','plateau/MISSION.md'].map(f=>`<li><a href="${REPO}/blob/main/${f}" target="_blank" style="color:#ffcf5a">${f}</a></li>`).join('');
+  openModal(`<b style="font-size:18px">🗂️ Documents sur mon bureau</b><p>${docs}</p><ul>${files}</ul>
+  <h3>✍️ Ma réponse au Plateau</h3>
+  <textarea id="rtxt" rows="7" style="width:100%;box-sizing:border-box;border-radius:10px;padding:10px;background:#1c1a38;color:#fff;border:1px solid #2a2750" placeholder="Écris tes retours ici (décor, consigne, réponse à une question)…"></textarea>
+  <button class="btn y" id="rsend">Envoyer au Plateau</button>
+  <p><small>Ça ouvre GitHub avec ta réponse déjà écrite : tu appuies sur « Commit changes » et le prochain passage la lira en priorité.</small></p>`);
+  $('rsend').onclick=()=>{const t=$('rtxt').value.trim();if(!t){$('rtxt').focus();return}
+    const d=new Date(),z=n=>String(n).padStart(2,'0'),id=`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}_${z(d.getHours())}h${z(d.getMinutes())}`;
+    window.open(`${REPO}/new/main?filename=${encodeURIComponent('plateau/reponses/'+id+'.md')}&value=${encodeURIComponent('# Réponse de Noë ('+id+')\n\n'+t+'\n')}`,'_blank')}}
+$('rep').onclick=showDesk;
+
 
 // --- vie de bureau
 const V=(x,z)=>new THREE.Vector3(x,0,z);

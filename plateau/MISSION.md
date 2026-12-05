@@ -1,7 +1,7 @@
 # Mission en cours
 
 **Mission :** finir les 5 planches de décors (toit, metro, laverie, snack, balcon), chacune validée par un contrôle INDÉPENDANT.
-**À finir avant :** vendredi 4 décembre 2026, 18h00 (heure de Paris).
+**À finir avant :** pas de deadline (supprimée par Noë le 5 déc.) : relancer chaque décor tant qu'il n'est pas bon.
 **Donnée par :** Noë (le Patron), le 4 déc. à 00h10.
 
 ## État au départ (4 déc. 00h10)
@@ -16,7 +16,7 @@ Lire plateau/RETOURS_NOE.md AVANT tout : ses retours priment sur ceux de Nora et
 
 ## Règles de la mission
 - MODE ÉCONOME (4 déc. 11h45) : UN seul décor par passage (le moins avancé), 2 tours max par passage. Orchestration en Sonnet ; Opus seulement pour Sami. Jade = une grille 480p ; Nora = zones découpées. Si le passage précédent a échoué (limite d'usage), s'arrêter sans rien lancer.
-- Max 5 tours de correction par décor au total.
+- Plus de limite de tours ni de deadline (Noë, 5 déc.) : continuer tant que la planche n'est pas validée. Lire plateau/REPONSES_NOE.md puis plateau/reponses/*.md en premier.
 - Validé = Jade ≥ 8/10 partout ET Nora sans défaut bloquant. Alors créer projets/_planches/<decor>/valide_independant.md (notes + verdict).
 - Si un décor n'est pas validé au bout de 5 tours : garder la meilleure version et écrire ce qui coince dans le Tableau du Patron.
 - Ne jamais modifier persos.py, parking.py, solo.py, pipeline.py ni les projets déjà faits. Pas de rendu vidéo complet. Rien sur TikTok.
@@ -44,3 +44,4 @@ Lire plateau/RETOURS_NOE.md AVANT tout : ses retours priment sur ceux de Nora et
 - 05/12 13h11 : deadline dépassée, arrêt sans lancer d'agent ; rien de changé, toujours en attente de Noë.
 - 05/12 14h42 : deadline dépassée, arrêt sans lancer d'agent ; rien de changé, toujours en attente de Noë.
 - 05/12 16h11 : deadline dépassée, arrêt sans lancer d'agent ; rien de changé, toujours en attente de Noë.
+- 05/12 16h50 : Noë lève la deadline et la limite de tours, répond aux questions (voir REPONSES_NOE.md), ajoute la réponse via l'openspace.
