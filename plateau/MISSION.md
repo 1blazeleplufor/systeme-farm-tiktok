@@ -47,3 +47,4 @@ Lire plateau/RETOURS_NOE.md AVANT tout : ses retours priment sur ceux de Nora et
 - 05/12 16h50 : Noë lève la deadline et la limite de tours, répond aux questions (voir REPONSES_NOE.md), ajoute la réponse via l'openspace.
 - 05/12 17h41 : toit seul, 2 tours (v12, v13). v13 non validée (Nora : 2 bloquants, jambes ; Jade 6/7/8/5), v13 gardée. Détails : projets/_planches/toit/journal_passage_05dec_17h41.md.
 - 05/12 19h11 : métro seul, 2 tours (v10, v11), assis passés de profil. v11 non validée (Nora : 2 bloquants, pieds ; Jade 5/7/8/5), v11 gardée. Détails : projets/_planches/metro/journal_passage_05dec_19h.md.
+- 05/12 20h55 : laverie seule, 2 tours (v11, v12). v12 sans bloquant pour Nora, Jade 5/7/7/5 : non validée, v12 gardée. Détails : projets/_planches/laverie/journal_passage_05dec_20h.md.

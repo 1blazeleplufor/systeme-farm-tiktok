@@ -21,16 +21,18 @@
   {
    "titre": "👀 À checker",
    "items": [
-    "Versions actuelles : toit v13, laverie v10, métro v11, snack v7, balcon v6. Aucune n'est encore « prête à montrer ».",
+    "Versions actuelles : toit v13, laverie v12, métro v11, snack v7, balcon v6. Aucune n'est encore « prête à montrer ».",
+    "Laverie v12 : fumeur tout noir, plus aucun bloquant pour Nora. Pas encore assez accrocheuse pour Jade, on relance.",
     "Métro v11 : les deux assis sont refaits de profil. Pas encore validé par l'équipe, on relance.",
-    "Ce qui t'attend : snack v7 (tu l'as dit OK comme base) ; pour le toit et le métro, juste les questions ci-dessous."
+    "Ce qui t'attend : snack v7 (tu l'as dit OK comme base) ; pour le toit, le métro et la laverie, juste les questions ci-dessous."
    ]
   },
   {
    "titre": "🗣️ Réunion : nos questions",
    "items": [
     "Toit : si les assis de face ne marchent toujours pas, on peut les tourner de trois quarts. Ça te va ?",
-    "Métro : le gros plan d'ouverture montre maintenant le héros de profil (et plus de face). Ça te va ?"
+    "Métro : le gros plan d'ouverture montre maintenant le héros de profil (et plus de face). Ça te va ?",
+    "Laverie : plus de reflets colorés (rose, vert, orange) sur les persos en noir pour qu'ils ressortent, ça te va ?"
    ]
   }
  ]
