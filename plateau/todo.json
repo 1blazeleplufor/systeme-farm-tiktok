@@ -21,15 +21,16 @@
   {
    "titre": "👀 À checker",
    "items": [
-    "Versions actuelles : toit v13, laverie v10, métro v9, snack v7, balcon v6. Aucune n'est encore « prête à montrer ».",
-    "Toit v13 : jambes redessinées, pas encore bonnes (assis et profils). On relance, rien à valider pour l'instant.",
-    "Ce qui t'attend : snack v7 (tu l'as dit OK comme base) ; pour le toit, juste la question ci-dessous."
+    "Versions actuelles : toit v13, laverie v10, métro v11, snack v7, balcon v6. Aucune n'est encore « prête à montrer ».",
+    "Métro v11 : les deux assis sont refaits de profil. Pas encore validé par l'équipe, on relance.",
+    "Ce qui t'attend : snack v7 (tu l'as dit OK comme base) ; pour le toit et le métro, juste les questions ci-dessous."
    ]
   },
   {
    "titre": "🗣️ Réunion : nos questions",
    "items": [
-    "Toit : si les assis de face ne marchent toujours pas, on peut les tourner de trois quarts. Ça te va ?"
+    "Toit : si les assis de face ne marchent toujours pas, on peut les tourner de trois quarts. Ça te va ?",
+    "Métro : le gros plan d'ouverture montre maintenant le héros de profil (et plus de face). Ça te va ?"
    ]
   }
  ]
