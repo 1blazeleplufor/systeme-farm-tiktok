@@ -9,15 +9,17 @@
   {
    "titre": "🎧 À déposer (dossier musique)",
    "items": [
-    "Les 14 sons sont mesurés (plateau/musique/MESURES.md).",
-    "Décision : on cale l'ouverture sur nos propres mesures, rien à faire de ton côté (plateau/musique/DECISION.md)."
+    "14 sons mesurés sur les 15 que tu annonces : il en manque un (on ne sait pas lequel depuis le dépôt).",
+    "Décision : on cale l'ouverture sur nos propres mesures (plateau/musique/DECISION.md)."
    ]
   },
   {
    "titre": "✅ Sons validés",
    "items": [
-    "Proposé par l'équipe, à valider par Noë : Djadja & Dinaz « Déstabilisé », nouvel extrait à 72,5 s (audio dès 70,5 s) avec snack v7.",
-    "Proposé par l'équipe, à valider par Noë : Djadja & Dinaz « Possédé », nouvel extrait à 84,7 s (audio dès 82,7 s) avec balcon v8 (décor pas encore validé)."
+    "Proposé par l'équipe, à valider par Noë : Djadja & Dinaz « Déstabilisé » à 72,5 s avec snack v7.",
+    "Proposé par l'équipe, à valider par Noë : Djadja & Dinaz « Possédé » à 84,7 s avec balcon v8 (décor pas encore validé).",
+    "Proposé par l'équipe, à valider par Noë : « SAVAPASSÉ » à 141,2 s avec métro v13 (décor pas encore validé).",
+    "Proposé par l'équipe, à valider par Noë : Lagui « Roulette russe » à 96,7 s avec laverie v14 (décor pas encore validé)."
    ]
   },
   {
@@ -29,7 +31,7 @@
     "Métro v13 : jambes assises de profil jugées crédibles, la rame surgit dès l'ouverture. Pas encore assez accrocheur pour Jade, on relance.",
     "Balcon v8 : héros accoudé, nouvelle ouverture sur le téléphone, ambiance bien notée. Pas encore validé par l'équipe, on relance.",
     "Ce qui t'attend : snack v7 (tu l'as dit OK comme base) ; pour le toit, le métro, la laverie et le balcon, juste les questions ci-dessous.",
-    "Musique : plateau/musique/fiches_2026-12-06.md (classement et ouvertures 0-2 s). Écoute les deux départs proposés et confirme la phrase d'accroche."
+    "Musique : plateau/musique/fiches_2026-12-06.md (partie du bas : 14 sons classés et ouvertures). Écoute les départs proposés et confirme les phrases d'accroche."
    ]
   },
   {
@@ -39,7 +41,7 @@
     "Métro : on ouvre maintenant sur la rame qui surgit, puis le héros de profil ouvre les yeux. Ça te va ?",
     "Laverie : pour détacher les persos, un liseré rose d'un côté et bleu froid de l'autre, ça te va ?",
     "Balcon : si le pote assis ne marche toujours pas, on peut le mettre debout, appuyé à la rambarde. Ça te va ?",
-    "Musique : les 6 sons mesurés ont déjà un projet. On peut refaire un nouvel extrait, ou tu veux seulement des sons neufs ?"
+    "Musique : les sons proposés ont déjà été utilisés. On peut en refaire un nouvel extrait, ou tu veux seulement des sons neufs ?"
    ]
   }
  ]
