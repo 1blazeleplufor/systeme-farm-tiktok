@@ -58,3 +58,4 @@ Lire plateau/RETOURS_NOE.md AVANT tout : ses retours priment sur ceux de Nora et
 - décor 06/12 01h27 : laverie seule, 2 tours (v13, v14). v14 sans bloquant pour Nora, Jade 6/6/7,5/5 : non validée, v14 gardée. Détails : projets/_planches/laverie/journal_passage_06dec_01h.md.
 - musique 06/12 02h43 : 14 sons classés ; SAVAPASSÉ (141,2 s, métro v13) et Roulette russe (96,7 s, laverie v14) proposés, à valider par Noë. Détails : plateau/musique/fiches_2026-12-06.md.
 - décor 06/12 04h11 : toit seul, 2 tours (v16, v17), assis refaits de profil, jambes assises acceptées par Nora. v17 non validée (Nora : 2 bloquants ; Jade 5/5/7/4), v17 gardée. Détails : projets/_planches/toit/journal_passage_06dec_04h.md.
+- musique 06/12 05h42 : rien de nouveau (ni mp3 ni réponse) ; 2 ouvertures ajoutées (Je t'haine + snack v7, Hasta la vista + toit v17), à valider par Noë. Détails : plateau/musique/fiches_2026-12-06.md.
