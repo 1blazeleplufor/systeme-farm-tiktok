@@ -9,3 +9,5 @@ Noë a autorisé l'écriture dans le dépôt. Il répond aussi via l'openspace (
 - **Laverie** : prendre en compte les demandes de Nora. Ouverture sur le gros plan du héros dans le noir = OK. Fumeur dehors derrière la vitrine = OK (tout noir).
 - **Balcon** : écouter les avis des autres (Nora, Jade).
 - Sons : dossier C:\Users\1blaze\Music\titkok son (15 mp3, dont Menace et Tchiki Tchiki).
+
+- **Son (6 déc. 01h15)** : voir plateau/musique/DECISION.md. Le point de départ se choisit sur nos mesures des mp3, pas sur lextrait
