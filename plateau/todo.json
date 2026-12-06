@@ -17,7 +17,7 @@
    "titre": "✅ Sons validés",
    "items": [
     "Proposé par l'équipe, à valider par Noë : Djadja & Dinaz « Déstabilisé » à 72,5 s avec snack v7.",
-    "Proposé par l'équipe, à valider par Noë : Djadja & Dinaz « Possédé » à 84,7 s avec balcon v8 (décor pas encore validé).",
+    "Proposé par l'équipe, à valider par Noë : Djadja & Dinaz « Possédé » à 84,7 s avec balcon v10 (décor pas encore validé).",
     "Proposé par l'équipe, à valider par Noë : « SAVAPASSÉ » à 141,2 s avec métro v13 (décor pas encore validé).",
     "Proposé par l'équipe, à valider par Noë : Lagui « Roulette russe » à 96,7 s avec laverie v14 (décor pas encore validé).",
     "Proposé par l'équipe, à valider par Noë : « Je t'haine » à 166,6 s avec snack v7 ; « Hasta la vista » à 91,6 s avec toit v17 (décor pas encore validé)."
@@ -26,11 +26,11 @@
   {
    "titre": "👀 À checker",
    "items": [
-    "Versions actuelles : toit v17, laverie v14, métro v13, snack v7, balcon v8. Aucune n'est encore « prête à montrer ».",
+    "Versions actuelles : toit v17, laverie v14, métro v13, snack v7, balcon v10 (Nora 0 bloquant, Jade 7/6/8/5, non validée). Aucune n'est encore « prête à montrer ».",
     "Toit v17 : les jambes assises (héros et chaise) passent le contrôle, le héros est de profil sur le muret. Pas encore validé par l'équipe, on relance.",
     "Laverie v14 : néon rose sur les persos, héros plus gros, poses plus variées. Aucun bloquant pour Nora, pas encore assez accrocheuse pour Jade, on relance.",
     "Métro v13 : jambes assises de profil jugées crédibles, la rame surgit dès l'ouverture. Pas encore assez accrocheur pour Jade, on relance.",
-    "Balcon v8 : héros accoudé, nouvelle ouverture sur le téléphone, ambiance bien notée. Pas encore validé par l'équipe, on relance.",
+    "Balcon v10 : pote assis de trois quarts sur tabouret (jambe contrôlée), message « tu dors ? » à l'écran, pote tout en noir. Nora sans bloquant, Jade 7/6/8/5 : on relance.",
     "Ce qui t'attend : snack v7 (tu l'as dit OK comme base) ; pour le toit, le métro, la laverie et le balcon, juste les questions ci-dessous.",
     "Musique : plateau/musique/fiches_2026-12-06.md (partie du bas : 6 ouvertures proposées, dont Je t'haine + snack v7 et Hasta la vista + toit v17). Écoute les départs et confirme les phrases d'accroche."
    ]
@@ -41,7 +41,7 @@
     "Toit : le héros est assis de profil, pieds posés sur des caisses (plus les jambes dans le vide). Ça te va ?",
     "Métro : on ouvre maintenant sur la rame qui surgit, puis le héros de profil ouvre les yeux. Ça te va ?",
     "Laverie : pour détacher les persos, un liseré rose d'un côté et bleu froid de l'autre, ça te va ?",
-    "Balcon : si le pote assis ne marche toujours pas, on peut le mettre debout, appuyé à la rambarde. Ça te va ?",
+    "Balcon : le pote assis est de trois quarts sur un tabouret et tout en noir (plus de bonnet rouge). Ça te va, ou tu gardes le bonnet rouge ?",
     "Musique : les sons proposés ont déjà été utilisés. On peut en refaire un nouvel extrait, ou tu veux seulement des sons neufs ?"
    ]
   }
