@@ -1127,7 +1127,9 @@ def person_profile_t(c, p, t, shade=1.0, legs=True):
         edge_light(c, lambda: [seg_path(c, *sg) for sg in fseg], a=0.6, w=6, sx=1)       # v17 : liseré : le bras se détache du dos et du fond
         c.move_to(fel[0] + 16, fel[1] - 14); c.curve_to(fel[0] + 6, fel[1] - 2, fel[0] + 8, fel[1] + 8, fel[0] + 18, fel[1] + 16)   # pli du creux du coude
         c.set_source_rgba(0, 0, 0, 0.45); c.set_line_width(3); c.stroke()
-        if p.get("prof_far_hand"):                                       # v17 : main posée À PLAT sur la couvertine (paume, doigts vers l'arrière)
+        if p.get("prof_far_hand") == "knee":                             # v20 : main lointaine posée sur le genou (devant, pas dans le dos)
+            draw_hand_t(c, fhd[0], fhd[1], lit(skin, 0.82), 1, 21)
+        elif p.get("prof_far_hand"):                                     # v17 : main posée À PLAT sur la couvertine (paume, doigts vers l'arrière)
             c.save(); c.translate(fhd[0] - 6, fhd[1] + 22); c.scale(1, 0.22); glow(c, 0, 0, 46, (0, 0, 0), 0.7); c.restore()
             hs = lit(skin, 0.8)
             x_, y_ = fhd
@@ -1159,7 +1161,12 @@ def person_profile_t(c, p, t, shade=1.0, legs=True):
     def tp():
         c.new_sub_path()
         c.move_to(-26, -492); c.curve_to(-50 - bulk, -486, -62 - bulk, -456, -60 - bulk, -420)
-        c.curve_to(-58 - bulk, -370, -56 - bulk * 0.6, -310, -54, -262); c.line_to(58 + bulk * 0.3, -262)
+        c.curve_to(-58 - bulk, -370, -56 - bulk * 0.6, -310, -54, -262)
+        if p.get("prof_far"):                                            # v20 : assis : le bas de veste fait partie du buste (une seule forme opaque)
+            c.curve_to(-62, -250, -64, -240, -60, -236); c.curve_to(-26, -228, 14, -226, 44, -230)
+            c.curve_to(62, -236, 64, -250, 58 + bulk * 0.3, -262)
+        else:
+            c.line_to(58 + bulk * 0.3, -262)
         c.curve_to(62 + bulk, -320, 66 + bulk, -400, 56 + bulk, -452); c.curve_to(48, -476, 34, -490, 22, -494); c.close_path()
     piece(c, lambda: rrect(c, -18, -536, 40, 60, 12), lit(skin, 0.86), lw=3, shadow=False)
     piece(c, tp, fit, lw=3.5)
@@ -1173,7 +1180,7 @@ def person_profile_t(c, p, t, shade=1.0, legs=True):
     elif outfit == "bomber":
         c.move_to(56 + bulk * 0.3, -478); c.line_to(58, -290); c.set_source_rgba(1, 1, 1, 0.2); c.set_line_width(3); c.stroke()
     c.restore()
-    if p.get("prof_far"):                                                # v18 : assis : le bas de la veste retombe sur la hanche (plus de bloc sombre au bassin)
+    if False:                                                            # v18 : assis : le bas de la veste retombe sur la hanche (plus de bloc sombre au bassin)
         def hem():
             c.new_sub_path()
             c.move_to(-56, -270); c.line_to(60, -270)
@@ -1184,7 +1191,8 @@ def person_profile_t(c, p, t, shade=1.0, legs=True):
         c.move_to(-60, -238); c.curve_to(-26, -232, 14, -230, 46, -234); c.set_source_rgba(1, 0.8, 0.6, 0.18); c.set_line_width(4); c.stroke()
         c.restore()
     body_light(c, tp)
-    rim(c, tp, -62 - bulk, 66 + bulk, 1.3, 0.16)
+    if not p.get("prof_far"):                                            # v20 : assis : plus de liserés en dégradé (effet verre / fantôme)
+        rim(c, tp, -62 - bulk, 66 + bulk, 1.3, 0.16)
     edge_light(c, tp, a=0.5, w=7, y_top=-500, y_bot=-260, sx=-1)          # v17 : liseré chaud (dos / épaule) contre le violet
     if not p.get("prof_far"):                                            # v17 : assis : plus de bande de ceinture (rectangles empilés au bassin)
         piece(c, lambda: rrect(c, -56, -286, 116 + bulk, 26, 10), lit(fit, 0.8 if outfit != "bomber" else 1.1), lw=2.6, shadow=False)
@@ -1212,7 +1220,8 @@ def person_profile_t(c, p, t, shade=1.0, legs=True):
     armp = lambda: (seg_path(c, SHp, el, 52, 48), seg_path(c, el, hd, 48, 42))
     union(c, [lambda: seg_path(c, SHp, el, 52, 48), lambda: seg_path(c, el, hd, 48, 42)], fit)
     body_light(c, armp)                                                 # bras entier : une seule lumière, même liseré que le buste
-    rim(c, armp, -62 - bulk, 66 + bulk, 1.3, 0.16)
+    if not p.get("prof_far"):
+        rim(c, armp, -62 - bulk, 66 + bulk, 1.3, 0.16)
     edge_light(c, armp, a=0.5, w=5, sx=1)                                 # v17 : bras lisible sur le buste
     if role in ("clope", "vaper") and not hand_at_mouth:
         pass
@@ -1661,8 +1670,8 @@ def sit_profile(c, p, t, sh, foot_y, lean=0.06, tilt=0.0, arm=None, far=None, fa
     pants = lit(p["pants"], sh * 1.1, 0.01)
     KX = SIT_KX
     # jambe arrière : décalée vers l'arrière et un peu plus haut, plus sombre (on voit son genou, son tibia et sa basket derrière)
-    fh, fk, fm = (-14, -48), (KX - 18, -42), (KX - 24, foot_y - 24)
-    side_shoe(c, fm[0] - 4, foot_y - 2, p["shoes"], 0.78, True)
+    fh, fk, fm = (-8, -58), (KX + 20, -64), (KX + 14, foot_y - 38)        # v20 : trois quarts : genou lointain plus haut et plus avant
+    side_shoe(c, fm[0] - 4, foot_y - 14, p["shoes"], 0.78, True)
     draw_leg(c, fh, fk, fm, SIT_W, lit(pants, 0.85), far=True)
     # jambe avant + bassin : une seule forme
     nh, nk, nm = (0, -44), (KX, -36), (KX - 6, foot_y - 24)
@@ -1730,9 +1739,8 @@ def sit_head(kind):
 
 def sit_wire(c, ear, hand):
     """Fil d'écouteur : de l'oreille au bas du téléphone (repère assis)."""
-    c.move_to(*ear); c.curve_to(ear[0] - 30, ear[1] + 90, hand[0] - 70, hand[1] + 40, hand[0] - 4, hand[1] + 12)   # v17 : passe sous le poing
+    c.move_to(*ear); c.curve_to(ear[0] + 4, ear[1] + 60, hand[0] - 24, hand[1] - 10, hand[0] - 2, hand[1] + 2)   # v20 : sans boucle   # v17 : passe sous le poing
     c.set_source_rgba(*INK, 0.35); c.set_line_width(3.2); c.stroke_preserve(); c.set_source_rgba(0.78, 0.78, 0.86, 0.75); c.set_line_width(1.6); c.stroke()   # v19 : fil fin et discret
-    piece(c, lambda: circle(c, hand[0], hand[1] + 4, 3.5), (0.7, 0.7, 0.76), lw=1.4, shadow=False)                 # fiche branchée sous le téléphone
 
 
 def _rot_hip(pt, th):
@@ -1748,7 +1756,7 @@ def hero_seated(c, p, t, sh):
     lean, tilt = 0.07, 0.14
     c.save(); c.scale(-1, 1)
     seat_contact(c, 110, -2)
-    sit_profile(c, p, t, sh, SEAT_FOOT, lean, tilt, arm=arm, far=((-98, -334), (-114, -214)), far_hand=True,   # v17 : vrai bras d'appui, coude vers l'arrière
+    sit_profile(c, p, t, sh, SEAT_FOOT, lean, tilt, arm=arm, far=((34, -334), (116, -286)), far_hand="knee",   # v17 : vrai bras d'appui, coude vers l'arrière
                 hand_fn=lambda c_, hd, q, skin: sit_phone(c_, hd, skin, flash), head_fn=sit_head("hero"))
     th = 0.035 + 0.07 + PS.pose(p, t)["lean"] * 0.5
     hand = _rot_hip((arm[1][0] + 26, arm[1][1] + 24), th)            # v17 : le fil finit sur la prise du téléphone (plus dans les doigts)
@@ -2280,7 +2288,7 @@ SHOTS = {
     "L": shot(860, 1440, 1.4, 1.52, 1, 50),
     "C": shot(1265, 1300, 3.0, 3.25, 2, 20),                     # v16 : recentré sur la tête de profil
     "R": shot(1820, 1640, 1.26, 1.3, 1, 10),                      # v19 : personne coupé au bord  # v17 : recadré sur l'échange vape                     # v11 : la tête du chat sort du cartouche titre
-    "F": shot(2090, 1620, 1.15, 1.19, 2, 10),                      # v19 : trio entier (vape, rire, appel)
+    "F": shot(1900, 1640, 1.12, 1.15, 2, 0),                        # v20 : bord droit dans le décor (plus de bande sombre), chaise entière                      # v19 : trio entier (vape, rire, appel)
 }
 PATTERN = ["C", "M", "R", "L", "W", "F", "C", "R", "L", "M", "W", "C"]   # v18 : on ouvre SERRÉ sur le hero (gros plan écouteurs), le large vient après
 DURB = {"W": 12, "M": 10, "L": 8, "C": 10, "R": 8, "F": 6}
