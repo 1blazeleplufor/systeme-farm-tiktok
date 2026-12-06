@@ -175,13 +175,14 @@ def neighbor(c, x, y, kind, t, seed, s=1.0, light=None):
         for sx in (-1, 1):
             c.set_source_rgb(0.9, 0.95, 0.3); ell(c, -6 + sx * 7, -66, 3, 4); c.fill()
     else:
-        piece(c, lambda: (c.move_to(-60, 0), c.curve_to(-62, -52, -34, -70, 0, -72), c.curve_to(34, -70, 62, -52, 60, 0), c.close_path()), body, lw=2.4, shadow=False)
+        ext = 60 if kind == "phone" else 0
+        piece(c, lambda: (c.move_to(-60, ext), c.line_to(-60, 0), c.curve_to(-62, -52, -34, -70, 0, -72), c.curve_to(34, -70, 62, -52, 60, 0), c.line_to(60, ext), c.close_path()), body, lw=2.4, shadow=False)   # tour 11 : le buste continue sous le garde-corps (plus de dôme posé)
         piece(c, lambda: circle(c, 0, -102, 27), lit((0.5, 0.35, 0.28), 0.45), lw=2.4, shadow=False)
         c.save(); circle(c, 0, -102, 27); c.clip()
         c.set_source_rgb(0.04, 0.03, 0.06); ell(c, 0, -116, 30, 20); c.fill(); c.restore()
         if kind == "phone":
             # tour 3 : on voit le DOS du téléphone (l'écran est tourné vers lui), tenu par une main ; seule la lumière bleue déborde sur son visage
-            c.save(); c.set_operator(cairo.OPERATOR_ADD); glow(c, 4, -100, 44, (0.5, 0.72, 1), 0.55); c.restore()
+            c.save(); c.set_operator(cairo.OPERATOR_ADD); glow(c, 4, -100, 54, (0.5, 0.72, 1), 0.7); c.restore()   # tour 11 : visage plus éclairé (point focal du plan F)
             c.move_to(40, -24); c.curve_to(44, -44, 34, -58, 24, -66); c.set_source_rgb(*INK); c.set_line_width(17); c.stroke_preserve()
             c.set_source_rgb(*body); c.set_line_width(12); c.stroke()                                   # avant-bras (manche sombre)
             c.save(); c.translate(18, -86); c.rotate(-0.12)
@@ -197,11 +198,10 @@ def neighbor(c, x, y, kind, t, seed, s=1.0, light=None):
             # tour 9 (Nora, bloquant 3) : UN seul bras (épaule -> coude vers l'extérieur -> main), épaisseur continue, dessiné d'un
             # seul trait ; la cigarette est pincée entre les doigts (petite, braise discrète).
             sh = (40, -56)
-            if CUR[0] == "F" and CUR[1] > 0.3:                  # il lève sa clope vers eux, salut : coude dehors, main près de la tête
-                hd = (70 + 4 * math.sin(t * 6), -140)
-            else:
-                up = max(0.0, math.sin(t * 0.7 + seed))
-                hd = (66 + (30 - 66) * up, -60 + (-96 + 60) * up)  # main basse -> à la bouche
+            # tour 11 (Nora G7) : plus de « salut » en F ; même pose dans tous les plans (coude posé sur la lisse, main qui
+            # monte doucement vers la bouche et redescend un peu), indépendante du plan
+            up = 0.55 + 0.25 * math.sin(t * 0.7 + seed)
+            hd = (66 + (30 - 66) * up, -60 + (-96 + 60) * up)
             el = _ik2(sh, hd, 56, 54, out=1)
             if el[0] < sh[0] + 14:                              # le coude reste dehors
                 el = (sh[0] + 30, el[1])
@@ -336,7 +336,7 @@ GRID = {  # (ligne, colonne) -> (kind, volets, fig)
     ("B", -2): ("off", "fermes", None), ("B", -1): ("warm", "ouverts", None), ("B", 0): ("tv", "ouverts", None), ("B", 1): ("warm", "ouverts", "cat"),
     ("B", 2): ("orange", "ouverts", "smoke"), ("B", 3): ("off", "fermes", None), ("B", 4): ("warm", "ouverts", None), ("B", 5): ("kitchen", "ouverts", None),
     ("A", -2): ("warm", "ouverts", None), ("A", -1): ("off", "ouverts", None), ("A", 0): ("warm", "ouverts", None), ("A", 1): ("off", "fermes", None),
-    ("A", 2): ("warm", "ouverts", "phone"), ("A", 3): ("tv", "ouverts", None), ("A", 4): ("off", "ouverts", None), ("A", 5): ("pink", "ouverts", None),
+    ("A", 2): ("orange", "ouverts", "phone"), ("A", 3): ("tv", "ouverts", None), ("A", 4): ("off", "ouverts", None), ("A", 5): ("pink", "ouverts", None),
     ("C", -2): ("off", "ouverts", None), ("C", -1): ("kitchen", "ouverts", None), ("C", 0): ("off", "ouverts", None), ("C", 1): ("warm", "ouverts", None),
     ("C", 2): ("off", "fermes", None), ("C", 3): ("orange", "ouverts", None), ("C", 4): ("tv", "ouverts", None), ("C", 5): ("off", "ouverts", None),
 }
@@ -437,6 +437,9 @@ def facade_layer(c, t):
                 kind = "off"
             window(c, cx_, yl, 128, h, kind, t, seed=k * 11 + yl, volets=vol, fig=None, rail=(row != "B"), lintel=2 if row == "B" else 1)
     # balcon filant B : dalle + garde-corps continu (+ voisins sur le balcon)
+    # tour 11 (Nora G7) : le fumeur et le chat du balcon filant passent DERRIÈRE le garde-corps (comme les potes devant la rambarde)
+    neighbor(c, SMOKER_X, FLB - 4, "smoke", t, 3, s=1.05, light=(XOFF + CW * 2 + 10, FLB - 110, 200, (1.0, 0.7, 0.45), 0.16))
+    neighbor(c, CAT2_X, FLB - 4, "cat", t, 5, s=0.95, light=(XOFF + CW * 4 - 30, FLB - 120, 190, (1.0, 0.78, 0.45), 0.4))
     piece(c, lambda: c.rectangle(x0, FLB - 6, x1 - x0, 22), STONE_L, lw=3, shadow=False)
     rail_iron(c, x0, FLB - 112, x1 - x0, 106, int((x1 - x0) / 150), thick=5, scroll=True)
     # voisins (dessinés après les fenêtres, devant la vitre)
@@ -445,17 +448,24 @@ def facade_layer(c, t):
             kind, vol, fig = GRID.get((row, k), (None, None, None))
             if fig:
                 cx_ = XOFF + CW * k
-                if fig == "smoke":                                                    # tour 3 : entre deux fenêtres, plus jamais derrière une tête
-                    neighbor(c, SMOKER_X, FLB - 18, "smoke", t, 3, s=1.05,          # tour 9 : éclairé par la fenêtre orange à sa gauche
-                             light=(XOFF + CW * 2 + 10, FLB - 110, 200, (1.0, 0.62, 0.3), 0.3))
+                if fig == "smoke":                                                    # tour 11 : dessiné avant le garde-corps (plus haut)
+                    pass
                 else:
                     c.save(); c.rectangle(cx_ - 64, yl - 235, 128, 235); c.clip()
-                    neighbor(c, cx_ + (12 if fig == "phone" else 0), yl - 6, fig, t, k * 3, s=128 / 130,
+                    neighbor(c, cx_ + (12 if fig == "phone" else 0), yl - (48 if fig == "phone" else 6), fig,   # tour 11 : debout, tête au-dessus du garde-corps
+                             t, k * 3, s=128 / 130,
                              light=(cx_ - 40, yl - 200, 170, WCOL[kind] if kind != "off" else (1, 0.8, 0.5), 0.3))
                     c.restore()
+                    if fig == "phone" and CUR[0] == "F":                              # tour 12 (Jade : promesse) : elle est en train de lui écrire
+                        bx_, by_ = cx_ + 64, yl - 236
+                        c.save(); c.set_operator(cairo.OPERATOR_ADD); glow(c, bx_, by_, 70, (1, 0.75, 0.45), 0.35); c.restore()
+                        piece(c, lambda bx_=bx_, by_=by_: (rrect(c, bx_ - 40, by_ - 22, 80, 44, 20), c.move_to(bx_ - 26, by_ + 16), c.line_to(bx_ - 40, by_ + 36), c.line_to(bx_ - 12, by_ + 20)), (0.97, 0.96, 0.99), lw=2.4, shadow=False)
+                        for i_ in range(3):
+                            circle(c, bx_ - 18 + i_ * 18, by_ - 3 * max(0, math.sin(t * 7 - i_)), 6); c.set_source_rgb(0.95, 0.5, 0.2); c.fill()
+                    if row != "B":                                                    # tour 11 (Nora G7) : le garde-corps de la fenêtre passe DEVANT le voisin
+                        rail_iron(c, cx_ - 64 - 22, yl - 104, 128 + 44, 104, 2, thick=5)
+                        piece(c, lambda cx_=cx_, yl=yl: c.rectangle(cx_ - 64 - 28, yl - 2, 128 + 56, 12), STONE_L, lw=3, shadow=False)
     # tour 5 (Nora, F) : un 2e chat, assis sur le balcon filant devant les persiennes, pour qu'il entre dans le plan F
-    neighbor(c, CAT2_X, FLB - 14, "cat", t, 5, s=0.95,                                # tour 9 : éclairé par la fenêtre de droite
-             light=(XOFF + CW * 4 - 30, FLB - 120, 190, (1.0, 0.78, 0.45), 0.4))
     # paraboles sur les garde-corps (tour 3 : celle du balcon filant, coupée par le pilier en R, est retirée)
     for (dx, dy, s, a) in ((XOFF - CW * 1 + 40, FLA - 92, 0.95, -0.75),):
         dish(c, dx, dy, s, a)
@@ -879,7 +889,8 @@ def pose_balcon(p, t):
     elif p["role"] == "listen2":                              # pote assis : une main sur le genou, l'autre qui parle (clope entre les doigts)
         q["mouth"] = talk_amount(t, p["seed"])
         g = 0.5 + 0.5 * math.sin(t * 2.4 + p["seed"])
-        q["arms"] = {-1: ("fixe", A_LAP_ARM), 1: ("libre", (60 + 22 * g, -404 - 40 * g))}
+        # tour 11 (Nora G5) : coude droit DEHORS et haut (plus de contact avec le genou), main devant l'épaule, braise au-dessus d'elle
+        q["arms"] = {-1: ("fixe", A_LAP_ARM), 1: ("fixe", ((204, -388 + 4 * g), (104 + 6 * g, -444 - 6 * g)))}   # main > -455 : clope pincée (pas « à la bouche »)
         q["lean"] = 0.1                                       # tour 9 : penché vers le héros (de trois quarts)
         q["brow"] = 0.4 * g
         q["gx"] = 0.5; q["gy"] = -0.05; q["smile"] = 0.5          # tour 5 : il raconte son truc en regardant les deux autres
@@ -983,11 +994,20 @@ _src = _src.replace(_OLD_CIGDRAW, "        elif pr == \"canette\":\n            
 _OLD_PRCOND = "    elif pr in (\"vape\", \"clope\", \"roulee\") and 1 in hands and hands[1][1] > -455:"
 assert _src.count(_OLD_PRCOND) == 1
 _src = _src.replace(_OLD_PRCOND, "    elif pr in (\"vape\", \"clope\", \"roulee\", \"canette\") and 1 in hands and hands[1][1] > -455:")
+# tour 11 (Nora G2) : matelassage de la doudoune sans « bandes réfléchissantes » grises (reflets très atténués)
+_OLD_MATEL = "c.set_source_rgba(*hi, 0.35); c.set_line_width(6); c.stroke()"
+assert _src.count(_OLD_MATEL) == 1
+_src = _src.replace(_OLD_MATEL, "c.set_source_rgba(*hi, 0.09); c.set_line_width(4); c.stroke()")
+# tour 12 (Nora G1) : « bras_g_local » = le bras gauche n'est pas dessiné par person (il était soudé au buste et faisait un
+# coin rigide sous l'épaule) : seated_balcon le dessine seul, coude rond, poignet resserré
+_OLD_UPPER = "        upper = (SH[sx], el, sw[0], sw[1])\n"
+assert _src.count(_OLD_UPPER) == 1
+_src = _src.replace(_OLD_UPPER, "        if sx == -1 and p.get(\"bras_g_local\"):\n            continue\n" + _OLD_UPPER)
 _ns = dict(vars(_PS))
 exec(compile(_src, _PS.__file__ + " (copie balcon)", "exec"), _ns)
 
 
-def draw_hand_balcon(c, x, y, skin, sx=1, r=24):
+def draw_hand_balcon(c, x, y, skin, sx=1, r=24, grip=True):
     """Tour 7 (Nora, gênant mains) : main qui SAISIT : dos de la main + 4 phalanges repliées en rangée (on lit un poing
     refermé sur l'objet ou la barre) + pouce couché par-dessus, au lieu de l'ovale à deux traits."""
     piece(c, lambda: (c.move_to(x - r * 0.85, y - r * 0.55), c.curve_to(x - r * 0.7, y - r * 1.05, x + r * 0.7, y - r * 1.05, x + r * 0.85, y - r * 0.55),
@@ -995,7 +1015,16 @@ def draw_hand_balcon(c, x, y, skin, sx=1, r=24):
     for k in range(4):                                          # phalanges repliées
         fx = x - r * 0.66 + k * r * 0.44
         piece(c, lambda fx=fx: ell(c, fx, y + r * 0.42, r * 0.25, r * 0.3), lit(skin, 0.92 - 0.03 * k), lw=2.2, shadow=False)
-    piece(c, lambda: ell(c, x - sx * r * 0.5, y - r * 0.05, r * 0.42, r * 0.2, sx * 0.35), lit(skin, 1.06), lw=2.2, shadow=False)   # pouce couché
+    # tour 11 (Nora G8) : vrai pouce qui remonte sur le côté de l'objet tenu (verre, téléphone), plus clair, bien détouré
+    if not grip:                                                # main simplement posée (cuisse) : pouce couché
+        piece(c, lambda: ell(c, x - sx * r * 0.5, y - r * 0.05, r * 0.42, r * 0.2, sx * 0.35), lit(skin, 1.06), lw=2.2, shadow=False)
+        return
+    # tour 12 (Nora G4) : le pouce part du côté de la main et passe en DIAGONALE devant l'objet (il le contourne), gros et clair
+    c.save(); c.translate(x - sx * r * 0.75, y - r * 0.1); c.rotate(sx * 0.75)
+    piece(c, lambda: rrect(c, -r * 0.26, -r * 1.25, r * 0.52, r * 1.35, r * 0.26), lit(skin, 1.18), lw=3, shadow=False)
+    piece(c, lambda: ell(c, 0, -r * 1.0, r * 0.15, r * 0.19), lit(skin, 1.5, 0.08), lw=1.4, shadow=False)         # ongle
+    c.move_to(-r * 0.2, -r * 0.4); c.line_to(r * 0.2, -r * 0.42); c.set_source_rgba(*lit(skin, 0.6), 0.7); c.set_line_width(2); c.stroke()   # pli
+    c.restore()
     c.move_to(x - r * 0.55, y - r * 0.55); c.curve_to(x - r * 0.2, y - r * 0.68, x + r * 0.2, y - r * 0.68, x + r * 0.55, y - r * 0.55)
     c.set_source_rgba(*lit(skin, 0.55), 0.6); c.set_line_width(2); c.stroke()                # jointures
 
@@ -1052,9 +1081,9 @@ def mk(role, x, y, s, skin, outfit, fit, pants, shoes, hair, hc, hat=None, hatco
 # agrandi (0,92 -> 1,05 : il est plus près de nous que les deux debout, ses pieds sont plus bas) ; jardinière dégagée entre A et le héros.
 # Différenciation (avis Jade, décision de Noë « varier, si c'est joli ») : A = bonnet rouge assorti à ses baskets rouges + clope ;
 # B = veste de survêtement SANS bandes (brief), vape ; le héros = écouteurs blancs, baskets blanches.
-HERO = mk("listener", 585, FLOOR, 1.0, "foncee", "sweat", 2, 0, "blanc", "boucles", "noir", beard="courte", armrest=True, phone_hand=True, seed=2.3, sans_capuche=True)
-POTE_A = mk("listen2", 160, FLOOR, 0.92, "ebene", "doudoune", 0, 3, "noir", "buzz", "noir", hat="bonnet", hatcol="noir", seed=5.8)   # tour 10 : tout en noir (bonnet rouge non validé par Noë)
-POTE_B = mk("balcon", 978, FLOOR, 0.93, "metisse", "survet", 4, 2, "orange", "taper", "brun", seed=0.705, sans_bandes=True, sans_capuche=True, poche_veste=True)
+HERO = mk("listener", 585, FLOOR, 1.0, "foncee", "sweat", 2, 0, "noir", "boucles", "noir", beard="courte", armrest=True, phone_hand=True, seed=2.3, sans_capuche=True)
+POTE_A = mk("listen2", 160, FLOOR, 0.92, "ebene", "doudoune", 0, 3, "noir", "buzz", "noir", hat="bonnet", hatcol="noir", seed=5.8, bras_g_local=True)   # tour 10 : tout en noir (bonnet rouge non validé par Noë)
+POTE_B = mk("balcon", 978, FLOOR, 0.93, "metisse", "survet", 4, 2, "noir", "taper", "brun", hat="casquette_dos", hatcol="noir", seed=0.705, sans_bandes=True, sans_capuche=True, poche_veste=True)
 
 
 # tour 9 (Nora, bloquant 1) : A n'est plus de face sur une chaise (il se lisait debout devant elle) mais de TROIS QUARTS,
@@ -1065,8 +1094,9 @@ PK = 0.25                     # écrasement de la profondeur (vue plongeante lé
 A_FACE = math.radians(24)     # A regarde vers la droite (le héros), un peu vers nous
 A_DEPTH = 36                  # le tabouret est un peu devant la rambarde (son centre au sol est 36 px plus bas que FLOOR)
 A_HIPY = -24                  # hanches 24 u au-dessus de l'assise (bassin posé, fesses dessous)
+A_TX, A_TY = 30, 12            # tour 11 (Nora G3) : buste recalé à droite et posé plus bas : le bas du blouson touche l'assise
 A_THIGH = 132                 # hanche -> genou (~ tibia)
-A_LAP_ARM = ((-104, -342), (8, -298))    # bras proche (main droite) : coude le long du flanc, main posée sur le haut de la cuisse
+A_LAP_ARM = ((-122, -346), (8, -298))   # tour 11 (Nora G1) : coude un peu dehors    # bras proche (main droite) : coude le long du flanc, main posée sur le haut de la cuisse
 
 
 def _proj(X, Z, hgt=0.0):
@@ -1091,7 +1121,7 @@ def stool_balcon(c, part):
         xb, yb = _proj(1.25 * STOOL_R * math.cos(a_), zb)
         rod(xt, yt + 16, xb, yb + STOOL_H, 11, 1.2 if zb < 0 else 1.5)
     if part == "back":
-        c.save(); c.translate(0, STOOL_H); c.scale(1, PK); glow(c, 0, 0, 150, (0, 0, 0), 0.6); c.restore()   # ombre au sol
+        # tour 11 (Nora G6) : l'ombre au sol est dessinée AVANT le contre-jour (cast_shadows) : sinon son bord flou prenait le liseré chaud
         # barreau (repose-pied) du fond
         c.save(); c.translate(0, STOOL_H * 0.62); c.scale(1, PK); c.arc(0, 0, STOOL_R * 1.05, math.pi, 2 * math.pi); c.restore()
         c.set_source_rgb(*INK); c.set_line_width(7); c.stroke()
@@ -1134,9 +1164,12 @@ def _leg3q(c, hip, knee, sole_y, w_hip, w_knee, w_ank, col, shoes, near):
                    hip[0] - nx * w_hip / 2, hip[1] - ny * w_hip / 2)                          # bout arrondi (fesse)
         c.close_path()
     piece(c, path, col, lw=3.2, shadow=False)
+    if near:                                                   # tour 11 (Nora G4) : liseré froid sur le devant du tibia proche
+        c.move_to(ax + wt / 2 + 1, top_y + 10); c.curve_to(ax + wt / 2 - 2, top_y + 60, ax + w_ank / 2, ank_y - 50, ax + w_ank / 2 - 2, ank_y)
+        c.set_source_rgba(0.6, 0.68, 0.95, 0.55); c.set_line_width(3.5); c.stroke()
     c.save(); path(); c.clip()
     g = cairo.LinearGradient(0, hip[1] - 30, 0, top_y + 60)                                 # dessus de cuisse un peu éclairé, tibia plus sombre
-    g.add_color_stop_rgba(0, 1, 0.9, 0.8, 0.08 if near else 0.03); g.add_color_stop_rgba(0.5, 1, 0.9, 0.8, 0.02); g.add_color_stop_rgba(1, 0, 0, 0, 0.3)
+    g.add_color_stop_rgba(0, 0.7, 0.8, 1, 0.07 if near else 0.02); g.add_color_stop_rgba(0.5, 0.7, 0.8, 1, 0.02); g.add_color_stop_rgba(1, 0, 0, 0, 0.3)
     c.set_source(g); c.paint()
     c.move_to(knee[0] - rk * 0.5, knee[1] + rk * 0.95); c.curve_to(knee[0], knee[1] + rk * 1.3, ax, top_y + 6, ax + wt * 0.3, top_y + 2)
     c.set_source_rgba(0, 0, 0, 0.35); c.set_line_width(3); c.stroke()                       # pli derrière le genou
@@ -1149,7 +1182,7 @@ def _leg3q(c, hip, knee, sole_y, w_hip, w_knee, w_ank, col, shoes, near):
 
 def seated_balcon(c, p, t):
     """Pote assis de trois quarts (tour 9). Repère : origine = centre du dessus de l'assise du tabouret, échelle perso."""
-    pants = (0.075, 0.07, 0.085)
+    pants = (0.05, 0.058, 0.085)                                # tour 11 (Nora G2) : noir-bleu froid, plus brun
     ca, sa = math.cos(A_FACE), math.sin(A_FACE)
     hw = 34                                                     # demi-écart des hanches
     legs = {}
@@ -1163,13 +1196,14 @@ def seated_balcon(c, p, t):
     stool_balcon(c, "back")
     stool_balcon(c, "front")
     # fesses / bassin posés sur l'assise (débordent un peu en arrière de la hanche), ombre de contact
-    c.save(); c.translate(-6, 4); c.scale(1, 0.3); glow(c, 0, 0, 92, (0, 0, 0), 0.7); c.restore()
+    c.save(); ell(c, 0, 7, STOOL_R + 2, STOOL_R * PK + 9); c.clip()                 # tour 11 (Nora G6) : ombre de contact limitée à l'assise
+    c.translate(-6, 4); c.scale(1, 0.3); glow(c, 0, 0, 92, (0, 0, 0), 0.7); c.restore()   # (elle débordait : tache beige floue à gauche)
     piece(c, lambda: (c.move_to(-58, -6), c.curve_to(-66, -40, -40, -62, 0, -60), c.curve_to(36, -58, 52, -40, 50, -10),
                       c.curve_to(30, 8, -30, 10, -58, -6), c.close_path()), lit(pants, 0.9), lw=3, shadow=False)
     hip, knee, sole = legs["far"]
-    _leg3q(c, hip, knee, sole, 68, 58, 28, lit(pants, 0.72), p["shoes"], False)        # jambe du fond, un ton plus sombre
+    _leg3q(c, hip, knee, sole, 68, 58, 28, lit(pants, 0.55), p["shoes"], False)        # jambe du fond, nettement plus sombre (tour 11, G4)
     # buste (de trois quarts, penché vers le héros)
-    c.save(); c.translate(0, 262 + A_HIPY)
+    c.save(); c.translate(A_TX, 262 + A_HIPY + A_TY)
     _PS.person(c, dict(p, x=0, y=0, s=1.0, view="3/4"), t, 1.0, legs=False)
     c.restore()
     hip, knee, sole = legs["near"]
@@ -1179,18 +1213,39 @@ def seated_balcon(c, p, t):
     g = cairo.LinearGradient(hip[0] - 20, 0, hip[0] + 70, 0); g.add_color_stop_rgba(0, 0, 0, 0, 0.6); g.add_color_stop_rgba(1, 0, 0, 0, 0)
     c.set_source(g); c.paint()
     c.pop_group_to_source(); c.paint()
-    c.save(); c.translate(0, 262 + A_HIPY); c.scale(0.87, 1)
+    c.save(); c.translate(A_TX, 262 + A_HIPY + A_TY); c.scale(0.87, 1)
     # bras proche redessiné par-dessus la cuisse : main droite posée sur le haut de la cuisse
     q = pose_balcon(p, t)
     c.translate(0, -262 + q["bounce"]); c.rotate(q["lean"]); c.translate(0, 262 - q["bounce"] * 0.5)
     (el, hd) = A_LAP_ARM
-    chain(c, [((-110, -440), el, 66, 58), (el, hd, 58, 50)], lit(p["fit"], 1.0))
+    # tour 12 (Nora G1/G2) : bras entier dessiné ici (celui de person est masqué) : haut du bras, coude ROND (pas de coin),
+    # avant-bras qui s'affine en poignet ; la main est POSÉE : ombre de contact et pli du pantalon sous les doigts
+    wr = (hd[0] - 22, hd[1] - 2)                                # poignet
+    chain(c, [((-104, -440), el, 66, 60), (el, wr, 56, 36)], lit(p["fit"], 1.0))
+    c.save(); seg_path_l(c, el, wr, 56, 36); c.clip(); c.set_source_rgba(0.75, 0.8, 1.0, 0.03); c.paint(); c.restore()
+    c.move_to(el[0] + 20, el[1] - 30); c.curve_to(el[0] + 30, el[1] - 14, el[0] + 30, el[1] - 2, el[0] + 22, el[1] + 8)
+    c.set_source_rgba(0, 0, 0, 0.55); c.set_line_width(4); c.stroke()                                         # pli intérieur du coude
+    c.move_to(el[0] - 28, el[1] - 2); c.curve_to(el[0] - 24, el[1] + 24, el[0] - 6, el[1] + 32, el[0] + 16, el[1] + 28)
+    c.set_source_rgba(*lit(p["fit"], 1.6), 0.45); c.set_line_width(3); c.stroke()                           # arrondi extérieur du coude
+    c.move_to(wr[0] - 6, wr[1] - 17); c.curve_to(wr[0] - 2, wr[1] - 6, wr[0] - 2, wr[1] + 6, wr[0] - 6, wr[1] + 17)
+    c.set_source_rgba(*lit(p["fit"], 1.5), 0.5); c.set_line_width(3); c.stroke()                            # bord de manche
     c.restore()
-    c.save(); c.translate(0, 262 + A_HIPY); c.scale(0.87, 1)
+    c.save(); c.translate(A_TX, 262 + A_HIPY + A_TY); c.scale(0.87, 1)
     c.translate(0, -262 + q["bounce"]); c.rotate(q["lean"]); c.translate(0, 262 - q["bounce"] * 0.5)
     c.scale(1 / 0.87, 1)
-    draw_hand_balcon(c, hd[0] * 0.87 + 4, hd[1] + 2, p["skin"], -1, 24)
+    hx, hy = hd[0] * 0.87 + 4, hd[1] + 4
+    c.save(); c.translate(hx + 4, hy + 30); c.scale(1, 0.32); glow(c, 0, 0, 46, (0, 0, 0), 0.75); c.restore()   # ombre de contact
+    for k_ in (-1, 1):                                          # plis du pantalon sous la main
+        c.move_to(hx + k_ * 30, hy + 26); c.curve_to(hx + k_ * 40, hy + 34, hx + k_ * 52, hy + 34, hx + k_ * 62, hy + 30)
+    c.set_source_rgba(0, 0, 0, 0.45); c.set_line_width(3); c.stroke()
+    draw_hand_balcon(c, hx, hy, p["skin"], -1, 30, grip=False)                         # main plus grande (proportion avec l'avant-bras)
     c.restore()
+
+
+def cast_shadows(c, t):
+    """Ombres douces au sol, hors du contre-jour (tour 11)."""
+    sA = POTE_A["s"]
+    c.save(); c.translate(POTE_A["x"], FLOOR + A_DEPTH); c.scale(sA, sA); c.scale(1, PK); glow(c, 0, 0, 150, (0, 0, 0), 0.6); c.restore()
 
 
 def draw_cast(c, t):
@@ -1250,7 +1305,7 @@ def cast_lights(t):
         (HERO["x"], 2150, 1250, (1.0, 0.72, 0.44), 0.14),                                  # porte-fenêtre (appartement)
         (lamp[0] - 40, lamp[1] + 60, 420, (1.0, 0.76, 0.46), 0.13 + 0.02 * math.sin(t * 1.7)),   # applique murale -> B
         (SPK_X, SPK_Y - 60, 520, (0.62, 0.38, 1.0), 0.05 + 0.12 * b),                      # enceinte (basses)
-        (POTE_A["x"] + 90 * POTE_A["s"], FLOOR + A_DEPTH - (STOOL_H + 160) * POTE_A["s"], 120, (1.0, 0.5, 0.2), 0.07),   # braise de A
+        (POTE_A["x"] + 90 * POTE_A["s"], FLOOR + A_DEPTH - (STOOL_H + 160) * POTE_A["s"], 120, (1.0, 0.5, 0.2), 0.045),   # braise de A (tour 11 : plus discrète)
         (300, 760, 520, (1.0, 0.8, 0.5), 0.07),                                            # fenêtres d'en face (haut gauche)
     ]
 
@@ -1286,7 +1341,9 @@ def backlit(c, draw, col=(1.0, 0.8, 0.48), a=0.6, d=5, lights=None):
 
 # ------------------------------------------------------------------ bandeau titre (tour 3) : plus petit, plus bas, sous-titre sur cartouche sombre
 def caption_balcon(c, t):
-    a = min(1, t / 0.4)
+    a = min(1, t / 0.4) * min(1.0, max(0.0, (5.0 - t) / 0.6))   # tour 11 : seulement à l'ouverture (Jade : répété ; Nora : sous l'interface TikTok)
+    if a <= 0:
+        return
     c.save()
     c.select_font_face(K.FONT_TITLE, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD if sys.platform == "win32" else cairo.FONT_WEIGHT_NORMAL)
     fs = 40
@@ -1345,6 +1402,7 @@ def near_world(c, t):
     garland(c, t)
     side_objects(c, t, "jardiniere")
     side_objects(c, t, "mid")
+    cast_shadows(c, t)
     backlit(c, lambda c_: draw_cast(c_, t), lights=lambda c_: cast_lights(t))
     side_objects(c, t, "pots")
     side_objects(c, t, "front")
@@ -1389,7 +1447,7 @@ def _blurred(c, draw, radius, k=2):
     c.save(); c.scale(k, k); c.set_source_surface(small, 0, 0); c.get_source().set_filter(cairo.FILTER_BILINEAR); c.paint(); c.restore()
 
 
-def shot(cx, cy, z0, z1, blur_k=0, pan=0.0, par=0.35, align=1.0, near=None, near_blur=0, dim=0.0):
+def shot(cx, cy, z0, z1, blur_k=0, pan=0.0, par=0.35, align=1.0, near=None, near_blur=0, dim=0.0, focus=None):
     """Plan = caméra sur le décor ; le lointain (façade, ciel) bouge moins, flou pour les gros plans.
     Tour 5 : near=(ncx, ncy, nz) cadre le premier plan indépendamment du lointain, near_blur = flou du premier plan
     (plan F : voisins nets, pote flou devant)."""
@@ -1416,6 +1474,11 @@ def shot(cx, cy, z0, z1, blur_k=0, pan=0.0, par=0.35, align=1.0, near=None, near
             c.save(); tr(c, 1.0); far_world(c, t); c.restore()
         if dim:                                               # tour 8 (Jade) : fond assombri derrière les persos (plans larges)
             c.set_source_rgba(0.03, 0.02, 0.07, dim); c.paint()
+        if focus:                                             # tour 11 (Jade) : point focal -> tout s'assombrit sauf autour de lui
+            c.save(); tr(c, 1.0); fx, fy = c.user_to_device(*focus); c.restore()
+            g = cairo.RadialGradient(fx, fy, 150, fx, fy, 720)
+            g.add_color_stop_rgba(0, 0.03, 0.02, 0.07, 0); g.add_color_stop_rgba(1, 0.03, 0.02, 0.07, 0.62)
+            c.set_source(g); c.paint()
         if near == "none":                                    # tour 8 (Nora) : plus de bustes flous qui flottent devant la façade
             return
         if near:
@@ -1445,6 +1508,12 @@ def moon_shot(c, t, u):
     sc.translate(W / 2, 1560); sc.scale(2.3, 2.3); sc.translate(-540 + 60 * u, -520)
     garland(sc, t)
     c.save(); c.scale(k, k); c.set_source_surface(small, 0, 0); c.get_source().set_filter(cairo.FILTER_BILINEAR); c.paint(); c.restore()
+    # tour 11 (Jade : fin qui répond au « tu dors ? », point focal) : sa main lève le téléphone vers la lune ; à l'écran, sa
+    # réponse (photo de la lune + « non. regarde la lune »), le cœur de la voisine d'en face, puis « je te vois ».
+    c.save(); c.set_operator(cairo.OPERATOR_ADD); glow(c, 400, 1330, 520, (0.55, 0.55, 1.0), 0.18); c.restore()
+    c.save(); c.translate(430, 1260 + 10 * math.sin(t * 0.9)); c.rotate(0.04 + 0.01 * math.sin(t * 0.7)); c.scale(0.98, 0.98)   # tour 12 : plus grand, lisible
+    phone_in_hand(c, t, u, "reponse")
+    c.restore()
 
 
 def shooting_star(c, u):
@@ -1468,8 +1537,113 @@ def phone_shot(c, t, u):
     z = 1.5 + 0.1 * u
     _blurred(c, lambda sc: (sc.translate(W / 2, H / 2), sc.scale(z, z), sc.translate(-560, -1020), far_world(sc, t), near_world(sc, t)), 22)
     c.set_source_rgba(0.02, 0.01, 0.05, 0.35); c.paint()
-    on = min(1.0, max(0.0, (u - 0.12) / 0.1))                 # l'écran s'allume
     c.save(); c.translate(575, 880 + 18 * math.sin(t * 0.9)); c.rotate(-0.07 + 0.01 * math.sin(t * 0.7))
+    phone_in_hand(c, t, u, "notif")
+    c.restore()
+
+
+def _avatar(c, x, y, r):
+    """Tour 11 (Jade, fil rouge) : avatar de la voisine d'en face = sa silhouette dans sa fenêtre orange (le détail chaud qui revient)."""
+    c.save(); circle(c, x, y, r); c.clip()
+    g = cairo.LinearGradient(0, y - r, 0, y + r); g.add_color_stop_rgb(0, 1.0, 0.7, 0.36); g.add_color_stop_rgb(1, 0.95, 0.45, 0.2)
+    c.set_source(g); c.paint()
+    c.set_source_rgb(0.07, 0.06, 0.1); circle(c, x, y - r * 0.12, r * 0.34); c.fill()                         # tête
+    ell(c, x, y + r * 0.95, r * 0.72, r * 0.6); c.fill()                                                       # épaules
+    ell(c, x, y - r * 0.3, r * 0.44, r * 0.3); c.fill()                                                        # chignon / cheveux
+    c.restore()
+    circle(c, x, y, r); c.set_source_rgba(*INK, 0.8); c.set_line_width(2.4); c.stroke()
+
+
+def _fit_font(c, txt, size, maxw):
+    c.set_font_size(size); e = c.text_extents(txt)
+    if e.x_advance > maxw:
+        c.set_font_size(size * maxw / e.x_advance)
+    return c.text_extents(txt)
+
+
+def _chat_screen(c, t, u, PW, PH):
+    """Tour 11 (Jade : « une fin qui répond au tu dors ? ») : la conversation. Message reçu « tu dors ? », sa réponse envoyée
+    (« non. / regarde la lune ») avec la photo de la lune qu'il vient de prendre, puis la voisine réagit (cœur) et répond
+    « vue d'en face » : un petit cœur et sa bulle qui écrit. Messages de chat, pas des paroles."""
+    g = cairo.LinearGradient(0, -PH / 2, 0, PH / 2)
+    g.add_color_stop_rgb(0, 0.09, 0.06, 0.16); g.add_color_stop_rgb(1, 0.05, 0.04, 0.1)
+    c.set_source(g); c.paint()
+    c.select_font_face(K.FONT_TITLE, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_NORMAL)
+    # en-tête : avatar de la voisine + pastille verte (en ligne)
+    c.set_source_rgba(1, 1, 1, 0.06); c.rectangle(-PW / 2, -PH / 2, PW, 150); c.fill()
+    _avatar(c, 0, -PH / 2 + 82, 40)
+    circle(c, 30, -PH / 2 + 110, 9); c.set_source_rgb(0.2, 0.85, 0.4); c.fill()
+    # tour 12 (Jade : payoff lisible, réaction sur un visage) : bulles plus grosses ; la voisine répond par un SELFIE
+    # (son visage qui sourit dans sa fenêtre orange) + « je te vois ».
+    def recu(y, txt, size):
+        e = _fit_font(c, txt, size, 330)
+        rrect(c, -210, y, e.x_advance + 52, size + 40, 32); c.set_source_rgb(0.96, 0.95, 0.98); c.fill()
+        c.move_to(-184, y + size + 6); c.set_source_rgb(0.05, 0.03, 0.1); c.show_text(txt)
+    recu(-PH / 2 + 168, "tu dors ?", 52)
+    a1 = min(1.0, max(0.0, (u - 0.05) / 0.1))
+    if a1 > 0:                                                  # envoyé : photo de la lune + « non. / regarde la lune »
+        y = -PH / 2 + 278 + 20 * (1 - a1)
+        c.save(); rrect(c, 40, y, 170, 140, 24); c.clip()
+        g = cairo.LinearGradient(0, y, 0, y + 140); g.add_color_stop_rgb(0, 0.12, 0.08, 0.3); g.add_color_stop_rgb(1, 0.4, 0.2, 0.42)
+        c.set_source(g); c.paint()
+        c.save(); c.set_operator(cairo.OPERATOR_ADD); glow(c, 125, y + 55, 55, (1, 0.95, 0.8), 0.5); c.restore()
+        c.set_source_rgb(1, 0.97, 0.86); circle(c, 125, y + 55, 24); c.fill()
+        c.move_to(40, y + 140); [c.line_to(x_, y + y_) for (x_, y_) in ((40, 105), (80, 98), (95, 112), (135, 112), (142, 92), (152, 92), (152, 112), (210, 104), (210, 140))]
+        c.close_path(); c.set_source_rgb(0.07, 0.05, 0.12); c.fill()
+        c.restore()
+        y += 152
+        c.select_font_face(K.FONT_TITLE, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_NORMAL)
+        e2 = _fit_font(c, "regarde la lune", 50, 370); fs2 = c.get_font_matrix().xx
+        bw = e2.x_advance + 44; bx = 214 - bw
+        rrect(c, bx, y, bw, 2 * fs2 + 46, 30); c.set_source_rgba(0.55, 0.28, 0.95, a1); c.fill()
+        c.set_source_rgba(1, 1, 1, a1); c.move_to(bx + 22, y + fs2 + 14); c.show_text("non."); c.move_to(bx + 22, y + 2 * fs2 + 24); c.show_text("regarde la lune")
+        hy = y + 2 * fs2 + 46
+        a2 = min(1.0, max(0.0, (u - 0.2) / 0.08))              # la réaction de la voisine : un cœur qui pop sur la bulle
+        if a2 > 0:
+            k = 1 + 0.3 * (1 - a2) + 0.06 * math.sin(t * 5)
+            c.save(); c.translate(bx + bw - 10, hy - 2); c.scale(1.25 * k, 1.25 * k)
+            circle(c, 0, 0, 30); c.set_source_rgb(0.12, 0.09, 0.2); c.fill()
+            c.move_to(0, 15); c.curve_to(-34, -6, -14, -30, 0, -12); c.curve_to(14, -30, 34, -6, 0, 15); c.close_path()
+            c.set_source_rgb(1, 0.3, 0.42); c.fill()
+            c.restore()
+        a3 = min(1.0, max(0.0, (u - 0.34) / 0.06))
+        if a3 > 0:
+            y = hy + 30
+            if u < 0.44:                                        # elle écrit…
+                rrect(c, -210, y, 150, 74, 30); c.set_source_rgba(0.96, 0.95, 0.98, a3); c.fill()
+                for i in range(3):
+                    circle(c, -170 + i * 34, y + 37 - 6 * max(0, math.sin(t * 7 - i)), 10); c.set_source_rgba(0.45, 0.42, 0.55, a3); c.fill()
+            else:                                               # … son selfie (elle sourit, dans sa fenêtre orange) + « je te vois »
+                _selfie(c, -210, y, 200, 170, t)
+                recu(y + 182, "je te vois", 52)
+
+
+def _selfie(c, x, y, w, h, t):
+    """Tour 12 (Jade : « une réaction visible sur un visage ») : photo de la voisine qui sourit, fond de sa fenêtre orange."""
+    c.save(); rrect(c, x, y, w, h, 24); c.clip()
+    g = cairo.LinearGradient(0, y, 0, y + h); g.add_color_stop_rgb(0, 1.0, 0.72, 0.38); g.add_color_stop_rgb(1, 0.92, 0.42, 0.2)
+    c.set_source(g); c.paint()
+    cx, cy, R = x + w * 0.5, y + h * 0.5, h * 0.27
+    skin = SKINS["metisse"] if "metisse" in SKINS else (0.6, 0.42, 0.3)
+    c.set_source_rgb(0.06, 0.05, 0.09); ell(c, cx, cy + R * 0.2, R * 1.35, R * 1.45); c.fill()               # cheveux (derrière)
+    c.set_source_rgb(0.07, 0.06, 0.1); ell(c, cx, y + h + R * 0.4, R * 1.7, R * 1.2); c.fill()               # épaules, pull noir
+    piece(c, lambda: ell(c, cx, cy, R, R * 1.12), skin, lw=2.4, shadow=False)                                 # visage
+    c.set_source_rgb(0.06, 0.05, 0.09); ell(c, cx, cy - R * 0.85, R * 1.1, R * 0.5); c.fill()                # frange / chignon
+    circle(c, cx, cy - R * 1.45, R * 0.45); c.fill()
+    c.set_source_rgb(0.08, 0.05, 0.08); c.set_line_width(3.2); c.set_line_cap(cairo.LINE_CAP_ROUND)
+    for sx in (-1, 1):                                          # yeux rieurs (arcs fermés)
+        c.new_sub_path(); c.arc_negative(cx + sx * R * 0.38, cy + R * 0.02, R * 0.16, -0.2, math.pi + 0.2); c.stroke()
+    c.new_sub_path(); c.arc(cx, cy + R * 0.28, R * 0.38, 0.25, math.pi - 0.25)                                 # grand sourire
+    c.set_source_rgb(0.45, 0.12, 0.16); c.close_path(); c.fill()
+    c.set_source_rgba(1, 0.4, 0.4, 0.3)
+    for sx in (-1, 1):
+        circle(c, cx + sx * R * 0.62, cy + R * 0.35, R * 0.16); c.fill()                                       # joues
+    c.restore()
+
+def phone_in_hand(c, t, u, mode="notif"):
+    """Main gauche du héros qui tient le téléphone (repère : centre de l'écran). mode = 'notif' (ouverture : l'écran s'allume,
+    « tu dors ? » arrive) ou 'reponse' (tour 11, fin : la conversation, sa réponse envoyée, et la réaction de la voisine)."""
+    on = min(1.0, max(0.0, (u - 0.12) / 0.1)) if mode == "notif" else 1.0      # l'écran s'allume
     PW, PH = 500, 1000
     # halo de l'écran sur la nuit
     c.save(); c.set_operator(cairo.OPERATOR_ADD); glow(c, 0, -40, 760, (0.55, 0.6, 1.0), 0.32 * on); c.restore()
@@ -1481,11 +1655,11 @@ def phone_shot(c, t, u):
     c.move_to(-128, 812); c.curve_to(-50, 794, 80, 794, 140, 812); c.set_source_rgba(1, 0.86, 0.7, 0.12); c.set_line_width(4); c.stroke()   # bord de manche
     def palm():
         c.move_to(-112, 806)                                                            # poignet (plus fin que la main)
-        c.curve_to(-118, 760, -150, 720, -200, 660)                                     # vers la base du pouce
-        c.line_to(-240, 380); c.line_to(0, 110); c.line_to(286, 112)                    # (derrière le téléphone)
-        c.curve_to(318, 200, 320, 420, 296, 500)                                        # dos des doigts, côté droit, derrière eux
-        c.curve_to(280, 560, 250, 610, 214, 640)                                        # tranche de la main (côté auriculaire)
-        c.curve_to(176, 700, 128, 740, 118, 806)
+        c.curve_to(-116, 760, -136, 720, -176, 660)                                     # vers la base du pouce (resserré, tour 12)
+        c.line_to(-190, 380); c.line_to(0, 110); c.line_to(270, 112)                    # (derrière le téléphone)
+        c.curve_to(300, 200, 304, 420, 284, 500)                                        # dos des doigts, côté droit, derrière eux
+        c.curve_to(266, 560, 230, 610, 190, 650)                                        # tranche de la main (côté auriculaire), resserrée
+        c.curve_to(150, 710, 112, 750, 104, 806)
         c.close_path()
     piece(c, palm, skin, lw=3.5, shadow=False)
     c.save(); palm(); c.clip()
@@ -1500,7 +1674,11 @@ def phone_shot(c, t, u):
     c.restore()
     # le téléphone
     piece(c, lambda: rrect(c, -PW / 2, -PH / 2, PW, PH, 60), (0.07, 0.07, 0.09), lw=5, shadow=False)
-    c.move_to(120, -PH / 2 - 30); c.curve_to(130, -PH / 2 - 200, 20, -PH / 2 - 300, 60, -1100)       # fil : il remonte vers le Y sous son menton
+    c.move_to(120, -PH / 2 - 30)
+    if mode == "reponse":                                     # tour 11 : bras levé vers la lune, le fil retombe vers lui (hors champ, en bas)
+        c.curve_to(150, -PH / 2 - 70, 330, -PH / 2 - 40, 330, 700)
+    else:
+        c.curve_to(130, -PH / 2 - 200, 20, -PH / 2 - 300, 60, -1100)       # fil : il remonte vers le Y sous son menton
     c.set_source_rgba(*INK, 0.85); c.set_line_width(14); c.stroke_preserve(); c.set_source_rgb(0.96, 0.96, 1); c.set_line_width(8); c.stroke()
     piece(c, lambda: rrect(c, 106, -PH / 2 - 44, 28, 46, 6), (0.95, 0.95, 0.97), lw=3, shadow=False)          # prise jack, en haut
     c.save(); rrect(c, -PW / 2 + 18, -PH / 2 + 18, PW - 36, PH - 36, 46); c.clip()
@@ -1523,17 +1701,16 @@ def phone_shot(c, t, u):
     pop = min(1.0, max(0.0, (u - 0.3) / 0.08))
     if pop > 0:
         c.save(); c.translate(0, -165 + 30 * (1 - pop))
-        rrect(c, -228, -64, 456, 128, 34); c.set_source_rgba(1, 1, 1, pop); c.fill()        # tour 10 (Jade) : notif opaque, plus haute
-        rrect(c, -228, -64, 456, 128, 34); c.set_source_rgba(0.1, 0.06, 0.16, 0.5 * pop); c.set_line_width(4); c.stroke()
-        piece(c, lambda: circle(c, -170, 0, 36), (0.13, 0.08, 0.06), lw=2.4, shadow=False)
-        piece(c, lambda: (c.move_to(-204, -6), c.curve_to(-204, -48, -136, -48, -136, -6), c.close_path()), (0.1, 0.1, 0.12), lw=2.4, shadow=False)
-        circle(c, -142, 26, 8); c.set_source_rgb(0.2, 0.85, 0.4); c.fill()
+        rrect(c, -234, -86, 468, 172, 40); c.set_source_rgba(1, 1, 1, pop); c.fill()        # tour 12 (Jade) : notif encore plus grosse
+        rrect(c, -234, -86, 468, 172, 40); c.set_source_rgba(0.95, 0.5, 0.2, pop); c.set_line_width(6); c.stroke()   # liseré orange (fil rouge)
+        _avatar(c, -180, 0, 38)                               # tour 11 : la voisine d'en face (fenêtre orange), plus le bonnet de A
+        circle(c, -150, 28, 9); c.set_source_rgb(0.2, 0.85, 0.4); c.fill()
         c.select_font_face(K.FONT_TITLE, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_NORMAL)
         if u < 0.42:                                          # il écrit...
             for i in range(3):
                 circle(c, -70 + i * 34, -6 * max(0, math.sin(t * 7 - i)), 11); c.set_source_rgba(0.45, 0.42, 0.55, pop); c.fill()
         else:                                                 # ... puis le message s'affiche
-            c.set_font_size(62); c.move_to(-118, 22); c.set_source_rgba(0.02, 0.01, 0.05, pop); c.show_text("tu dors ?")   # tour 10 (Jade) : plus gros
+            e_ = _fit_font(c, "tu dors ?", 90, 350); c.move_to(-128, -e_.y_bearing / 2 - 2); c.set_source_rgba(0.02, 0.01, 0.05, pop); c.show_text("tu dors ?")   # tour 12 (Jade) : en très gros
         c.restore()
     # lecteur de musique : pochette, barre de progression, boutons (aucun texte)
     piece(c, lambda: rrect(c, -205, 0, 410, 190, 34), (0.12, 0.08, 0.2), lw=0.01, shadow=False)
@@ -1548,6 +1725,8 @@ def phone_shot(c, t, u):
     rrect(c, -180, 140, 360 * (0.3 + 0.5 * u), 8, 4); c.set_source_rgb(1, 1, 1); c.fill()
     for (bx, ww) in ((-11, 8), (5, 8)):                       # pause
         rrect(c, bx, 158, ww, 24, 2); c.set_source_rgb(1, 1, 1); c.fill()
+    if mode == "reponse":
+        _chat_screen(c, t, u, PW, PH)
     c.set_source_rgba(0, 0, 0, 1 - on); c.paint()               # écran encore éteint
     c.restore()
     c.save(); c.set_operator(cairo.OPERATOR_ADD)                 # reflet sur la vitre
@@ -1555,11 +1734,12 @@ def phone_shot(c, t, u):
     rrect(c, -PW / 2 + 18, -PH / 2 + 18, PW - 36, PH - 36, 46); c.set_source(g3); c.fill(); c.restore()
     # 4 doigts distincts enroulés sur la tranche droite : on voit la 2e phalange qui dépasse de la tranche et le bout du doigt
     # replié sur le bord de l'écran (ongle). Index le plus haut, auriculaire le plus petit, sous le bas du téléphone.
-    for i, (fy, fw, fl) in enumerate(((150, 66, 62), (236, 70, 64), (322, 66, 60), (402, 56, 50))):
+    # tour 11 (Nora G9) : doigts de longueurs et largeurs variées, le bout s'arrête sur le bord du téléphone (plus sur l'écran)
+    for i, (fy, fw, fl) in enumerate(((150, 58, 50), (226, 72, 72), (316, 62, 60), (396, 46, 36))):
         def finger(fy=fy, fw=fw, fl=fl):
             c.move_to(300, fy - fw / 2 + 6)
-            c.curve_to(270, fy - fw / 2, 252, fy - fw / 2 + 2, 250 - fl * 0.55, fy - fw / 2 + 10)
-            c.curve_to(250 - fl * 0.85, fy - fw / 2 + 14, 250 - fl * 0.9, fy + fw / 2 - 12, 250 - fl * 0.55, fy + fw / 2 - 6)
+            c.curve_to(270, fy - fw / 2, 252, fy - fw / 2 + 2, 282 - fl * 0.55, fy - fw / 2 + 10)
+            c.curve_to(282 - fl * 0.85, fy - fw / 2 + 14, 282 - fl * 0.9, fy + fw / 2 - 12, 282 - fl * 0.55, fy + fw / 2 - 6)
             c.curve_to(256, fy + fw / 2 - 2, 276, fy + fw / 2, 300, fy + fw / 2 - 2)
             c.close_path()
         piece(c, finger, lit(skin, 1.0 - 0.04 * i), lw=3, shadow=False)
@@ -1567,7 +1747,7 @@ def phone_shot(c, t, u):
         c.move_to(262, fy - fw / 2); c.curve_to(258, fy - 6, 258, fy + 6, 262, fy + fw / 2)
         c.set_source_rgba(*lit(skin, 0.55), 0.7); c.set_line_width(2.4); c.stroke()          # articulation (bord de la tranche)
         c.restore()
-        piece(c, lambda fy=fy, fl=fl: ell(c, 250 - fl * 0.6, fy, fl * 0.2, 11), lit(skin, 1.35, 0.06), lw=1.6, shadow=False)   # ongle
+        piece(c, lambda fy=fy, fl=fl: ell(c, 282 - fl * 0.6, fy, fl * 0.2, 11), lit(skin, 1.35, 0.06), lw=1.6, shadow=False)   # ongle
     # pouce : base charnue (éminence) à gauche sous le téléphone, puis le pouce qui remonte le long de la tranche gauche
     def thumb():
         c.move_to(-150, 720)
@@ -1581,7 +1761,6 @@ def phone_shot(c, t, u):
     piece(c, lambda: ell(c, -214, 290, 12, 22, 0.15), lit(skin, 1.35, 0.06), lw=1.6, shadow=False)   # ongle du pouce
     c.move_to(-262, 420); c.curve_to(-248, 430, -232, 432, -222, 428)
     c.set_source_rgba(*lit(skin, 0.55), 0.7); c.set_line_width(2.4); c.stroke()          # pli de l'articulation du pouce
-    c.restore()
 
 
 def _tag(name, f):
@@ -1596,14 +1775,14 @@ def _tag(name, f):
 
 
 SHOTS = {
-    "W": shot(540, 1000, 1.0, 1.06, 1, par=60, dim=0.25),       # plan large : la façade d'en face, le balcon, les trois potes
-    "M": shot(770, 1060, 1.78, 1.86, 3, par=80),      # tour 7 (brief + Jade) : moyen à deux, le héros accoudé et B qui se marre
+    "W": shot(540, 1000, 1.0, 1.06, 2, par=60, dim=0.42),     # tour 11 (Jade) : fond plus flou et plus sombre       # plan large : la façade d'en face, le balcon, les trois potes
+    "M": shot(770, 1060, 1.78, 1.86, 4, par=80, dim=0.35),      # tour 7 (brief + Jade) : moyen à deux, le héros accoudé et B qui se marre
     "C": shot(589, 1010, 3.0, 3.25, 6, par=30),       # gros plan : visage, écouteurs, coudes sur la rambarde
-    "L": shot(382, 1185, 1.42, 1.5, 3, par=60),       # pote assis + jardinière + héros, entiers (tour 5 : un peu plus large)
+    "L": shot(382, 1185, 1.42, 1.5, 4, par=60, dim=0.35),       # pote assis + jardinière + héros, entiers (tour 5 : un peu plus large)
     "R": shot(1090, 1110, 2.1, 2.22, 3, par=60),       # pote qui vape, linge, plantes (héros hors cadre)
     # tour 5 (Nora, gênant 1) : mise au point remise à l'endroit -> façade d'en face NETTE (fumeur, téléphone, chat),
     # pote B FLOU au premier plan, en bas à droite (sa tête ne passe plus sous le cartouche titre)
-    "F": shot(950, 610, 2.2, 2.35, 0, par=60, align=0.0, near="none"),
+    "F": shot(773, 930, 3.3, 3.4, 0, par=60, align=0.0, near="none", focus=(672, 1000)),   # tour 11 (Jade) : point focal = la voisine qui écrit
     "X": shot(589, 935, 5.6, 5.9, 8, par=20),         # très serré : yeux, écouteurs, bouche
     "N": moon_shot,                                    # lune et toits, guirlande en bokeh (+ étoile filante, tour 7)
     "P": phone_shot,                                   # tour 7 : ouverture sur l'écran du téléphone, 02:14
