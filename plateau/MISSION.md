@@ -62,3 +62,4 @@ Lire plateau/RETOURS_NOE.md AVANT tout : ses retours priment sur ceux de Nora et
 - décor 06/12 matin : balcon seul, 2 tours (v9, v10). v10 sans bloquant pour Nora, Jade 7/6/8/5 : non validée, v10 gardée. Détails : projets/_planches/balcon/journal_passage_06dec_dec.md.
 - musique 06/12 11h : rien de nouveau (ni mp3 ni réponse) ; Déstabilisé et Possédé recalés, 2 ouvertures ajoutées (Life + laverie v14, Uranus + métro v13), à valider par Noë. Détails : plateau/musique/fiches_2026-12-06.md.
 - décor 06/12 midi : métro seul, 2 tours (v14, v15), jambes assises refaites. v15 sans bloquant pour Nora, Jade 7/6/8/6 : non validée, v15 gardée. Détails : projets/_planches/metro/journal_passage_06dec_12h.md.
+- musique 06/12 après-midi : rien de nouveau (ni mp3 ni réponse), fiches inchangées, à valider par Noë. Détails : plateau/musique/fiches_2026-12-06.md.
