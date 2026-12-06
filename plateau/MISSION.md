@@ -60,3 +60,4 @@ Lire plateau/RETOURS_NOE.md AVANT tout : ses retours priment sur ceux de Nora et
 - décor 06/12 04h11 : toit seul, 2 tours (v16, v17), assis refaits de profil, jambes assises acceptées par Nora. v17 non validée (Nora : 2 bloquants ; Jade 5/5/7/4), v17 gardée. Détails : projets/_planches/toit/journal_passage_06dec_04h.md.
 - musique 06/12 05h42 : rien de nouveau (ni mp3 ni réponse) ; 2 ouvertures ajoutées (Je t'haine + snack v7, Hasta la vista + toit v17), à valider par Noë. Détails : plateau/musique/fiches_2026-12-06.md.
 - décor 06/12 matin : balcon seul, 2 tours (v9, v10). v10 sans bloquant pour Nora, Jade 7/6/8/5 : non validée, v10 gardée. Détails : projets/_planches/balcon/journal_passage_06dec_dec.md.
+- musique 06/12 11h : rien de nouveau (ni mp3 ni réponse) ; Déstabilisé et Possédé recalés, 2 ouvertures ajoutées (Life + laverie v14, Uranus + métro v13), à valider par Noë. Détails : plateau/musique/fiches_2026-12-06.md.
