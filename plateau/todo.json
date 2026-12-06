@@ -25,8 +25,8 @@
   {
    "titre": "👀 À checker",
    "items": [
-    "Versions actuelles : toit v15, laverie v14, métro v13, snack v7, balcon v8. Aucune n'est encore « prête à montrer ».",
-    "Toit v15 : les jambes debout sont mieux, les deux assis ne sont pas encore bons, on relance.",
+    "Versions actuelles : toit v17, laverie v14, métro v13, snack v7, balcon v8. Aucune n'est encore « prête à montrer ».",
+    "Toit v17 : les jambes assises (héros et chaise) passent le contrôle, le héros est de profil sur le muret. Pas encore validé par l'équipe, on relance.",
     "Laverie v14 : néon rose sur les persos, héros plus gros, poses plus variées. Aucun bloquant pour Nora, pas encore assez accrocheuse pour Jade, on relance.",
     "Métro v13 : jambes assises de profil jugées crédibles, la rame surgit dès l'ouverture. Pas encore assez accrocheur pour Jade, on relance.",
     "Balcon v8 : héros accoudé, nouvelle ouverture sur le téléphone, ambiance bien notée. Pas encore validé par l'équipe, on relance.",
@@ -37,7 +37,7 @@
   {
    "titre": "🗣️ Réunion : nos questions",
    "items": [
-    "Toit : on peut donner au héros une pose plus simple (jambes pendantes ou pieds à plat, sans les croiser) ?",
+    "Toit : le héros est assis de profil, pieds posés sur des caisses (plus les jambes dans le vide). Ça te va ?",
     "Métro : on ouvre maintenant sur la rame qui surgit, puis le héros de profil ouvre les yeux. Ça te va ?",
     "Laverie : pour détacher les persos, un liseré rose d'un côté et bleu froid de l'autre, ça te va ?",
     "Balcon : si le pote assis ne marche toujours pas, on peut le mettre debout, appuyé à la rambarde. Ça te va ?",
