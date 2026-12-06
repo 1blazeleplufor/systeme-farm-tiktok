@@ -78,6 +78,136 @@
   ]
  },
  {
+  "son": "Hamza - Life (Clip officiel)",
+  "duree": 232,
+  "silence_debut": 0.2,
+  "energie_debut_0_2s": -25.6,
+  "accroches": [
+   {
+    "seconde": 52.0,
+    "energie": -2.0,
+    "saut": 9.7,
+    "score": 11.3
+   },
+   {
+    "seconde": 18.2,
+    "energie": -6.4,
+    "saut": 13.5,
+    "score": 10.8
+   },
+   {
+    "seconde": 210.2,
+    "energie": -4.2,
+    "saut": 8.2,
+    "score": 9.7
+   }
+  ]
+ },
+ {
+  "son": "Je thaine",
+  "duree": 314,
+  "silence_debut": 3.95,
+  "energie_debut_0_2s": -23.7,
+  "accroches": [
+   {
+    "seconde": 166.6,
+    "energie": -5.1,
+    "saut": 13.3,
+    "score": 14.1
+   },
+   {
+    "seconde": 177.4,
+    "energie": -7.1,
+    "saut": 12.9,
+    "score": 13.3
+   },
+   {
+    "seconde": 118.6,
+    "energie": -5.6,
+    "saut": 9.7,
+    "score": 10.8
+   }
+  ]
+ },
+ {
+  "son": "Lagui - ROULETTE RUSSE (Clip Officiel)",
+  "duree": 178,
+  "silence_debut": 1.25,
+  "energie_debut_0_2s": -26.4,
+  "accroches": [
+   {
+    "seconde": 96.7,
+    "energie": -4.5,
+    "saut": 15.5,
+    "score": 15.0
+   },
+   {
+    "seconde": 29.0,
+    "energie": -5.0,
+    "saut": 10.6,
+    "score": 10.7
+   },
+   {
+    "seconde": 46.9,
+    "energie": -0.7,
+    "saut": 7.4,
+    "score": 8.2
+   }
+  ]
+ },
+ {
+  "son": "Ninho - La vie quon mène (Clip Vidéo)",
+  "duree": 196,
+  "silence_debut": 0.1,
+  "energie_debut_0_2s": -12.1,
+  "accroches": [
+   {
+    "seconde": 158.2,
+    "energie": -7.4,
+    "saut": 5.5,
+    "score": 8.0
+   },
+   {
+    "seconde": 101.8,
+    "energie": -3.3,
+    "saut": 3.6,
+    "score": 6.1
+   },
+   {
+    "seconde": 72.1,
+    "energie": -1.4,
+    "saut": 3.0,
+    "score": 5.7
+   }
+  ]
+ },
+ {
+  "son": "Ninho - Lettre à une femme (Clip officiel)",
+  "duree": 158,
+  "silence_debut": 0.1,
+  "energie_debut_0_2s": -7.8,
+  "accroches": [
+   {
+    "seconde": 144.2,
+    "energie": -4.9,
+    "saut": 10.7,
+    "score": 10.4
+   },
+   {
+    "seconde": 111.8,
+    "energie": -4.2,
+    "saut": 7.9,
+    "score": 7.6
+   },
+   {
+    "seconde": 50.1,
+    "energie": -2.3,
+    "saut": 5.1,
+    "score": 5.8
+   }
+  ]
+ },
+ {
   "son": "PNL - Hasta La Vista",
   "duree": 267,
   "silence_debut": 0.35,
@@ -152,6 +282,84 @@
     "energie": -4.3,
     "saut": 12.0,
     "score": 12.9
+   }
+  ]
+ },
+ {
+  "son": "SAVAPASSÉ",
+  "duree": 216,
+  "silence_debut": 0.35,
+  "energie_debut_0_2s": -25.2,
+  "accroches": [
+   {
+    "seconde": 173.6,
+    "energie": -1.0,
+    "saut": 15.1,
+    "score": 16.3
+   },
+   {
+    "seconde": 141.2,
+    "energie": -3.6,
+    "saut": 16.4,
+    "score": 14.4
+   },
+   {
+    "seconde": 43.3,
+    "energie": -6.2,
+    "saut": 7.5,
+    "score": 7.2
+   }
+  ]
+ },
+ {
+  "son": "Uranus",
+  "duree": 240,
+  "silence_debut": 0.05,
+  "energie_debut_0_2s": -12.1,
+  "accroches": [
+   {
+    "seconde": 78.3,
+    "energie": -6.8,
+    "saut": 9.7,
+    "score": 11.7
+   },
+   {
+    "seconde": 182.7,
+    "energie": -6.7,
+    "saut": 9.5,
+    "score": 11.1
+   },
+   {
+    "seconde": 135.8,
+    "energie": -3.8,
+    "saut": 7.2,
+    "score": 11.0
+   }
+  ]
+ },
+ {
+  "son": "Vrais",
+  "duree": 183,
+  "silence_debut": 0.4,
+  "energie_debut_0_2s": -14.7,
+  "accroches": [
+   {
+    "seconde": 30.9,
+    "energie": -5.6,
+    "saut": 7.1,
+    "score": 9.2
+   },
+   {
+    "seconde": 60.0,
+    "energie": -3.3,
+    "saut": 7.0,
+    "score": 8.5
+   },
+   {
+    "seconde": 22.8,
+    "energie": -6.7,
+    "saut": 2.6,
+    "score": 5.6
    }
   ]
  }
