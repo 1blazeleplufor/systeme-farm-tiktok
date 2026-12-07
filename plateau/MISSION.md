@@ -77,3 +77,4 @@ Lire plateau/RETOURS_NOE.md AVANT tout : ses retours priment sur ceux de Nora et
 - musique 07/12 05h41 : rien de nouveau (ni mp3 ni réponse), fiches inchangées, à valider par Noë. Détails : plateau/musique/fiches_2026-12-06.md.
 - décor 07/12 07h : balcon seul, 1 tour (v13) : pote B en coupe-vent pour mieux différencier les persos. Non relue par Nora/Jade, non validée. Détails : projets/_planches/balcon/journal_passage_07dec_07h.md.
 - musique 07/12 08h45 : rien de nouveau (ni mp3 ni réponse), fiches inchangées, à valider par Noë. Détails : plateau/musique/fiches_2026-12-06.md.
+- décor 07/12 10h : toit seul, 1 tour (v21). v21 sans bloquant pour Nora, Jade 7/5/8/4 : non validée, v21 gardée. Détails : projets/_planches/toit/journal_passage_07dec_10h.md.
