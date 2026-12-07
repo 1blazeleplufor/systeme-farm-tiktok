@@ -798,6 +798,8 @@ def person_t(c, p, t, shade=1.0, legs=True):
             hip, knee, ank = (sx * 38, -262), (sx * (42 + 4 * st), -142), (sx * (46 + 6 * st), -46)   # v13 : hanche, genou, cheville presque alignés
             if sx == rl:
                 knee, ank = (sx * 36, -144), (sx * (50 + 6 * st), -46)                           # jambe relâchée : flexion de repos de quelques degrés
+            if p.get("legs_front") and sx in p["legs_front"]:                                   # v21 : appui asymétrique (moins « rang d'oignons »)
+                knee, ank = p["legs_front"][sx]
             chain(c, [(hip, knee, 76, 58), (knee, ank, 58, 48)], pants)                           # v13 : contour continu cuisse > genou > cheville
             edge_light(c, lambda hip=hip, knee=knee, ank=ank: (seg_path(c, hip, knee, 76, 58), seg_path(c, knee, ank, 58, 48)), a=0.3, w=5)   # v17 : liseré (jambes détachées du sol)
             if p.get("stripe"):
@@ -997,7 +999,8 @@ def person_t(c, p, t, shade=1.0, legs=True):
         draw_hand_t(c, hands[1][0], hands[1][1], skin, 1)
     # ---------- tête
     R, hx, hy = 64, 0, -566
-    c.save(); c.translate(hx, hy + 40); c.rotate(q["tilt"] + p.get("head_lean", 0.0)); c.translate(-hx, -(hy + 40))
+    hk_ = p.get("head_k", 0.9)                                                 # v21 : tête un peu plus petite (Jade : grosse tête / torse)
+    c.save(); c.translate(hx, hy + 40); c.rotate(q["tilt"] + p.get("head_lean", 0.0)); c.scale(hk_, hk_); c.translate(-hx, -(hy + 40))
     c.push_group()                                                              # v11 : tête dessinée en groupe (lumière chaude du dessus, voir warm_top_end)
     if p.get("hat") != "bob":
         headwear(c, p, hx, hy, R, False)
@@ -1109,7 +1112,7 @@ def person_profile_t(c, p, t, shade=1.0, legs=True):
     if legs:
         c.save(); c.scale(1, 0.18); glow(c, 0, 0, 140, (0, 0, 0), 0.55); c.restore()
     bob = q["bounce"]
-    for k, (hip, knee, hem) in enumerate(() if not legs else (((-6, -262), (-16, -144), (-26, -26)), ((8, -262), (22, -146), (28, -26)))):
+    for k, (hip, knee, hem) in enumerate(() if not legs else p.get("prof_legs", (((-6, -262), (-16, -144), (-26, -26)), ((8, -262), (22, -146), (28, -26))))):
         # v14 : jambes d'un seul contour (fesse, cuisse, genou qui casse vers l'avant, mollet, cheville au-dessus du talon),
         # jambe arrière en retrait et plus sombre, baskets ~25 % plus petites
         side_shoe(c, hem[0], 0, p["shoes"], 0.75, far=(k == 0))
@@ -1235,7 +1238,7 @@ def person_profile_t(c, p, t, shade=1.0, legs=True):
     c.restore()
     # ---------- tête de profil
     c.save(); c.translate(238 * math.sin(p.get("prof_lean", 0.0)), 0)                # v16 : la tête suit le buste penché
-    c.translate(0, -500 + bob); c.rotate(q["tilt"] * 0.6 + p.get("prof_tilt", 0.0)); c.scale(0.85, 0.85); c.translate(0, 500 - bob)
+    c.translate(0, -500 + bob); c.rotate(q["tilt"] * 0.6 + p.get("prof_tilt", 0.0)); c.scale(p.get("head_k", 0.85), p.get("head_k", 0.85)); c.translate(0, 500 - bob)
     c.push_group()
     hat = p.get("hat")
     piece(c, lambda: head_profile_path(c), skin, lw=3.5, shadow=False)
@@ -1343,24 +1346,32 @@ def cast():
                 hat=None, hatcol="noir", beard=None, stripe=None, phone_hand=True, armrest=True, hero=True, skip_arm=1)
     return [
         # 1. de dos sur le muret, regarde la ville : doudoune, bonnet rouge, mains posées sur la couvertine
-        mk("listen2", "parapet", 710, PAR_TOP - 4, 0.72, 0.0, back=True, hat="bonnet", hatcol="rouge", outfit="doudoune", fit=B[2], pants=B[0],
+        mk("listen2", "parapet", 780, PAR_TOP - 4, 0.72, 0.0, back=True, hat="bonnet", hatcol="rouge", outfit="doudoune", fit=B[2], pants=B[0],
            skin=K.SKINS["foncee"], hair="buzz", hc=K.HAIRCOLS["noir"], shoes=A["blanc"], seed=1.1),
         # 2. + 3. les deux qui parlent / clopent, de profil
-        mk("clope", "debout", 835, 2010, 0.97, 0.0, view="profil", facing=1, outfit="survet", stripe="blanc", hat="casquette", hatcol="beige", fit=B[3], pants=B[1],
+        mk("clope", "debout", 830, 2016, 1.0, 0.0, view="profil", facing=1, head_k=0.78,
+           prof_legs=(((-6, -262), (-18, -144), (-36, -26)), ((8, -262), (40, -150), (58, -26))),      # v21 : appui sur la jambe arrière, jambe avant en avant
+           outfit="survet", stripe="blanc", hat="casquette", hatcol="beige", fit=B[3], pants=B[1],
            skin=K.SKINS["doree"], hair="taper", hc=K.HAIRCOLS["brun"], beard=None, shoes=A["rouge"], seed=0.4),
-        mk("talker", "debout", 1065, 1996, 0.96, 0.0, view="profil", facing=-1, outfit="bomber", hat="bob", hatcol="gris", fit=B[0], pants=B[4], skin=K.SKINS["ebene"],
+        mk("talker", "debout", 1080, 1984, 0.92, 0.0, view="profil", facing=-1, head_k=0.78,
+           prof_legs=(((-6, -262), (-30, -144), (-62, -26)), ((8, -262), (24, -146), (30, -26))),      # v21 : pied arrière reculé (il se marre, en retrait)
+           outfit="bomber", hat="bob", hatcol="gris", fit=B[0], pants=B[4], skin=K.SKINS["ebene"],
            hair="buzz", hc=K.HAIRCOLS["noir"], beard="courte", shoes=A["orange"], seed=1.7),
         # 4. sur la chaise de camping, téléphone (dos du téléphone vers nous) : polaire, afro, banane
-        mk("phone", "chaise", 1575, 2250, 1.02, -0.15, chair=(0.1, 0.12, 0.2), hat="casquette_dos", hatcol="vert", outfit="polaire", fit=B[4], pants=B[2], bag=None,
+        mk("phone", "chaise", 1575, 2250, 1.02, -0.15, head_k=0.79, chair=(0.1, 0.12, 0.2), hat="casquette_dos", hatcol="vert", outfit="polaire", fit=B[4], pants=B[2], bag=None,
            skin=K.SKINS["mate"], hair="taper", hc=K.HAIRCOLS["noir"], beard=None, shoes=A["beige"], seed=2.2),
         # vapoteur : veste coach, bonnet orange, baskets grises
-        mk("vaper", "debout", 1755, 1998, 0.94, 0.4, seed=3.49, relax=-1, hat="bonnet", hatcol="orange", outfit="coach", fit=B[2], pants=B[0], skin=K.SKINS["claire"],
+        mk("vaper", "debout", 1755, 1998, 0.94, 0.4, seed=3.49, relax=-1,
+           legs_front={-1: ((-30, -144), (-22, -46)), 1: ((40, -142), (34, -46))},                   # v21 : pieds serrés, penché vers son pote
+           hat="bonnet", hatcol="orange", outfit="coach", fit=B[2], pants=B[0], skin=K.SKINS["claire"],
            hair="taper", hc=K.HAIRCOLS["chatain"], beard="rase", shoes=A["gris"]),
         # 5. celui qui rit : gilet sans manches sur sweat, casquette bleue, tresses (v17 : plus de sacoche = bloc noir illisible)
-        mk("laugher", "debout", 2085, 2046, 0.96, -0.42, seed=0.8, relax=1, hat="casquette", hatcol="bleu", outfit="gilet", fit=B[1], pants=B[3], bag=None,
+        mk("laugher", "debout", 2085, 2046, 0.96, -0.42, seed=0.8, relax=1,
+           legs_front={-1: ((-44, -144), (-54, -46)), 1: ((60, -146), (88, -46))},                  # v21 : jambes écartées, il part en arrière de rire
+           hat="casquette", hatcol="bleu", outfit="gilet", fit=B[1], pants=B[3], bag=None,
            skin=K.SKINS["metisse"], hair="tresses", hc=K.HAIRCOLS["noir"], beard="courte", shoes=A["blanc"], rim_side=-1),
         # 6. au téléphone devant la porte de l'escalier : sweat col rond, bouclettes (v17 : un pas en retrait, tourné vers les deux)
-        mk("appel", "debout", 2318, 1978, 0.9, -0.3, relax=1, view="profil", facing=-1, prof_lean=-0.05,
+        mk("appel", "debout", 2296, 1978, 0.9, -0.3, relax=1, view="profil", facing=-1, prof_lean=-0.05, head_k=0.79,
            prof_arm=((50, -396), (-6, -528)), prof_hand=phone_ear, prof_hand_late=(-24, -548), hat=None, outfit="sweat", fit=B[1], pants=B[3], skin=K.SKINS["foncee"], hair="bouclettes", hc=K.HAIRCOLS["noir"],
            beard="courte", shoes=A["vert"], seed=3.3, rim_side=-1),
         hero,
@@ -1424,16 +1435,16 @@ def _pose(p, t):
         q.update(brow=0.6 + 0.3 * math.sin(t * 3), gx=-0.5, gy=-0.1, smile=0.35)
         q["lean"] = q.get("lean", 0.0) - 0.03
     elif p["role"] == "laugher":
-        q["lean"] = q.get("lean", 0.0) - 0.09                                  # plié de rire, penché vers le vapoteur (v19 : plus franc)
-        q["tilt"] = q.get("tilt", 0.0) + 0.08
+        q["lean"] = q.get("lean", 0.0) + 0.05                                  # v21 : il part en arrière de rire (plus en miroir du vapoteur)
+        q["tilt"] = q.get("tilt", 0.0) - 0.06
     elif p["role"] == "talker":                                                 # v18 : il raconte un truc et se marre, tête en arrière, penché vers son pote
         burst = max(0.0, math.sin(t * 0.8 + 0.6))
         q["lean"] = q.get("lean", 0.0) + 0.06 - 0.05 * burst
         q["tilt"] = q.get("tilt", 0.0) - 0.28 * burst
         q["mouth"] = 0.25 + 0.55 * burst * (0.75 + 0.25 * abs(math.sin(t * 11)))
     elif p["role"] == "clope":                                                  # v18 : penché vers celui qui raconte, il rit avec lui
-        q["lean"] = q.get("lean", 0.0) + 0.08
-        q["tilt"] = q.get("tilt", 0.0) + 0.06
+        q["lean"] = q.get("lean", 0.0) - 0.05                                  # v21 : en appui arrière, détendu (l'autre se penche)
+        q["tilt"] = q.get("tilt", 0.0) - 0.05
         q["mouth"] = 0.45 if (t * 0.8) % 2 < 1.1 else 0.0
     if p.get("view") != "profil" and not p.get("hero") and 0.06 < q.get("mouth", 0.0) < 0.3:
         q["mouth"] = 0.0                                                        # bouche fermée ou vraiment ouverte : plus de petit « o » figé
@@ -2063,10 +2074,10 @@ def crate_table(c, x, y):
 def cat(c, x, y, t):
     """Chat noir assis sur le muret, de face : queue qui bat, yeux jaunes."""
     c.save(); c.translate(x, y)
-    tail = math.sin(t * 1.4) * 26
-    c.move_to(46, -4); c.curve_to(120, 6, 130 + tail, -60, 100 + tail, -110)
-    c.set_source_rgb(*INK); c.set_line_width(26); c.set_line_cap(cairo.LINE_CAP_ROUND); c.stroke_preserve()
-    c.set_source_rgb(0.08, 0.075, 0.1); c.set_line_width(17); c.stroke()
+    tail = math.sin(t * 1.4) * 14
+    c.move_to(44, -6); c.curve_to(86, 0, 96 + tail, -34, 80 + tail, -62)          # v21 : queue plus courte et plus fine
+    c.set_source_rgb(*INK); c.set_line_width(17); c.set_line_cap(cairo.LINE_CAP_ROUND); c.stroke_preserve()
+    c.set_source_rgb(0.08, 0.075, 0.1); c.set_line_width(10); c.stroke()
     body = lambda: (c.move_to(-52, 0), c.curve_to(-62, -60, -34, -120, 0, -122), c.curve_to(34, -120, 62, -60, 52, 0), c.close_path())
     piece(c, body, (0.08, 0.075, 0.1), lw=3.4)
     for sx in (-1, 1):
@@ -2283,7 +2294,7 @@ def planche_from_stills(name):
 
 
 SHOTS = {
-    "W": shot(1250, 1560, 0.78, 0.8, 0, 20),                      # v19 : large plus lisible (plus serré, centré sur le groupe)
+    "W": shot(1245, 1600, 0.87, 0.89, 0, 10),                      # v21 : persos plus grands                      # v19 : large plus lisible (plus serré, centré sur le groupe)
     "M": shot(1350, 1370, 1.7, 1.82, 1, 30),
     "L": shot(860, 1440, 1.4, 1.52, 1, 50),
     "C": shot(1265, 1300, 3.0, 3.25, 2, 20),                     # v16 : recentré sur la tête de profil
