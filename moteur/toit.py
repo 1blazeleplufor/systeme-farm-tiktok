@@ -620,7 +620,7 @@ def soft_vape_cloud(c, x, y, t, seed, k=1.0):
 PS.vape_cloud = soft_vape_cloud
 
 
-def cig_t(c, a, b, t, leaf=False, drift=1.0):
+def cig_t(c, a, b, t, leaf=False, drift=1.0, soft=False):
     """Cigarette plus grande et fumée plus lisible (ruban + volutes douces)."""
     ang = math.atan2(b[1] - a[1], b[0] - a[0])
     L = 54.0                                                                       # v15 : ~30 % plus courte et plus fine
@@ -633,10 +633,17 @@ def cig_t(c, a, b, t, leaf=False, drift=1.0):
     c.restore()
     glow(c, b[0], b[1], 24, (1, 0.45, 0.1), 0.9)
     pts = [(b[0] + 30 * math.sin(t * 2.0 + k * 0.45) * (k / 18) ** 0.8 + 1.2 * drift * k * k / 8, b[1] - k * 13) for k in range(19)]   # v11 : ondule et dérive (v14 : drift < 0 = loin du visage)
-    c.move_to(*pts[0])
-    for p_ in pts[1:]:
-        c.line_to(*p_)
-    c.set_source_rgba(0.92, 0.92, 0.98, 0.42); c.set_line_width(7); c.set_line_cap(cairo.LINE_CAP_ROUND); c.stroke()
+    if soft:                                                                       # v22 : ruban qui s'élargit et s'efface en montant (plus de trait blanc dur)
+        c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_line_join(cairo.LINE_JOIN_ROUND)
+        for lw_, a_ in ((20, 0.14), (7, 0.5)):
+            g = cairo.LinearGradient(*pts[0], *pts[-1])
+            g.add_color_stop_rgba(0, 0.95, 0.93, 1.0, a_); g.add_color_stop_rgba(0.55, 0.95, 0.93, 1.0, a_ * 0.45); g.add_color_stop_rgba(1, 0.95, 0.93, 1.0, 0)
+            _cr_path(c, pts); c.set_source(g); c.set_line_width(lw_); c.stroke()
+    else:
+        c.move_to(*pts[0])
+        for p_ in pts[1:]:
+            c.line_to(*p_)
+        c.set_source_rgba(0.92, 0.92, 0.98, 0.42); c.set_line_width(7); c.set_line_cap(cairo.LINE_CAP_ROUND); c.stroke()
     for k, (px, py) in enumerate(pts[8::4]):                                       # volutes qui s'élargissent
         glow(c, px, py, 26 + k * 12, (0.92, 0.92, 1.0), 0.16)
 
@@ -730,6 +737,15 @@ def edge_light(c, path, col=(1.0, 0.74, 0.48), a=0.55, w=6.0, y_top=None, y_bot=
     Lumière chaude des guirlandes : plus forte en haut (y_top) qu'en bas (y_bot)."""
     # bord extérieur seulement (forme moins forme décalée) : aucun trait aux raccords internes (genou, coude)
     a, w = min(0.85, a * 1.35), w * 1.2                                          # v19 : liseré plus net (contraste noir / violet)
+    k = RIM_K
+    if k > 1.0:                                                                  # v22 : potes (pas le héros) : liseré chaud plus large et plus franc
+        a, w = min(0.95, a * k), w * (1 + (k - 1) * 0.7)
+        c.push_group()                                                           # + contre-jour froid (ciel violet) de l'autre côté : la silhouette ne se fond plus dans le sol sombre
+        path(); c.set_source_rgb(1, 1, 1); c.fill()
+        c.set_operator(cairo.OPERATOR_DEST_OUT)
+        c.save(); c.translate(w * 0.7 * sx, -w * 0.25); path(); c.fill(); c.restore()
+        m2 = c.pop_group()
+        c.save(); c.set_operator(cairo.OPERATOR_ADD); c.set_source_rgba(0.42, 0.46, 0.95, min(0.6, a * 0.55)); c.mask(m2); c.restore()
     c.push_group()
     path(); c.set_source_rgb(1, 1, 1); c.fill()
     c.set_operator(cairo.OPERATOR_DEST_OUT)
@@ -1233,7 +1249,7 @@ def person_profile_t(c, p, t, shade=1.0, legs=True):
     elif role not in ("listen2", "laugher", "listener") and not hand_at_mouth:
         draw_hand_t(c, hd[0], hd[1], skin, 1)
     if role in ("clope", "vaper") and not hand_at_mouth:                 # v15 : clope pincée entre index et majeur (doigt repassé par-dessus)
-        cig_t(c, (hd[0] - 2, hd[1] + 12), (hd[0] + 60, hd[1] + 2), t, drift=-2.2)
+        cig_t(c, (hd[0] - 2, hd[1] + 12), (hd[0] + 60, hd[1] + 2), t, drift=2.4, soft=True)   # v22 : la fumée part devant, dans le vide entre les deux (plus sur le torse)
         piece(c, lambda: rrect(c, hd[0] - 6, hd[1] + 6, 14, 17, 6.5), lit(skin, 0.97), lw=2.2, shadow=False)
     c.restore()
     # ---------- tête de profil
@@ -1402,6 +1418,8 @@ def _pose(p, t):
         q.update(bounce=9 * abs(shake), lean=0.04 * shake, tilt=-0.12 * burst + 0.04 * shake, mouth=0.0, laugh=0.6 + 0.4 * burst, eyes=0.0, smile=1.0)
         q["arms"] = {-1: ("tend", (-152, -398 - 6 * abs(shake))), 1: ("poche", None)}          # v17 : il tend la main vers la vape que son pote lui passe
         q["elbow"] = {-1: (-162, -330)}
+        if CUR_SHOT == "W":                                                     # v22 : hors champ en W : aucune main qui dépasse dans le cadre
+            q["arms"] = {-1: ("poche", None), 1: ("poche", None)}
     elif p["role"] == "appel":
         q["arms"][-1] = ("poche", None)
     elif p["role"] == "phone":
@@ -1418,6 +1436,9 @@ def _pose(p, t):
         sw_ = 6 * math.sin(t * 1.3 + 0.4)
         q["arms"][1] = ("tend", (176 + sw_, -394 - sw_ * 0.5))
         q["elbow"] = {1: (128, -338)}
+        if CUR_SHOT == "W":                                                     # v22 : plan large : vape tenue près du torse (le bras ne sort plus du cadre)
+            q["arms"][1] = ("tend", (96 + sw_ * 0.3, -430 - sw_ * 0.3))
+            q["elbow"] = {1: (118, -330)}
         q["arms"][-1] = ("poche", None)
         q["lean"] = q.get("lean", 0.0) + 0.07                                   # penché vers celui qui rit (v19 : plus franc)
         if up < 0.5:
@@ -1677,11 +1698,13 @@ SIT_W = (84, 80, 60, 62, 48, 12)                               # hanche, cuisse,
 SIT_KX = 128                                                   # hanche -> genou (cuisse ~ tibia)
 
 
-def sit_profile(c, p, t, sh, foot_y, lean=0.06, tilt=0.0, arm=None, far=None, far_hand=False, hand_fn=None, head_fn=None, butt=1.0):
+def sit_profile(c, p, t, sh, foot_y, lean=0.06, tilt=0.0, arm=None, far=None, far_hand=False, hand_fn=None, head_fn=None, butt=1.0, legs_rim=False):
     pants = lit(p["pants"], sh * 1.1, 0.01)
     KX = SIT_KX
     # jambe arrière : décalée vers l'arrière et un peu plus haut, plus sombre (on voit son genou, son tibia et sa basket derrière)
     fh, fk, fm = (-8, -58), (KX + 20, -64), (KX + 14, foot_y - 38)        # v20 : trois quarts : genou lointain plus haut et plus avant
+    if legs_rim:                                                          # v22 (chaise) : genou lointain juste derrière le proche (plus de « bloc » qui dépasse devant)
+        fh, fk, fm = (-8, -54), (KX - 4, -50), (KX - 10, foot_y - 32)
     side_shoe(c, fm[0] - 4, foot_y - 14, p["shoes"], 0.78, True)
     draw_leg(c, fh, fk, fm, SIT_W, lit(pants, 0.85), far=True)
     # jambe avant + bassin : une seule forme
@@ -1704,6 +1727,8 @@ def sit_profile(c, p, t, sh, foot_y, lean=0.06, tilt=0.0, arm=None, far=None, fa
     c.move_to(-60, -2); c.curve_to(0, -6, 60, -6, KX - 34, -4)      # ombre du dessous de la cuisse sur l'assise
     c.set_source_rgba(0, 0, 0, 0.35); c.set_line_width(10); c.stroke()
     c.restore()
+    if legs_rim:                                                    # v22 : liseré chaud sur le dessus de la cuisse, la rotule et le devant du tibia (noir sur tapis sombre)
+        edge_light(c, lambda: (pelvis(), nl()), a=0.55, w=6, y_top=-110, y_bot=foot_y, sx=1)
     c.move_to(KX - 40, -4); c.curve_to(KX - 30, 4, KX - 22, 8, KX - 20, 16)   # creux du genou (un seul trait)
     c.set_source_rgba(0, 0, 0, 0.45); c.set_line_width(3.2); c.stroke()
     PS.folds(c, [((nm[0] - 26, nm[1] - 8), (nm[0] - 4, nm[1] - 2), (nm[0] + 22, nm[1] - 8))], (0, 0, 0), 0.3, 3)   # ourlet qui casse sur la basket
@@ -1881,18 +1906,20 @@ def chair_side_seated(c, p, t, sh):
             c.move_to(*a); c.line_to(*b)
         c.set_source_rgb(*colr); c.set_line_width(w); c.set_line_cap(cairo.LINE_CAP_ROUND); c.stroke()
     fr = (0.3, 0.3, 0.36)
-    frame = [((70, Y + 6), (-118, 0)), ((-96, Y + 12), (96, 0)), ((-96, Y + 12), (-150, Y - 250)), ((-108, Y - 86), (60, Y - 86)), ((60, Y - 86), (60, Y + 4))]
+    frame = [((98, Y + 6), (-118, 0)), ((-96, Y + 12), (118, 0)), ((-96, Y + 12), (-150, Y - 250)), ((-108, Y - 86), (60, Y - 86)), ((60, Y - 86), (60, Y + 4))]   # v22 : assise plus profonde (cuisse posée dessus jusqu'au genou)
     bars(frame, 15, INK); bars(frame, 8, fr)
     piece(c, lambda: (c.move_to(-150, Y - 252), c.line_to(-128, Y - 256), c.line_to(-80, Y - 6), c.line_to(-100, Y + 6), c.close_path()), lit(col, 1.8, 0.05), lw=3, shadow=False)   # dossier
     piece(c, lambda: rrect(c, -112, Y - 96, 176, 18, 8), lit(col, 1.5, 0.04), lw=2.6, shadow=False)                                                  # accoudoir (côté loin)
-    piece(c, lambda: (c.move_to(-104, Y - 2), c.curve_to(-40, Y + 8, 30, Y + 6, 78, Y - 4), c.line_to(80, Y + 10),
-                      c.curve_to(30, Y + 22, -40, Y + 24, -104, Y + 14), c.close_path()), lit(col, 1.6, 0.04), lw=3, shadow=False)            # toile d'assise
-    for x_ in (-118, 96):
+    piece(c, lambda: (c.move_to(-104, Y - 2), c.curve_to(-40, Y + 8, 40, Y + 6, 106, Y - 4), c.line_to(108, Y + 10),
+                      c.curve_to(40, Y + 22, -40, Y + 24, -104, Y + 14), c.close_path()), lit(col, 1.6, 0.04), lw=3, shadow=False)            # toile d'assise
+    c.move_to(-100, Y + 13); c.curve_to(-40, Y + 22, 40, Y + 20, 104, Y + 9)
+    c.set_source_rgba(1, 0.82, 0.58, 0.45); c.set_line_width(3.5); c.stroke()                   # v22 : ourlet avant de la toile éclairé (on lit l'assise sous la cuisse)
+    for x_ in (-118, 118):
         c.save(); c.translate(x_, 0); c.scale(1, 0.25); glow(c, 0, 0, 22, (0, 0, 0), 0.6); c.restore()
     c.save(); c.translate(-6, Y)
     seat_contact(c, 100, 0)
     sit_profile(c, p, t, sh, SEAT_FOOT, 0.09, 0.16, arm=((-4, -350), (82, -384)), far=((-26, -352), (66, -372)),
-                hand_fn=lambda c_, hd, q, skin: sit_phone(c_, hd, skin, 0.0, -0.45), head_fn=sit_head("chaise"), butt=0.55)   # v17 : fesse plate contre le dossier
+                hand_fn=lambda c_, hd, q, skin: sit_phone(c_, hd, skin, 0.0, -0.45), head_fn=sit_head("chaise"), butt=0.55, legs_rim=True)   # v17 : fesse plate contre le dossier
     c.restore()
 
 
@@ -1958,6 +1985,15 @@ def milk_crates(c, x, yb, w=250, hh=88):
 
 
 def draw_member(c, p, t, sh):
+    global RIM_K
+    RIM_K = 1.0 if p.get("hero") else (1.7 if p["kind"] == "chaise" else 1.4)   # v22 : persos noirs plus lisibles (héros inchangé)
+    try:
+        _draw_member(c, p, t, sh)
+    finally:
+        RIM_K = 1.0
+
+
+def _draw_member(c, p, t, sh):
     p = turned(p, t)
     kind = p["kind"]
     if kind == "chaise":
@@ -2212,8 +2248,14 @@ def fg_bokeh(c, t, u, cx):
     c.restore()
 
 
-def shot(cx, cy, z0, z1, blur, pan=0.0):
+CUR_SHOT = None                                                         # v22 : plan en cours (pose du vapoteur repliée en W)
+RIM_K = 1.0                                                            # v22 : renfort du liseré (1 = héros inchangé, M et C intacts)
+
+
+def shot(cx, cy, z0, z1, blur, pan=0.0, key=None):
     def f(c, t, u):
+        global CUR_SHOT
+        CUR_SHOT = key
         z = z0 + (z1 - z0) * u
         ph, idx = K.beat_phase(t)
         nod = math.exp(-ph * 5) * (1 if idx % 2 == 0 else 0.5)
@@ -2294,7 +2336,7 @@ def planche_from_stills(name):
 
 
 SHOTS = {
-    "W": shot(1245, 1600, 0.87, 0.89, 0, 10),                      # v21 : persos plus grands                      # v19 : large plus lisible (plus serré, centré sur le groupe)
+    "W": shot(1275, 1600, 0.83, 0.85, 0, 10, key="W"),              # v22 : recadré à droite (vapoteur entier, bras replié)                      # v21 : persos plus grands                      # v19 : large plus lisible (plus serré, centré sur le groupe)
     "M": shot(1350, 1370, 1.7, 1.82, 1, 30),
     "L": shot(860, 1440, 1.4, 1.52, 1, 50),
     "C": shot(1265, 1300, 3.0, 3.25, 2, 20),                     # v16 : recentré sur la tête de profil
