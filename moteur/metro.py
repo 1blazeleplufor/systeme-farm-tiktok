@@ -217,13 +217,23 @@ def tex_plaque(name="PORTE VERTE", wm=6.0, hm=1.0):
 TERMINUS = "VAL-FLEURI"          # terminus fictif (la station, elle, s'appelle PORTE VERTE)
 
 
-def tex_board():
+def tex_board(mode="normal"):
+    """v16 : mode « aucun » = détail inquiétant : la rame est là, portes ouvertes, mais le panneau affiche AUCUN TRAIN (l'heure reste figée à 02:14)."""
     w, h = 400, 150
     s = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h); c = cairo.Context(s)
     c.set_source_rgb(0.03, 0.03, 0.04); rrect(c, 0, 0, w, h, 10); c.fill()
     am = (1, 0.65, 0.1)
-    center_text(c, TERMINUS, 130, 52, 30, (*am, 1), 230); center_text(c, "1 min", 335, 52, 30, (*am, 1))
-    center_text(c, TERMINUS, 130, 100, 30, (*am, 0.55), 230); center_text(c, "9 min", 335, 100, 30, (*am, 0.55))
+    if mode == "aucun":
+        center_text(c, "AUCUN TRAIN", 200, 52, 32, (1, 0.42, 0.12, 1), 360)
+        center_text(c, "- -", 200, 100, 30, (*am, 0.55))
+    elif mode == "glitch":
+        r_ = random.Random(3)
+        for yy, a_ in ((52, 1.0), (100, 0.55)):
+            center_text(c, "".join(r_.choice("VAL-FEURI#0179") for _ in range(10)), 130 + r_.uniform(-14, 14), yy, 30, (*am, a_), 230)
+            center_text(c, f"{r_.randint(0, 9)} m?n", 335, yy, 30, (*am, a_))
+    else:
+        center_text(c, TERMINUS, 130, 52, 30, (*am, 1), 230); center_text(c, "1 min", 335, 52, 30, (*am, 1))
+        center_text(c, TERMINUS, 130, 100, 30, (*am, 0.55), 230); center_text(c, "9 min", 335, 100, 30, (*am, 0.55))
     center_text(c, "02:14", 200, 138, 22, (1, 1, 1, 0.9))
     for yy in range(8, h, 4):                 # trame de points
         c.move_to(0, yy); c.line_to(w, yy)
@@ -565,7 +575,7 @@ def draw_train(c, t, zf):
                 zc_ = zf + base + dc
                 if zc_ < ZN + 0.3 or zc_ > ZE + 12 or zc_ > zend - 1:
                     continue
-                fo = min(0.7, 1 - math.exp(-(zc_ - 1) / 55.0)); w = 0.62 * dk; vis = 1 - fo
+                fo = min(0.7, 1 - math.exp(-(zc_ - 1) / 55.0)); w = 0.72 * dk; vis = 1 - fo
                 ink = (INK, max(1.2, 0.012 * F / zc(x0, zc_)), 0.9)
                 # v15 : lumière qui sort du passage et se pose sur le quai (grande nappe, lisible même quand la rame est vue en fuite)
                 c.save(); c.set_operator(cairo.OPERATOR_ADD)
@@ -575,11 +585,13 @@ def draw_train(c, t, zf):
                 c.move_to(*fl[0]); [c.line_to(*q) for q in fl[1:]]; c.close_path(); c.set_source(g); c.fill()
                 c.restore()
                 # passage : intérieur éclairé (fond chaud, plancher, barre, siège et vitre du côté opposé)
-                poly(c, [(x0, 0.72, zc_ - w), (x0, 2.58, zc_ - w), (x0, 2.58, zc_ + w), (x0, 0.72, zc_ + w)], mix((1.0, 0.95, 0.8), FOG, fo * 0.5), seam=0)
+                poly(c, [(x0, 0.72, zc_ - w), (x0, 2.58, zc_ - w), (x0, 2.58, zc_ + w), (x0, 0.72, zc_ + w)], mix((0.93, 0.55, 0.26), FOG, fo * 0.4), seam=0)   # v16 : intérieur chaud (ambre)
                 poly(c, [(x0, 1.5, zc_ - w * 0.7), (x0, 2.3, zc_ - w * 0.7), (x0, 2.3, zc_ + w * 0.5), (x0, 1.5, zc_ + w * 0.5)], mix((0.25, 0.3, 0.42), FOG, fo), seam=0)   # vitre d'en face (tunnel sombre)
                 poly(c, [(x0, 0.72, zc_ - w), (x0, 0.95, zc_ - w), (x0, 0.95, zc_ + w), (x0, 0.72, zc_ + w)], mix((0.45, 0.4, 0.36), FOG, fo), seam=0)   # plancher
+                poly(c, [(x0, 0.95, zc_ - w * 0.95), (x0, 1.42, zc_ - w * 0.95), (x0, 1.42, zc_ - w * 0.35), (x0, 0.95, zc_ - w * 0.35)], mix((0.62, 0.3, 0.16), FOG, fo), seam=0)   # v16 : strapontin d'en face
+                poly(c, [(x0, 2.44, zc_ - w), (x0, 2.58, zc_ - w), (x0, 2.58, zc_ + w), (x0, 2.44, zc_ + w)], mix((1.0, 0.97, 0.85), FOG, fo * 0.4), seam=0)   # v16 : rampe lumineuse du plafond
                 seg(c, (x0, 0.95, zc_ + 0.1 * w), (x0, 2.55, zc_ + 0.1 * w), mix((0.82, 0.82, 0.86), FOG, fo), max(1.5, 0.05 * F / zc(x0, zc_)))  # barre
-                c.save(); c.set_operator(cairo.OPERATOR_ADD); glow3(c, x0 - 0.05, 1.7, zc_, 1.0 + 0.4 * dk, (1, 0.9, 0.7), 0.4 * dk * vis); c.restore()
+                c.save(); c.set_operator(cairo.OPERATOR_ADD); glow3(c, x0 - 0.05, 1.7, zc_, 0.8 + 0.3 * dk, (1, 0.75, 0.45), 0.18 * dk * vis); c.restore()
                 # deux vantaux écartés : ils glissent sur la caisse, chacun avec sa vitre et son liseré
                 for sg in (-1, 1):
                     za_, zb_ = (zc_ - 0.7 - w, zc_ - w) if sg < 0 else (zc_ + w, zc_ + 0.7 + w)
@@ -588,7 +600,7 @@ def draw_train(c, t, zf):
                     poly(c, [(x0 - 0.025, 1.55, za_ + m_), (x0 - 0.025, 2.45, za_ + m_), (x0 - 0.025, 2.45, zb_ - m_), (x0 - 0.025, 1.55, zb_ - m_)], mix((0.85, 0.75, 0.55), FOG, fo), line=ink)
                     ze_ = zc_ + sg * w                                  # chant du vantail (bord qui s'écarte), bien sombre
                     poly(c, [(x0 - 0.02, 0.72, ze_ - 0.03), (x0 - 0.02, 2.62, ze_ - 0.03), (x0 - 0.02, 2.62, ze_ + 0.03), (x0 - 0.02, 0.72, ze_ + 0.03)], (0.05, 0.08, 0.08))
-                if base == 0 and dc == 2.3 and dk > 0.3 and zc_ < 30:     # silhouette d'un voyageur à contre-jour dans la porte la plus proche
+                if False:                                                 # v16 : pictogramme du voyageur retiré (style différent des persos)     # silhouette d'un voyageur à contre-jour dans la porte la plus proche
                     bx, by = P(x0 - 0.12, 0.72, zc_); ss = F / zc(x0 - 0.12, zc_) / 365.0
                     a_ = min(1.0, (dk - 0.3) / 0.4)
                     c.save(); c.translate(bx, by); c.scale(ss, ss)
@@ -974,7 +986,7 @@ def sneaker_m(c, x, y, sx, col):
     """Basket de face SANS virgule ni barre oblique (logo interdit) : empeigne, semelle, une couture droite le long de la semelle."""
     piece(c, lambda: (c.move_to(x - sx * 30, y - 22), c.curve_to(x - sx * 10, y - 34, x + sx * 30, y - 26, x + sx * 46, y - 6), c.line_to(x + sx * 46, y + 8),
                       c.line_to(x - sx * 40, y + 8), c.curve_to(x - sx * 44, y - 4, x - sx * 40, y - 18, x - sx * 30, y - 22), c.close_path()), col, lw=3, shadow=False)
-    c.rectangle(min(x - sx * 40, x + sx * 46), y + 1, 86, 8); c.set_source_rgb(*((0.96, 0.96, 0.95) if sum(col) < 1.5 else (0.82, 0.82, 0.84))); c.fill()
+    c.rectangle(min(x - sx * 40, x + sx * 46), y + 1, 86, 8); c.set_source_rgb(*((0.07, 0.07, 0.08) if sum(col) < 1.5 else (0.82, 0.82, 0.84))); c.fill()   # v16 : semelle noire (tout en noir)
     c.move_to(x - sx * 36, y - 3); c.line_to(x + sx * 42, y - 3); c.set_source_rgba(0, 0, 0, 0.22); c.set_line_width(2); c.stroke()
 
 
@@ -983,7 +995,7 @@ def sneaker_side_m(c, x, y, col, ink=INK, k=0.8):
     c.save(); c.translate(x, y); c.scale(k, k * 0.86)
     piece(c, lambda: (c.move_to(-44, -6), c.curve_to(-46, -34, -22, -44, 0, -40), c.curve_to(26, -32, 62, -24, 78, -8),
                       c.line_to(80, 10), c.line_to(-44, 10), c.close_path()), col, lw=3.4, shadow=False)
-    c.rectangle(-44, 1, 124, 9); c.set_source_rgb(*((0.95, 0.95, 0.94) if sum(col) < 1.5 else (0.8, 0.8, 0.82))); c.fill()
+    c.rectangle(-44, 1, 124, 9); c.set_source_rgb(*((0.07, 0.07, 0.08) if sum(col) < 1.5 else (0.8, 0.8, 0.82))); c.fill()   # v16 : semelle noire
     c.move_to(-40, -3); c.line_to(76, -3); c.set_source_rgba(0, 0, 0, 0.22); c.set_line_width(2.4); c.stroke()
     c.restore()
 
@@ -1287,7 +1299,7 @@ def mk(role, x, z, **kw):
 
 
 def make_cast():
-    hero = mk("listener", -5.80, 5.6, kind="banc", turn=0.0, outfit="coupevent", fit=PS.BLACKS[1], pants=PS.BLACKS[0], hat=None, hair="boucles",
+    hero = mk("listener", -5.80, 5.6, kind="banc", turn=0.0, outfit="coupevent", fit=(0.05, 0.05, 0.052), pants=(0.045, 0.045, 0.05), hat=None, hair="boucles",
               hc=K.HAIRCOLS["noir"], skin=K.SKINS["metisse"], beard="courte", shoes=SHOE_N, stripe=None, hero=True, armrest=True, phone_hand=True)
     cast = [
         # banc d'à côté (plan R) : le pote au bonnet rouge au téléphone, main gauche posée à plat sur l'assise voisine, coude dehors
@@ -1303,7 +1315,7 @@ def make_cast():
 
 
 HERO, OTHERS = make_cast()
-T_OPEN = float(K.BEATS[min(len(K.BEATS) - 1, 15)])
+T_OPEN = float(K.BEATS[min(len(K.BEATS) - 1, 23)])            # v16 : les yeux s'ouvrent au début du plan O (après N puis T)
 T_LOOK = 8.6                                            # v14 : la rame débouche du tunnel : il relève la tête et la suit des yeux
 
 
@@ -1480,6 +1492,12 @@ def seated_bench(c, p, t, sh):
         # v12 : main + pouce d'UN seul contour : le pouce sort de la paume et remonte le long du bord de l'écran
         # v14 : main en vraies pièces : paume qui sort de la manche, 4 doigts séparés repliés sur le dos du téléphone (bouts arrondis), pouce le long de l'écran
         sk_ = lit(skin, 1.28, 0.03)
+        # v16 : poignet (peau) puis manchette côtelée noire entre la manche et la main
+        piece(c, lambda: _caps(c, (-4, 42), (-30, 32), 22), lit(sk_, 0.82), lw=2.4, shadow=False)
+        piece(c, lambda: _caps(c, (-28, 33), (-54, 22), 30), (0.07, 0.07, 0.08), lw=2.6, shadow=False)
+        for k_ in range(4):                                                   # côtes de la manchette (perpendiculaires au poignet)
+            m_ = (-32 - 6 * k_, 31 - 2.6 * k_)
+            c.move_to(m_[0] - 0.4 * 12, m_[1] + 0.93 * 12); c.line_to(m_[0] + 0.4 * 12, m_[1] - 0.93 * 12); c.set_source_rgba(1, 1, 1, 0.12); c.set_line_width(1.6); c.stroke()
         piece(c, lambda: smooth(c, [(-16, 44), (-19, 24), (-16, 4), (-4, 0), (14, 4), (18, 22), (14, 44), (0, 50)]), lit(sk_, 0.92), lw=2.6, shadow=False)   # paume / tranche
         for i_, yy in enumerate((-6, 5, 16, 27)):
             ln_ = 30 - 3 * abs(i_ - 1.2)
@@ -1557,17 +1575,17 @@ def draw_member(c, p, t):
         dx, dy = lx - cx_, ly - cy_; d = math.hypot(dx, dy) or 1.0
         ux, uy = dx / d, dy / d
         R_ = 210 * s
-        a = 0.34 * k * math.exp(-max(0.0, zf - p["wz"]) / 18.0)
+        a = 0.16 * k * math.exp(-max(0.0, zf - p["wz"]) / 18.0)          # v16 : moins fort (le noir ne vire plus au brun)
         g = cairo.LinearGradient(cx_ + ux * R_, cy_ + uy * R_, cx_ - ux * R_ * 0.4, cy_ - uy * R_ * 0.4)
         g.add_color_stop_rgba(0, 1.0, 0.9, 0.72, a); g.add_color_stop_rgba(0.5, 1.0, 0.9, 0.72, a * 0.3); g.add_color_stop_rgba(1, 1.0, 0.9, 0.72, 0)
         c.set_source(g); c.mask(pat)
     ok_ = 0.35 + 0.65 * open_k(t)
     if p.get("hero"):                                                              # v12 : lumière chaude plus serrée (moins délavée), qui monte quand il ouvre les yeux
         g = cairo.RadialGradient(cx_ - 20 * s, cy_ - 170 * s, 10 * s, cx_ - 20 * s, cy_ - 170 * s, 380 * s)     # v13 : centrée plus bas (visage moins brûlé, main éclairée)
-        g.add_color_stop_rgba(0, 1.0, 0.66, 0.36, 0.15 * ok_); g.add_color_stop_rgba(1, 1.0, 0.66, 0.36, 0.0)
+        g.add_color_stop_rgba(0, 1.0, 0.66, 0.36, 0.1 * ok_); g.add_color_stop_rgba(1, 1.0, 0.66, 0.36, 0.0)
         c.set_source(g); c.mask(pat)
         g = cairo.LinearGradient(cx_ - 220 * s, 0, cx_ - 20 * s, 0)               # lueur rose de l'affiche LIVE : seulement sur le dos
-        g.add_color_stop_rgba(0, 1.0, 0.45, 0.85, 0.16 * ok_); g.add_color_stop_rgba(1, 1.0, 0.45, 0.85, 0.0)
+        g.add_color_stop_rgba(0, 1.0, 0.45, 0.85, 0.07 * ok_); g.add_color_stop_rgba(1, 1.0, 0.45, 0.85, 0.0)
         c.set_source(g); c.mask(pat)
     c.restore()
     if p.get("hero"):                                                              # v12 : contraste, bas du corps dans l'ombre (plus d'aplat clair)
@@ -1663,6 +1681,32 @@ def caption_m(c, t):
 solo.caption = caption_m
 
 
+# ------------------------------------------------------------------ v16 : panneau voyageurs animé (détail inquiétant qui lance l'histoire)
+BOARD_TEX = {m: tex_board(m) for m in ("normal", "glitch", "aucun")}
+
+
+def board_mode(t):
+    u = t % T_CYCLE
+    if 12.4 < u < 13.3:                                # grésille quand les portes s'ouvrent
+        return "glitch" if int(u * 14) % 3 else "normal"
+    if 13.3 <= u < 19.6:
+        return "glitch" if int(u * 9) % 23 == 0 else "aucun"
+    return "normal"
+
+
+def draw_board(c, t):
+    bx = -2.45
+    for sx_ in (-0.5, 0.5):
+        xr_ = bx + sx_ * 1.0
+        seg(c, (xr_, 3.7, 13.0), (xr_, HS + VB * math.sqrt(1 - (xr_ / VA) ** 2) - 0.03, 13.0), (0.15, 0.15, 0.2), 4)
+    poly(c, [(bx - 1.2, 3.0, 13.0), (bx + 1.2, 3.0, 13.0), (bx + 1.2, 3.75, 13.0), (bx - 1.2, 3.75, 13.0)], (0.08, 0.08, 0.1), line=(INK, 3, 1), seam=0)
+    m = board_mode(t)
+    tex_on_wall(c, BOARD_TEX[m], (bx - 1.13, 13.0), (bx + 1.13, 13.0), 3.06, 3.69)
+    c.save(); c.set_operator(cairo.OPERATOR_ADD)
+    glow3(c, bx, 3.4, 13.0, 1.8, (1, 0.45, 0.15) if m == "aucun" else (1, 0.7, 0.2), 0.12)
+    c.restore()
+
+
 # ------------------------------------------------------------------ plans
 def world(c, t, cx, cy, z, blur, bag=True, hide=()):
     """Dessine le monde dans le repère écran (la caméra est déjà appliquée par l'appelant)."""
@@ -1674,6 +1718,7 @@ def world(c, t, cx, cy, z, blur, bag=True, hide=()):
     dim_flicker(cb, t)
     if "train" not in hide:
         draw_train(cb, t, zf)
+    draw_board(cb, t)                                  # v16 : panneau redessiné DEVANT la rame (il pend au-dessus du quai) et animé
     cb.restore()
     if blur:
         k = {0.5: 2, 1: 3}.get(blur, 6)
@@ -1753,7 +1798,7 @@ def shot(cx, cy, z0, z1, blur=0, pan=0.0, bag=True, hide=()):
 
 
 HX, HYY, _s = at(-5.80, 5.6)
-T_LEAD = 6.0                                            # v13 : le plan T montre la rame avec 6 s d'avance : elle surgit du tunnel dès la 1re seconde
+T_LEAD = 6.0 - float(K.BEATS[14])                     # v16 : T vient en 2e (après N) mais montre la même arrivée ; v13 : le plan T montre la rame avec 6 s d'avance : elle surgit du tunnel dès la 1re seconde
 
 
 def shot_train(c, t, u):
@@ -1770,31 +1815,47 @@ def shot_train(c, t, u):
     glow(c, hx_, hy_, 80 + 1500 / max(6.0, zf), (1.0, 0.9, 0.75), min(0.22, 4.0 / max(6.0, zf)))   # v15 : plus d'arc de halo fantôme
     c.restore()
 
+def shot_noir(c, t, u):
+    """v16 : OUVERTURE. Gros plan C du héros, yeux fermés, écouteurs : tout est noir sauf son visage (lueur du téléphone),
+    puis le quai se dévoile à la fin du plan."""
+    SHOTS["C"](c, t, u)
+    a = 0.9 * (1 - ease((u - 0.78) / 0.22))
+    if a <= 0.01:
+        return
+    g = cairo.RadialGradient(NOIR_C[0], NOIR_C[1], 120, NOIR_C[0], NOIR_C[1], 620)
+    g.add_color_stop_rgba(0, 0.01, 0.01, 0.03, 0.0); g.add_color_stop_rgba(0.55, 0.01, 0.01, 0.03, a * 0.75); g.add_color_stop_rgba(1, 0.01, 0.01, 0.03, a)
+    c.set_source(g); c.paint()
+
+
+NOIR_C = (640, 1000)
+
 SHOTS = {
+    "N": shot_noir,
     "T": shot_train,
-    "O": shot(540, 1077, 6.2, 3.6, 2, 0, hide=("appel", "phone")),         # v12 : ouverture, très gros plan, les yeux s'ouvrent sur le temps puis on recule
+    "O": shot(555, 1077, 6.2, 3.6, 2, 0, hide=("appel", "phone")),         # v16 : recadré, la main ne frôle plus le bord         # v12 : ouverture, très gros plan, les yeux s'ouvrent sur le temps puis on recule
     "W": shot(800, 1000, 1.22, 1.3, 0, 30),
     "M": shot(640, 1150, 1.85, 1.95, 1, 20, hide=("clope", "listen2", "sign", "train")),       # v13 : plus de bout de rame coupé net
-    "L": shot(1100, 1000, 2.15, 2.25, 0, -30, False, hide=("talker", "clope", "bin")),
+    "L": shot(1170, 1000, 2.15, 2.25, 0, -30, False, hide=("talker", "clope", "bin")),
     "C": shot(528, 1050, 3.2, 3.5, 2, 0, hide=("appel", "phone")),
     "R": shot(688, 1068, 3.2, 3.4, 0.5, 16, False, hide=("hero", "clope", "listen2", "sign", "train")),
     "F": shot(965, 1000, 2.15, 2.25, 1, 20, False, hide=("bin", "appel", "phone")),
 }
-PATTERN = ["T", "O", "W", "M", "L", "C", "R", "F", "W", "C", "L", "M", "R", "C"]
-DURB = {"T": 8, "O": 10, "W": 12, "M": 10, "L": 8, "C": 10, "R": 8, "F": 6}
+_CYC = ["W", "M", "L", "C", "R", "F", "W", "C", "L", "M", "R", "C"]
+PATTERN = ["N", "T", "O"] + _CYC * 6                     # v16 : ouverture sur le gros plan du héros dans le noir (N), une seule fois
+DURB = {"N": 14, "T": 8, "O": 10, "W": 12, "M": 10, "L": 8, "C": 10, "R": 8, "F": 6}
 
 
 def planche(out, t_train=None):
     """Grille 4x2 : T (ouverture : la rame surgit) O (yeux qui s'ouvrent) W M / L C R F."""
     surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)
-    names = ["T", "O", "W", "M", "L", "C", "R", "F"]
-    ts = {"T": 0.8, "O": T_OPEN + 0.5, "W": 13.4, "M": 9.8, "L": 14.0, "C": 12.6, "R": 9.0, "F": 7.2}     # v14 : W et L montrent les portes ouvertes, C le regard levé
-    us = {"T": 0.12, "O": 0.08}
-    cols, rows = 4, 2
+    names = ["N", "T", "O", "W", "M", "L", "C", "R", "F"]
+    ts = {"N": 3.0, "T": float(K.BEATS[14]) + 0.8, "O": T_OPEN + 0.5, "W": 13.4, "M": 9.8, "L": 14.0, "C": 12.6, "R": 9.0, "F": 7.2}     # v14 : W et L montrent les portes ouvertes, C le regard levé
+    us = {"T": 0.12, "O": 0.08, "N": 0.3}
+    cols, rows = 3, 3
     S = cairo.ImageSurface(cairo.FORMAT_RGB24, cols * 540, rows * 960)
     sc = cairo.Context(S)
     for i, n in enumerate(names):
-        t = ts[n] if (t_train is None or n in ("T", "O")) else t_train
+        t = ts[n] if (t_train is None or n in ("N", "T", "O")) else t_train
         c = cairo.Context(surf)
         c.set_source_rgb(0.04, 0.035, 0.07); c.paint()
         c.save(); SHOTS[n[0]](c, t, us.get(n, 0.5)); c.restore()
