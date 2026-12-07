@@ -175,8 +175,9 @@ def pricing(c, x, y, w, h):
     rows = [("LAVAGE 7 kg", "4,50 €"), ("LAVAGE 14 kg", "8,00 €"), ("SÉCHAGE", "1,00 €"), ("LESSIVE", "0,80 €")]
     for i, (a, b) in enumerate(rows):
         yy = y + 84 + i * 33
-        txt(c, a, x + 18, yy, 15, (0.96, 0.97, 1), align="l")
-        txt(c, b, x + w - 18, yy, 15, (1, 0.88, 0.35), align="r")
+        fs = 15 if w >= 220 else 12.5                                # v18 : tableau plus étroit, texte un peu plus petit
+        txt(c, a, x + 16, yy, fs, (0.96, 0.97, 1), align="l")
+        txt(c, b, x + w - 16, yy, fs, (1, 0.88, 0.35), align="r")
         c.move_to(x + 20, yy + 10); c.line_to(x + w - 20, yy + 10); c.set_source_rgba(1, 1, 1, 0.18); c.set_line_width(2); c.stroke()
 
 
@@ -304,6 +305,14 @@ def street(c):
 
 def window(c):
     x0, y0, x1, y1 = WIN
+    # v17 (Jade : haut du plan F vide) : coffre du rideau métallique au-dessus de la vitrine, rideau à demi descendu, néon de vitrine
+    piece(c, lambda: rrect(c, x0 - 30, 520, x1 - x0 + 60, 120, 8), lg(0, 520, 0, 640, (0, 0.5, 0.53, 0.6), (1, 0.34, 0.36, 0.43)), lw=3.5, shadow=True)
+    for yy in range(536, 640, 18):
+        c.move_to(x0 - 18, yy); c.line_to(x1 + 18, yy); c.set_source_rgba(0.12, 0.13, 0.2, 0.45); c.set_line_width(3); c.stroke()
+    for (bx, by) in ((x0 - 14, 532), (x1 + 2, 532), (x0 - 14, 614), (x1 + 2, 614)):
+        circle(c, bx + 6, by + 6, 5); c.set_source_rgb(0.7, 0.72, 0.78); c.fill()
+    piece(c, lambda: rrect(c, x0 - 22, 640, x1 - x0 + 44, 60, 4), (0.36, 0.38, 0.45), lw=3, shadow=False)              # glissière + pied du rideau
+    piece(c, lambda: rrect(c, x0 + 170, 470, 18, 50, 4), (0.5, 0.52, 0.6), lw=2.5, shadow=False)                           # boîtier moteur
     piece(c, lambda: rrect(c, x0 - 10, y1, x1 - x0 + 20, FLOOR0 - y1, 4), (0.58, 0.64, 0.7), lw=3.5, shadow=False)       # allège
     piece(c, lambda: rrect(c, x0 + 40, y1 + 40, 190, 64, 8), (0.93, 0.94, 0.96), lw=3, shadow=False)                 # radiateur
     for i in range(9):
@@ -359,7 +368,7 @@ def build_bg():
     machine(c, xs[0], FLOOR0, 250, 300, "dry", 1, "dry"); machine(c, xs[0], FLOOR0 - 300, 250, 300, "dry", 2, "dry")
     machine(c, xs[1], FLOOR0, 250, 345, "wash", 3, "wash")
     machine(c, xs[2], FLOOR0, 250, 300, "dry", 4, "off"); machine(c, xs[2], FLOOR0 - 300, 250, 300, "dry", 5, "dry")
-    machine(c, xs[3], FLOOR0, 250, 345, "wash", 6, "wash", door_open=True)
+    machine(c, xs[3], FLOOR0, 250, 345, "wash", 6, "wash")      # v17 (Jade) : la machine qui s'emballe (mousse), porte fermée
     piece(c, lambda: rrect(c, 296, 1040, 250, 14, 3), (0.5, 0.55, 0.64), lw=3, shadow=True)                                  # étagère + bidons
     for (bx, col, bh) in ((316, (0.25, 0.55, 0.9), 70), (366, (0.95, 0.6, 0.2), 60), (416, (0.35, 0.75, 0.55), 78), (466, (0.9, 0.35, 0.45), 64)):
         piece(c, lambda bx=bx, bh=bh: rrect(c, bx, 1040 - bh, 40, bh, 8), col, lw=3, shadow=False)
@@ -385,7 +394,7 @@ def build_bg():
         for yy in (404, 424):
             piece(c, lambda cx=cx, yy=yy: rrect(c, cx - 270, yy, 540, 14, 7), (1, 1, 1), lw=2.2, shadow=False)
     clock(c, 1000, 640, 54)
-    pricing(c, 1546, 512, 224, 222)                                 # v16 : remonté (bas à 734) : entier en W, hors champ en R
+    pricing(c, 1546, 512, 186, 222)                                 # v18 : un peu plus étroit (hors champ en F, plus coupé au bord)                                 # v16 : remonté (bas à 734) : entier en W, hors champ en R
     neon_sign(c, 1300, 640)
 
 
@@ -414,8 +423,10 @@ def hublot_live(c, cx, cy, r, state, seed, t, kind):
         if not warm:
             c.save(); c.rectangle(cx - r, cy + r * 0.25 + 4 * math.sin(t * 2 + seed), 2 * r, r); c.set_source_rgba(0.55, 0.78, 0.95, 0.35); c.fill(); c.restore()
         dirn = 1 if seed % 2 else -1
+        if seed == RUN_SEED:                                        # v17 : tambour affolé (3x plus vite, secoué)
+            cx += 3 * math.sin(t * 41); cy += 2 * math.sin(t * 37 + 1)
         cols = [(0.86, 0.87, 0.9), (0.45, 0.55, 0.7), (0.32, 0.38, 0.5), (0.8, 0.74, 0.66), (0.6, 0.48, 0.48), (0.66, 0.74, 0.76)]
-        om = (1.5 if not warm else 2.0) * dirn
+        om = (1.5 if not warm else 2.0) * dirn * (3.2 if seed == RUN_SEED else 1)
         for i in range(6):
             a = seed * 1.7 + i * 1.05 + t * om
             rad = r * (0.44 + 0.14 * math.sin(i * 2.1 + seed))
@@ -425,6 +436,11 @@ def hublot_live(c, cx, cy, r, state, seed, t, kind):
             for i in range(9):
                 a = i * 2.3 + seed
                 circle(c, cx + math.cos(a) * r * 0.7 * ((i % 3) / 3 + 0.3), cy + r * 0.2 + math.sin(a * 1.7 + t * 1.3) * r * 0.45, 3 + i % 3); c.set_source_rgba(1, 1, 1, 0.5); c.fill()
+    if seed == RUN_SEED and state != "off":                         # v17 : la mousse remplit le hublot par le bas
+        lvl = cy + r * (0.35 - 0.75 * foam_k(t))
+        rr_ = random.Random(5)
+        foam_blobs(c, [(cx + rr_.uniform(-1, 1) * r, lvl + rr_.uniform(-0.12, 0.5) * r + 4 * math.sin(t * 9 + i), r * rr_.uniform(0.18, 0.32)) for i in range(16)]
+                   + [(cx, cy + r, r * 1.0)], lw=0)
     g = cairo.RadialGradient(cx, cy, r * 0.5, cx, cy, r)
     g.add_color_stop_rgba(0, 0, 0, 0, 0); g.add_color_stop_rgba(1, 0, 0, 0.05, 0.5); c.set_source(g); c.paint()
     c.new_path(); c.arc(cx, cy, r * 0.74, math.pi * 1.1, math.pi * 1.55)
@@ -448,6 +464,161 @@ def garment(c, x, y, s, a, col, k=0):
 def live_machines(c, t):
     for (cx, cy, r, state, seed, kind) in HUBLOTS:
         hublot_live(c, cx, cy, r, state, seed, t, kind)
+    runaway(c, t)
+
+
+# ------------------------------------------------------------------ v17 (Jade : « un événement clair dès le premier plan ») :
+# la machine derrière le pote qui scrolle s'emballe. Elle tremble, son afficheur clignote, la mousse sort du bac à lessive et
+# du hublot, coule au sol jusqu'au panneau « sol glissant » (qui a enfin une raison d'être), et des bulles traversent le local,
+# devant le visage du héros dès la première seconde (dans le noir, on voit des bulles passer : d'où ça vient ?). Fil rouge des plans.
+RUN_SEED = 6
+RUN_X, RUN_W, RUN_TOP = 820, 250, FLOOR0 - 345           # machine xs[3]
+FOAM_W, FOAM_SH, FOAM_INK = (0.93, 0.94, 0.99), (0.7, 0.74, 0.88), (0.16, 0.17, 0.25)
+
+
+def foam_k(t):
+    """Quantité de mousse : déjà là à 0 s (l'événement est en cours), elle monte pendant tout le clip."""
+    return min(1.0, 0.5 + t / 24)
+
+
+def foam_blobs(c, blobs, lw=3.0, col=FOAM_W, sh=FOAM_SH):
+    """Un amas de mousse : union de cercles, contour encre seulement à l'extérieur, ombre douce en bas de chaque bulle."""
+    if lw:
+        for (x, y, r) in blobs:
+            circle(c, x, y, r + lw / 2)
+        c.set_source_rgb(*FOAM_INK); c.fill()
+    for (x, y, r) in blobs:
+        circle(c, x, y, r)
+    c.set_source_rgb(*sh); c.fill()
+    for (x, y, r) in blobs:
+        circle(c, x - r * 0.12, y - r * 0.16, r * 0.84)
+    c.set_source_rgb(*col); c.fill()
+    for (x, y, r) in blobs[::3]:
+        circle(c, x - r * 0.38, y - r * 0.4, r * 0.16); c.set_source_rgba(1, 1, 1, 0.9); c.fill()
+
+
+def _foam_heap(cx, cy, w, h, n, seed, t, wob=1.0):
+    r = random.Random(seed)
+    out = []
+    for i in range(n):
+        u = r.uniform(-1, 1)
+        x = cx + u * w
+        y = cy - r.uniform(0, 1) * h * (1 - 0.55 * u * u) + wob * 2.5 * math.sin(t * 2.2 + i)
+        out.append((x, y, r.uniform(0.32, 0.62) * h * (1 - 0.35 * abs(u)) + 6))
+    return out
+
+
+def soap_trail(c, t):
+    """Eau savonneuse au sol : du pied de la machine folle jusqu'au panneau « sol glissant » (690, 1900), avec des îlots de mousse."""
+    k = foam_k(t)
+    c.save(); c.rectangle(0, FLOOR0, WW, WH - FLOOR0); c.clip()
+    pts = [(950, 1462), (905, 1560), (820, 1680), (745, 1790), (700, 1880), (660, 1935)]
+    c.new_path()
+    for i, (x, y) in enumerate(pts):
+        w = 40 + 26 * i
+        c.save(); c.translate(x, y); c.scale(1, 0.32); c.new_sub_path(); c.arc(0, 0, w, 0, 2 * math.pi); c.restore()
+    c.save(); c.translate(680, 1915); c.scale(1, 0.28); c.new_sub_path(); c.arc(0, 0, 230 * (0.75 + 0.25 * k), 0, 2 * math.pi); c.restore()   # flaque du panneau
+    for i, (x, y) in enumerate(((990, 1500), (1040, 1590), (1110, 1680), (1190, 1750), (1270, 1790))):   # v18 : 2e bras vers les pieds du banc
+        w = 46 + 22 * i
+        c.save(); c.translate(x, y); c.scale(1, 0.32); c.new_sub_path(); c.arc(0, 0, w, 0, 2 * math.pi); c.restore()
+    c.save(); c.translate(1230, 1800); c.scale(1, 0.26); c.new_sub_path(); c.arc(0, 0, 300 * (0.7 + 0.3 * k), 0, 2 * math.pi); c.restore()
+    c.set_source_rgba(0.45, 0.6, 0.85, 0.4); c.fill_preserve()
+    c.set_source_rgba(0.75, 0.85, 1, 0.22); c.set_line_width(3); c.stroke()
+    c.save(); c.set_operator(cairo.OPERATOR_ADD)                                                   # reflet du néon dans la flaque
+    c.save(); c.translate(690, 1915); c.scale(1, 0.1); glow(c, 0, 0, 200, (0.8, 0.9, 1), 0.3 * min(1.0, lights_k(t))); c.restore()
+    c.restore()
+    r = random.Random(21)
+    for i in range(14):                                                                            # îlots de mousse qui flottent
+        j = r.uniform(0, len(pts) - 1.001); a = int(j); f = j - a
+        x = pts[a][0] + (pts[a + 1][0] - pts[a][0]) * f + r.uniform(-30, 30)
+        y = pts[a][1] + (pts[a + 1][1] - pts[a][1]) * f + r.uniform(-8, 8)
+        foam_blobs(c, [(x + dx, y + dy, rr) for (dx, dy, rr) in ((0, 0, 9 + i % 4), (12, 3, 6), (-10, 4, 5))], lw=2)
+    for (x, y, sz) in ((1060, 1610, 1), (1150, 1700, 1.3), (1100, 1800, 1.6), (1345, 1812, 1.4), (1430, 1775, 1.2), (1190, 1850, 1.8), (1290, 1880, 1.1)):
+        foam_blobs(c, [(x, y, 12 * sz), (x + 15 * sz, y + 3, 8 * sz), (x - 13 * sz, y + 4, 7 * sz)], lw=2)      # v18 : îlots autour des baskets
+    c.save(); c.set_line_width(3)                                                                  # ronds dans l'eau autour des baskets du héros
+    for (x, y) in ((1255, 1768), (1372, 1768)):
+        for j in range(3):
+            rr = 40 + 26 * j + 18 * ((t * 0.8 + j * 0.33) % 1)
+            c.save(); c.translate(x, y); c.scale(1, 0.3); c.new_sub_path(); c.arc(0, 0, rr, 0, 2 * math.pi); c.restore()
+            c.set_source_rgba(0.8, 0.9, 1, 0.35 * (1 - j / 3)); c.stroke()
+    c.restore()
+    for (x, y) in ((560, 1930), (612, 1958), (790, 1930), (745, 1962)):                            # mousse au pied du panneau
+        foam_blobs(c, [(x, y, 13), (x + 16, y + 3, 9), (x - 14, y + 4, 8)], lw=2)
+    c.restore()
+
+
+def runaway(c, t):
+    k = foam_k(t)
+    x0, x1, top = RUN_X, RUN_X + RUN_W, RUN_TOP
+    # traits de vibration de part et d'autre (elle tremble), qui sautent d'une image à l'autre
+    ph = int(t * 12) % 2
+    c.save(); c.set_line_cap(cairo.LINE_CAP_ROUND)
+    for side, xx in ((-1, x0 - 14), (1, x1 + 14)):
+        for j, yy in enumerate((top + 70, top + 160, top + 250)):
+            off = side * (8 + 6 * ((j + ph) % 2))
+            a0 = 0.0 if side > 0 else math.pi
+            c.new_path(); c.arc(xx + off - side * 40, yy, 40, a0 - 0.5, a0 + 0.5)
+            c.set_source_rgb(*FOAM_INK); c.set_line_width(9); c.stroke_preserve()
+            c.set_source_rgb(0.98, 0.86, 0.3); c.set_line_width(4.5); c.stroke()
+    c.restore()
+    # afficheur qui clignote rouge vif + voyant
+    blink = (int(t * 5) % 2 == 0)
+    c.save(); c.set_operator(cairo.OPERATOR_ADD)
+    glow(c, x0 + 56, top + 34, 70, (1, 0.15, 0.1), 0.5 if blink else 0.12)
+    c.restore()
+    c.rectangle(x0 + 24, top + 21, 64, 26); c.set_source_rgba(1, 0.2, 0.15, 0.55 if blink else 0.1); c.fill()
+    # v18 (Nora : « la mousse flotte en l'air ») : tout part de la machine. Le bac à lessive (rectangle blanc en haut à droite)
+    # crache la mousse : un tas posé SUR le dessus de la machine (base au ras du capot), une coulée du bac jusqu'au hublot,
+    # le hublot déborde par le joint et une langue de mousse descend de la porte jusqu'au tas au sol.
+    bx, by = x0 + RUN_W - 93, top + 30                                             # bac à lessive
+    cxh, cyh, rh = x0 + RUN_W / 2, top + 210, 90                                   # hublot
+    rr_ = random.Random(3)
+    heap = []
+    for i in range(40):                                                            # tas sur le capot : base y = top, plus haut au-dessus du bac
+        u = rr_.uniform(-1, 1)
+        x = bx - 20 + u * (110 + 25 * k)
+        hgt = (58 * k + 10) * (1 - 0.7 * abs(u)) * rr_.uniform(0.3, 1.0)
+        heap.append((x, top + 4 - hgt + 1.5 * math.sin(t * 2 + i), 10 + 0.45 * (58 * k + 10) * (1 - 0.6 * abs(u)) * rr_.uniform(0.5, 1)))
+    foam_blobs(c, heap + [(bx + 19 + dx, by + dy, rr) for (dx, dy, rr) in ((-8, -6, 22), (6, 4, 18), (-14, 10, 16))])   # le bac lui-même déborde
+    reach = 1090 + 170 * k                                                         # le tas glisse du capot vers le comptoir (à droite)
+    foam_blobs(c, [(x1 - 20 + (reach - x1 + 20) * (i / 26) + rr_.uniform(-6, 6), top + 6 + (1146 - top - 6) * min(1, i / 6) - rr_.uniform(0, 22) * (1 - 0.6 * i / 26)
+                    + 1.5 * math.sin(t * 2 + i), rr_.uniform(10, 19) * (1 - 0.4 * i / 26)) for i in range(27)])
+    foam_blobs(c, [(bx + 14 + 7 * math.sin(i * 1.9 + t), by + 18 + i * (cyh - rh - by - 18) / 5, 15 - i * 0.8) for i in range(6)])   # coulée du bac au hublot
+    ring = [(cxh + (rh + 8) * math.cos(a_), cyh + (rh + 8) * math.sin(a_), 13 + 3 * math.sin(a_ * 3 + t * 3)) for a_ in [i * 0.42 for i in range(15)]]
+    foam_blobs(c, ring)                                                            # le joint de la porte déborde tout autour
+    foam_blobs(c, [(cxh - 10 + 14 * math.sin(i * 1.3 + t * 1.5), cyh + rh + 6 + i * (FLOOR0 + 10 - cyh - rh - 6) / 4, 22 + 4 * i) for i in range(5)])   # langue de mousse vers le sol
+    foam_blobs(c, _foam_heap(x0 + RUN_W / 2 - 10, FLOOR0 + 18, 140 + 30 * k, 44 * k + 16, 34, 9, t, 0.6))
+
+
+def bubbles(c, t, k=1.0, xmin=-1e9, xmax=1e9):
+    """Bulles de savon qui partent de la machine folle et traversent le local vers la droite en dérivant (devant les persos)."""
+    r = random.Random(77)
+    for i in range(34):
+        life = r.uniform(7, 11); off = r.uniform(0, life)
+        y0 = r.uniform(980, 1420); vx = r.uniform(70, 120); vy = r.uniform(-10, 14); rad = r.uniform(9, 26)
+        a = (t + off) % life
+        x = 1000 + vx * a + 18 * math.sin(a * 1.3 + i)
+        y = y0 + vy * a + 22 * math.sin(a * 0.9 + i * 2)
+        if not (xmin < x < xmax):
+            continue
+        fade = min(1.0, a / 0.6, (life - a) / 0.8)
+        bubble(c, x, y, rad, k * fade, i)
+    for (x, y, rad) in ((1150, 1120, 22), (1440, 1010, 15), (1210, 1395, 12)):    # v17 : bulles posées sur le trajet du gros plan d'ouverture
+        xx = x + 60 * t + 10 * math.sin(t * 1.7 + x)
+        yy = y - 18 * t + 10 * math.sin(t * 1.1 + y)
+        if t < 6 and xmin < xx < xmax:
+            bubble(c, xx, yy, rad, k * min(1.0, (6 - t) / 1.0), int(x))
+
+
+def bubble(c, x, y, rad, a, seed):
+    if a <= 0.01:
+        return
+    circle(c, x, y, rad); c.set_source_rgba(0.75, 0.85, 1, 0.1 * a); c.fill()
+    g = cairo.LinearGradient(x - rad, y - rad, x + rad, y + rad)                 # irisé : rose (enseigne) -> bleu (vitrine)
+    g.add_color_stop_rgba(0, 1, 0.55, 0.85, 0.85 * a); g.add_color_stop_rgba(0.5, 0.85, 0.95, 1, 0.55 * a); g.add_color_stop_rgba(1, 0.45, 0.75, 1, 0.85 * a)
+    circle(c, x, y, rad); c.set_source(g); c.set_line_width(max(2.0, rad * 0.14)); c.stroke()
+    c.new_path(); c.arc(x, y, rad * 0.66, math.pi * 1.1, math.pi * 1.45); c.set_source_rgba(1, 1, 1, 0.9 * a); c.set_line_width(max(1.8, rad * 0.13))
+    c.set_line_cap(cairo.LINE_CAP_ROUND); c.stroke()
 
 
 # lumière des personnages : liseré froid des néons des deux côtés (plus de violet à gauche / orange à droite), discret
@@ -878,13 +1049,13 @@ P_LEFT = pal(role="scroll", x=920,   # v15 : un peu plus à gauche (écart avec 
              hair="buzz", hat="bonnet", hatcol="noir", beard="rase", spread=76, legs="affale", slump=16)   # v14 : jambes plus ouvertes (avachi)
 P_RIGHT = pal(role="rit", x=1645, y=1590, s=0.99, seed=1.3, outfit="sweat", fit=(0.19, 0.19, 0.21), pants=BLACKS[4], shoes=ACCENTS["rouge"], skin=SKINS["claire"],
               hair="taper", hc=HAIRCOLS["chatain"], hat="casquette", hatcol="beige", beard=None, spread=46, legs="pose")   # v14 : genoux plus serrés   # v10 : plus de jambe croisée, deux pieds à plat
-P_TALK = pal(role="talker", x=205, y=1600, s=0.84, seed=3.2, view="profil", facing=1, outfit="sweat", fit=(0.15, 0.15, 0.17), pants=BLACKS[2], shoes=ACCENTS["blanc"],
+P_TALK = pal(role="talker", x=205, y=1600, s=0.84, seed=3.2, view="profil", facing=1, outfit="doudoune", fit=(0.15, 0.15, 0.17), pants=BLACKS[2], shoes=ACCENTS["blanc"],   # v18 (Nora) : doudoune à col montant (de profil, tout autre haut porte une capuche rabattue dans persos.py)
              skin=SKINS["mate"], hair="taper", hat=None, beard="courte")
 P_LISTEN = pal(role="canette", x=478, y=1600, s=0.84, seed=6.6, view="profil", facing=-1, outfit="doudoune", fit=(0.1, 0.1, 0.13), pants=BLACKS[3], shoes=ACCENTS["gris"],
                skin=SKINS["foncee"], hair="buzz", hat="bonnet", hatcol="rouge", beard=None)
 P_FOLD = pal(role="plie", x=600, y=1710, s=0.9, seed=5.5, outfit="survet", fit=(0.13, 0.12, 0.1), pants=BLACKS[1], shoes=ACCENTS["beige"], skin=SKINS["doree"],
-             hair="boucles", hat=None, stripe="gris", beard=None)
-P_PHONE = pal(role="vocal", x=1852, y=1565, s=0.86, seed=8.4, turn=-0.3, outfit="coupevent", fit=(0.1, 0.1, 0.11), pants=BLACKS[4], shoes=ACCENTS["blanc"], skin=SKINS["metisse"],
+             hair="buzz", hat=None, stripe="gris", beard=None)    # v18 (Nora) : coupe très courte (plus de boucles)
+P_PHONE = pal(role="vocal", x=1866, y=1565, s=0.86, seed=8.4, turn=-0.3, outfit="coupevent", fit=(0.1, 0.1, 0.11), pants=BLACKS[4], shoes=ACCENTS["blanc"], skin=SKINS["metisse"],
               hair="bouclettes", hat="casquette", hatcol="vert", beard="courte", sacoche=(0.2, 0.21, 0.24), stance=1.4)
 P_SMOKE = pal(role="clope", x=2094, y=1318, s=0.56, view="3/4",   # v14 (Nora) : de trois quarts, il tient dans la vitrine (bras plus coupé)
                seed=7.7, outfit="doudoune", fit=(0.035, 0.035, 0.045), pants=(0.03, 0.03, 0.04), shoes=ACCENTS["gris"], skin=SKINS["mate"],   # v11 : tout noir
@@ -911,7 +1082,7 @@ def _pose(p, t):
         w = 112 - 30 * (0.5 + 0.5 * math.sin(t * 1.3 + p["seed"]))
         hy = -380 + 10 * math.sin(t * 2.2)
         q["arms"] = {-1: ("libre", (-w, hy)), 1: ("libre", (w, hy))}
-        q.update(gy=0.7, tilt=0.05, smile=0.3)
+        q.update(gy=0.3, gx=1.0, tilt=-0.08, smile=0.1, brow=0.25, mouth=0.14, hx=6)      # v18 (Jade) : il regarde la mousse qui arrive (plus de sourire face caméra)
         _FOLD["w"], _FOLD["y"] = w, hy
         return q
     if role == "scroll":                                            # il fait défiler son téléphone (on voit le dos de l'appareil)
@@ -920,7 +1091,12 @@ def _pose(p, t):
         q["arms"] = {-1: ("libre", (-34, hy)), 1: ("libre", (34, hy))}
         q.update(gy=0.9, tilt=0.09, smile=0.25, mouth=0.0, lean=0.05)     # v13 (Jade) : penché vers le héros (plus de rang d'oignons)
         q["tilt"] = 0.09 + 0.035 * math.sin(t * 4.4)                # v16 (Jade) : la tête bat la mesure, penchée sur l'écran
-        if (t + 1.0) % 9.0 > 4.5:                                   # v13 (Jade) : petite histoire : il lève les yeux de son tel et regarde le héros chanter
+        a_ = (t + 1.0) % 9.0
+        if t > 2.2 and a_ < 5.6:                                    # v18 (Jade) : « tiens ? » : il se retourne vers la machine qui déborde, tel baissé
+            hy = -374 + 2 * math.sin(t * 5)
+            q["arms"] = {-1: ("libre", (-34, hy)), 1: ("libre", (34, hy))}
+            q.update(gy=-0.85, gx=-0.7, tilt=-0.1, smile=0.0, mouth=0.26, brow=0.6, lean=-0.04, hx=-9, eyes=1.0)   # yeux levés vers la mousse, bouche en « o »
+        elif a_ > 5.6 or t <= 2.2 and a_ > 4.5:                     # v13 (Jade) : petite histoire : il lève les yeux de son tel et regarde le héros
             hy = -374 + 3 * math.sin(t * 5)                         # v16 : le tel redescend quand il lève la tête
             q["arms"] = {-1: ("libre", (-34, hy)), 1: ("libre", (34, hy))}
             q.update(gy=-0.1, gx=0.85, tilt=0.1 + 0.03 * math.sin(t * 4.4), smile=0.8, mouth=0.1, lean=0.08, hx=7)   # v16 : tête tournée vers le héros
@@ -943,6 +1119,9 @@ def _pose(p, t):
         slap = burst * abs(math.sin(t * 5.5))                       # v16 (Jade) : il se tape la cuisse en riant (main gauche, côté héros)
         q["arms"][-1] = ("libre", (-(sp - 6), -238 - 46 * slap))
         q["arms"][1] = ("libre", (sp + 34, -252))                  # v13 (Jade) : main droite posée sur le haut de la cuisse, détendue (plus deux poings alignés)
+        if 2.5 < t % 10.0 < 5.8 and t > 2.3:                        # v18 (Jade) : il se tourne vers la vitrine, le fumeur dehors le regarde : regard échangé
+            q.update(gx=1.0, gy=0.05, smile=0.55, mouth=0.1, brow=0.45, tilt=0.1, hx=12, lean=0.03)
+            q["arms"][-1] = ("libre", (-(sp - 6), -238))
         if 0.5 < t < 2.3:                                           # v10 : il réagit à la coupure : regarde le plafond, sourcils levés, bouche entrouverte
             q.update(eyes=1.0, gy=-0.8, gx=-0.2, brow=0.8, mouth=0.18, smile=0.2 if t < 1.25 else 0.6, lean=0.0)
         return q
@@ -960,6 +1139,8 @@ def _pose(p, t):
     q = _pose0(p, t)
     if role == "clope":                                             # v13 (Nora) : main gauche le long du corps (vraie main), plus de main noire en poche
         q["arms"][-1] = ("pend", None)
+        if 2.5 < t % 10.0 < 5.8 and t > 2.3:                        # v18 : il regarde à l'intérieur (vers le pote à la casquette beige)
+            q.update(gx=-0.9, gy=0.1, brow=0.3)
     if role == "listener" and p.get("armrest"):                     # v7 : hero, main droite posée sur son genou (plus sur le genou du voisin)
         q["arms"][1] = ("libre", (p.get("spread", 60) + 2, -238))
         if p.get("phone_hand"):                                     # v11 : main + téléphone remontés (le genou ne les mange plus)
@@ -1487,10 +1668,10 @@ def person(c, p, t, shade=1.0, legs=True):
             c.save(); c.translate(hx, hy + R * 0.12); c.scale(R * 1.07, R * 1.22)
             c.arc(0, 0, 1, math.pi + 0.08, 2 * math.pi - 0.08); c.restore()
             c.set_source_rgb(*PS.INK); c.set_line_width(13); c.stroke_preserve()
-            c.set_source_rgb(0.9, 0.9, 0.93); c.set_line_width(7); c.stroke()
+            c.set_source_rgb(0.2, 0.2, 0.23); c.set_line_width(7); c.stroke()          # v17 (Nora) : casque noir mat / gris foncé (plus d'accent blanc)
             for sx in (-1, 1):
-                PS.piece(c, lambda sx=sx: PS.rrect(c, hx + sx * R * 1.0 - 12, hy - R * 0.08, 24, 40, 10), (0.96, 0.96, 0.98), lw=2.8, shadow=False)
-                PS.ell(c, hx + sx * R * 1.0 + sx * 3, hy + R * 0.08 + 6, 4, 11); c.set_source_rgba(0.6, 0.62, 0.7, 0.7); c.fill()
+                PS.piece(c, lambda sx=sx: PS.rrect(c, hx + sx * R * 1.0 - 12, hy - R * 0.08, 24, 40, 10), (0.16, 0.16, 0.19), lw=2.8, shadow=False)
+                PS.ell(c, hx + sx * R * 1.0 + sx * 3, hy + R * 0.08 + 6, 4, 11); c.set_source_rgba(0.42, 0.44, 0.5, 0.55); c.fill()   # reflet discret
     c.restore()
     if pr in ("vape", "clope", "roulee") and 1 in hands and hands[1][1] <= -455:     # main à la bouche : devant le visage
         h = hands[1]
@@ -1891,6 +2072,7 @@ def world(c, t, blur=0, spot=False):
     floor_mood(c, t)
     color_spill(c, t)
     floor_litter(c)
+    soap_trail(c, t)                                    # v17 : eau savonneuse de la machine folle jusqu'au panneau
     dust(c, t)
     items = [
         (2045, lambda: mop_bucket(c, 1610, 2045, 0.72)),
@@ -1898,7 +2080,7 @@ def world(c, t, blur=0, spot=False):
         (1600, lambda: person_any(c, P_TALK, t, 0.97)),
         (1601, lambda: person_any(c, P_LISTEN, t, 0.97)),
         (1710, lambda: person_any(c, P_FOLD, t, 1.0)),
-        (1900, lambda: caution(c, 690, 1900, 0.8)),
+        (1900, lambda: caution(c, 690, 1900, 0.8)),          # v17 : posé dans la flaque de mousse (raison d'être)
         (1780, lambda: bench_group(c, t)),
         (1905, lambda: bag_check(c, 885, 1905, 0.62)),
         (1960, lambda: basket(c, 965, 1960, 0.8)),
@@ -1912,6 +2094,7 @@ def world(c, t, blur=0, spot=False):
         f()
     fx_hero(c, t)
     blackout(c, t)
+    bubbles(c, t, 0.55 + 0.45 * min(1.0, lights_k(t)))  # v17 : visibles même dans le noir (elles accrochent l'écran du héros)
 
 
 # ------------------------------------------------------------------ pastille titre (v9 : COPIE LOCALE de parking.caption, plus petite)
@@ -1992,15 +2175,14 @@ CAM = {
     # v15 (Jade) : plus aucun perso ni objet coupé au bord. Les bords de cadre passent dans les VIDES entre les persos
     # (positions mesurées : bbox de chaque perso / objet, marge >= 14 px décor de chaque côté).
     "W": (1379, 1240, 0.86, 0.88, 0, 0),           # du plieur (exclu) au pote du vocal (inclus) ; le fumeur reste hors cadre
-    "M": (1120, 1450, 1.48, 1.50, 1, 0),           # le pote qui scrolle + le héros (il lève les yeux de son tel vers lui)
+    "M": (925, 1290, 2.34, 2.38, 1, 0),            # v18 (Jade : W/M/R trop proches) : la réaction. Le pote qui scrolle se retourne vers la machine qui déborde
     "L": (446, 1500, 1.73, 1.75, 1, 0),            # duo de profil + plieur + chariot, bord droit avant le banc
     "C": (1310, 1260, 3.0, 3.25, 2, 10),
-    "R": (1547, 1560, 1.185, 1.20, 1, 0),          # v16 : le tableau TARIFS est remonté dans le décor : il passe AU-DESSUS du bord haut (plus coupé)
-            # héros + pote qui rit + pote au vocal, changeur, chariot grille, seau entier
-    "F": (1975, 912, 1.99, 2.01, 2, 0),            # v16 : un peu plus large, le pote au vocal descend au haut des cuisses (bord bas au-dessus du pote qui rit)
+    "R": (1850, 1395, 1.45, 1.47, 1, 0),           # v18 (Jade : W/M/R trop proches) : sans le héros. Le pote qui rit se tourne vers la vitrine, le fumeur le regarde
+    "F": (2015, 912, 1.99, 2.01, 2, 0),            # v16 : un peu plus large, le pote au vocal descend au haut des cuisses (bord bas au-dessus du pote qui rit)
              # pote au vocal (plan taille) + fumeur entier derrière la vitrine
 }
-SHOTS = {k: S.zoom_shot((lambda c, t, b=v[4], sp=(k in "WMCR"): world(c, t, b, sp)), v[0], v[1], v[2], v[3], v[5]) for k, v in CAM.items()}
+SHOTS = {k: S.zoom_shot((lambda c, t, b=v[4], sp=(k in "WC"): world(c, t, b, sp)), v[0], v[1], v[2], v[3], v[5]) for k, v in CAM.items()}
 
 
 def shot_open(c, t, u):
@@ -2022,7 +2204,7 @@ TINT = (0.7, 0.85, 1.0)
 
 
 # instants choisis pour la planche : hero yeux fermés (12,4-14,6 s), pote qui rit dans le plan R (8,9 s)
-TIMES = {"W": 13.0, "M": 13.4, "L": 13.1, "C": 13.9, "R": 8.9, "F": 13.5}
+TIMES = {"W": 13.0, "M": 13.4, "L": 13.1, "C": 13.9, "R": 13.2, "F": 13.5}   # v18 : R devient l'insert au sol
 
 
 def planche(path, t0=13.0):
