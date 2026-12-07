@@ -1020,10 +1020,13 @@ def draw_hand_balcon(c, x, y, skin, sx=1, r=24, grip=True):
         piece(c, lambda: ell(c, x - sx * r * 0.5, y - r * 0.05, r * 0.42, r * 0.2, sx * 0.35), lit(skin, 1.06), lw=2.2, shadow=False)
         return
     # tour 12 (Nora G4) : le pouce part du côté de la main et passe en DIAGONALE devant l'objet (il le contourne), gros et clair
-    c.save(); c.translate(x - sx * r * 0.75, y - r * 0.1); c.rotate(sx * 0.75)
-    piece(c, lambda: rrect(c, -r * 0.26, -r * 1.25, r * 0.52, r * 1.35, r * 0.26), lit(skin, 1.18), lw=3, shadow=False)
-    piece(c, lambda: ell(c, 0, -r * 1.0, r * 0.15, r * 0.19), lit(skin, 1.5, 0.08), lw=1.4, shadow=False)         # ongle
-    c.move_to(-r * 0.2, -r * 0.4); c.line_to(r * 0.2, -r * 0.42); c.set_source_rgba(*lit(skin, 0.6), 0.7); c.set_line_width(2); c.stroke()   # pli
+    # tour 13 (Nora G3) : pouce plus gros, en DEUX phalanges : la 1re monte sur le côté, la 2e se couche en travers de l'objet
+    c.save(); c.translate(x - sx * r * 0.9, y + r * 0.05); c.rotate(sx * 0.55)
+    piece(c, lambda: rrect(c, -r * 0.34, -r * 1.05, r * 0.68, r * 1.2, r * 0.34), lit(skin, 1.12), lw=3, shadow=False)
+    c.translate(0, -r * 0.82); c.rotate(sx * 0.6)
+    piece(c, lambda: rrect(c, -r * 0.3, -r * 0.95, r * 0.6, r * 1.1, r * 0.3), lit(skin, 1.2), lw=3, shadow=False)
+    piece(c, lambda: ell(c, 0, -r * 0.62, r * 0.18, r * 0.24), lit(skin, 1.5, 0.08), lw=1.4, shadow=False)         # ongle
+    c.move_to(-r * 0.24, r * 0.02); c.line_to(r * 0.24, 0); c.set_source_rgba(*lit(skin, 0.6), 0.7); c.set_line_width(2); c.stroke()   # pli
     c.restore()
     c.move_to(x - r * 0.55, y - r * 0.55); c.curve_to(x - r * 0.2, y - r * 0.68, x + r * 0.2, y - r * 0.68, x + r * 0.55, y - r * 0.55)
     c.set_source_rgba(*lit(skin, 0.55), 0.6); c.set_line_width(2); c.stroke()                # jointures
@@ -1094,7 +1097,7 @@ PK = 0.25                     # écrasement de la profondeur (vue plongeante lé
 A_FACE = math.radians(24)     # A regarde vers la droite (le héros), un peu vers nous
 A_DEPTH = 36                  # le tabouret est un peu devant la rambarde (son centre au sol est 36 px plus bas que FLOOR)
 A_HIPY = -24                  # hanches 24 u au-dessus de l'assise (bassin posé, fesses dessous)
-A_TX, A_TY = 30, 12            # tour 11 (Nora G3) : buste recalé à droite et posé plus bas : le bas du blouson touche l'assise
+A_TX, A_TY = 38, 12            # tour 11 (Nora G3) : buste recalé à droite et posé plus bas : le bas du blouson touche l'assise
 A_THIGH = 132                 # hanche -> genou (~ tibia)
 A_LAP_ARM = ((-122, -346), (8, -298))   # tour 11 (Nora G1) : coude un peu dehors    # bras proche (main droite) : coude le long du flanc, main posée sur le haut de la cuisse
 
@@ -1206,6 +1209,18 @@ def seated_balcon(c, p, t):
     c.save(); c.translate(A_TX, 262 + A_HIPY + A_TY)
     _PS.person(c, dict(p, x=0, y=0, s=1.0, view="3/4"), t, 1.0, legs=False)
     c.restore()
+    # tour 13 (Nora G2) : blouson FERMÉ sur l'assise : bord-côte (élastique) posé sur le siège, ombre de contact dessous
+    c.save(); ell(c, 0, 7, STOOL_R + 6, STOOL_R * PK + 12); c.clip()
+    c.translate(-4, 10); c.scale(1, 0.32); glow(c, 0, 0, 70, (0, 0, 0), 0.55); c.restore()
+    def hem():
+        c.move_to(-70, -34); c.curve_to(-44, -22, 0, -16, 40, -18)
+        c.line_to(40, -2); c.curve_to(0, 0, -44, -4, -68, -14); c.curve_to(-74, -20, -74, -30, -70, -34); c.close_path()
+    piece(c, hem, lit(p["fit"], 1.2), lw=3, shadow=False)
+    c.save(); hem(); c.clip()
+    for k_ in range(9):
+        xk = -62 + k_ * 12
+        c.move_to(xk, -40); c.line_to(xk + 1, 4)
+    c.set_source_rgba(0, 0, 0, 0.35); c.set_line_width(2); c.stroke(); c.restore()
     hip, knee, sole = legs["near"]
     c.push_group()
     _leg3q(c, hip, knee, sole, 74, 62, 32, pants, p["shoes"], True)                    # jambe proche, par-dessus le bas de la doudoune
@@ -1221,13 +1236,20 @@ def seated_balcon(c, p, t):
     # tour 12 (Nora G1/G2) : bras entier dessiné ici (celui de person est masqué) : haut du bras, coude ROND (pas de coin),
     # avant-bras qui s'affine en poignet ; la main est POSÉE : ombre de contact et pli du pantalon sous les doigts
     wr = (hd[0] - 22, hd[1] - 2)                                # poignet
-    chain(c, [((-104, -440), el, 66, 60), (el, wr, 56, 36)], lit(p["fit"], 1.0))
-    c.save(); seg_path_l(c, el, wr, 56, 36); c.clip(); c.set_source_rgba(0.75, 0.8, 1.0, 0.03); c.paint(); c.restore()
+    # tour 13 (Nora G1) : bras le long d'une COURBE (Bézier passant par le coude) : coude arrondi, plus de coin ;
+    # largeur qui diminue régulièrement jusqu'à un poignet resserré
+    sh = (-104, -440); mid = ((sh[0] + wr[0]) / 2, (sh[1] + wr[1]) / 2)
+    ctl = (2 * el[0] - mid[0], 2 * el[1] - mid[1])
+    N_ = 8
+    pts = [((1 - u_) ** 2 * sh[0] + 2 * u_ * (1 - u_) * ctl[0] + u_ ** 2 * wr[0],
+            (1 - u_) ** 2 * sh[1] + 2 * u_ * (1 - u_) * ctl[1] + u_ ** 2 * wr[1]) for u_ in [k_ / N_ for k_ in range(N_ + 1)]]
+    wd = [66 - (66 - 30) * (k_ / N_) ** 1.3 for k_ in range(N_ + 1)]
+    chain(c, [(pts[k_], pts[k_ + 1], wd[k_], wd[k_ + 1]) for k_ in range(N_)], lit(p["fit"], 1.0))
     c.move_to(el[0] + 20, el[1] - 30); c.curve_to(el[0] + 30, el[1] - 14, el[0] + 30, el[1] - 2, el[0] + 22, el[1] + 8)
     c.set_source_rgba(0, 0, 0, 0.55); c.set_line_width(4); c.stroke()                                         # pli intérieur du coude
     c.move_to(el[0] - 28, el[1] - 2); c.curve_to(el[0] - 24, el[1] + 24, el[0] - 6, el[1] + 32, el[0] + 16, el[1] + 28)
     c.set_source_rgba(*lit(p["fit"], 1.6), 0.45); c.set_line_width(3); c.stroke()                           # arrondi extérieur du coude
-    c.move_to(wr[0] - 6, wr[1] - 17); c.curve_to(wr[0] - 2, wr[1] - 6, wr[0] - 2, wr[1] + 6, wr[0] - 6, wr[1] + 17)
+    c.move_to(wr[0] - 6, wr[1] - 14); c.curve_to(wr[0] - 2, wr[1] - 5, wr[0] - 2, wr[1] + 5, wr[0] - 6, wr[1] + 14)
     c.set_source_rgba(*lit(p["fit"], 1.5), 0.5); c.set_line_width(3); c.stroke()                            # bord de manche
     c.restore()
     c.save(); c.translate(A_TX, 262 + A_HIPY + A_TY); c.scale(0.87, 1)
@@ -1351,7 +1373,7 @@ def caption_balcon(c, t):
     line = f"{K.ARTISTE} – {K.MORCEAU}"
     if (K.ARTISTE, K.MORCEAU) == ("Artiste", "Titre"):       # tour 8 (Nora, Jade) : titre non renseigné -> on ne l'affiche pas
         c.set_font_size(54); sub = f"{K.VILLE.upper().replace(chr(95), chr(32))} · {K.HEURE}"     # tour 10 (Jade) : bandeau plus gros
-        e2 = c.text_extents(sub); sx_, sy_ = (W - e2.x_advance) / 2, 1630
+        e2 = c.text_extents(sub); sx_, sy_ = (W - e2.x_advance) / 2, 318   # tour 13 (Nora) : en haut, sous la barre TikTok, au-dessus du téléphone (plus sur le poignet)
         c.set_source_rgba(0.04, 0.03, 0.08, 0.7 * a); rrect(c, sx_ - 26, sy_ - 54, e2.x_advance + 52, 74, 18); c.fill()
         c.move_to(sx_ + 2, sy_ + 2); c.set_source_rgba(0, 0, 0, 0.8 * a); c.show_text(sub)
         c.move_to(sx_, sy_); c.set_source_rgba(1, 1, 1, 0.97 * a); c.show_text(sub)
@@ -1655,11 +1677,11 @@ def phone_in_hand(c, t, u, mode="notif"):
     c.move_to(-128, 812); c.curve_to(-50, 794, 80, 794, 140, 812); c.set_source_rgba(1, 0.86, 0.7, 0.12); c.set_line_width(4); c.stroke()   # bord de manche
     def palm():
         c.move_to(-112, 806)                                                            # poignet (plus fin que la main)
-        c.curve_to(-116, 760, -136, 720, -176, 660)                                     # vers la base du pouce (resserré, tour 12)
+        c.curve_to(-112, 760, -126, 716, -160, 660)                                     # vers la base du pouce (resserré, tours 12-13)
         c.line_to(-190, 380); c.line_to(0, 110); c.line_to(270, 112)                    # (derrière le téléphone)
         c.curve_to(300, 200, 304, 420, 284, 500)                                        # dos des doigts, côté droit, derrière eux
-        c.curve_to(266, 560, 230, 610, 190, 650)                                        # tranche de la main (côté auriculaire), resserrée
-        c.curve_to(150, 710, 112, 750, 104, 806)
+        c.curve_to(262, 560, 218, 606, 170, 646)                                        # tranche de la main (côté auriculaire), resserrée (tour 13)
+        c.curve_to(132, 700, 104, 750, 96, 806)
         c.close_path()
     piece(c, palm, skin, lw=3.5, shadow=False)
     c.save(); palm(); c.clip()
@@ -1735,12 +1757,14 @@ def phone_in_hand(c, t, u, mode="notif"):
     # 4 doigts distincts enroulés sur la tranche droite : on voit la 2e phalange qui dépasse de la tranche et le bout du doigt
     # replié sur le bord de l'écran (ongle). Index le plus haut, auriculaire le plus petit, sous le bas du téléphone.
     # tour 11 (Nora G9) : doigts de longueurs et largeurs variées, le bout s'arrête sur le bord du téléphone (plus sur l'écran)
-    for i, (fy, fw, fl) in enumerate(((150, 58, 50), (226, 72, 72), (316, 62, 60), (396, 46, 36))):
-        def finger(fy=fy, fw=fw, fl=fl):
-            c.move_to(300, fy - fw / 2 + 6)
-            c.curve_to(270, fy - fw / 2, 252, fy - fw / 2 + 2, 282 - fl * 0.55, fy - fw / 2 + 10)
+    # tour 13 (Nora G4) : longueurs nettement différentes (majeur le plus long, auriculaire court) et dos de doigt qui
+    # dépasse plus ou moins de la tranche (ox) : on ne lit plus une pile de quatre doigts identiques
+    for i, (fy, fw, fl, ox) in enumerate(((146, 58, 44, 296), (230, 70, 92, 312), (318, 62, 70, 304), (392, 44, 28, 286))):
+        def finger(fy=fy, fw=fw, fl=fl, ox=ox):
+            c.move_to(ox, fy - fw / 2 + 6)
+            c.curve_to(ox - 30, fy - fw / 2, 252, fy - fw / 2 + 2, 282 - fl * 0.55, fy - fw / 2 + 10)
             c.curve_to(282 - fl * 0.85, fy - fw / 2 + 14, 282 - fl * 0.9, fy + fw / 2 - 12, 282 - fl * 0.55, fy + fw / 2 - 6)
-            c.curve_to(256, fy + fw / 2 - 2, 276, fy + fw / 2, 300, fy + fw / 2 - 2)
+            c.curve_to(256, fy + fw / 2 - 2, ox - 24, fy + fw / 2, ox, fy + fw / 2 - 2)
             c.close_path()
         piece(c, finger, lit(skin, 1.0 - 0.04 * i), lw=3, shadow=False)
         c.save(); finger(); c.clip()
