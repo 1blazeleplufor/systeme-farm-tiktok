@@ -27,13 +27,13 @@
   {
    "titre": "👀 À checker",
    "items": [
-    "Versions actuelles : toit v20 (Nora 0 bloquant, Jade 7/6/8/7, non validée), laverie v16 (Nora 0 bloquant, Jade 6/7/8/5, non validée), métro v16 (Nora 0 bloquant, Jade 6/7/9/7, non validée), snack v7, balcon v12 (Nora 0 bloquant, Jade 7/7/8/7, non validée). Aucune n'est encore « prête à montrer ».",
+    "Versions actuelles : toit v20 (Nora 0 bloquant, Jade 7/6/8/7, non validée), laverie v16 (Nora 0 bloquant, Jade 6/7/8/5, non validée), métro v16 (Nora 0 bloquant, Jade 6/7/9/7, non validée), snack v7, balcon v13 (v12 : Nora 0 bloquant, Jade 7/7/8/7 ; v13 non relue, non validée). Aucune n'est encore « prête à montrer ».",
     "Toit v20 : jambe lointaine du héros refaite (bras d'appui supprimé, basket dans le sens du regard), bande sombre du plan F supprimée, torse opaque, cordon propre. Nora 0 bloquant. Jade 7/6/8/7 : poses encore raides, persos petits au plan large. On relance.",
     "Métro v16 : porte de rame ouverte lisible, semelles et veste noires, ouverture sur le gros plan du héros, panneau qui affiche « AUCUN TRAIN » quand les portes s'ouvrent. Nora 0 bloquant, Jade 6/7/9/7 : l'accroche doit encore monter, on relance.",
     "Laverie v15 : liseré rose/bleu, mains et genoux repris, persos recadrés. Aucun bloquant pour Nora, pas encore assez accrocheuse pour Jade, on relance (reste : sweat à cordons du perso à casquette beige).",
-    "Balcon v12 : pote assis tout en noir, « tu dors ? » en gros, la voisine répond en fin de clip. Nora sans bloquant, Jade 7/7/8/7 : on relance.",
     "Ce qui t'attend : snack v7 (tu l'as dit OK comme base) ; pour le toit, le métro, la laverie et le balcon, juste les questions ci-dessous.",
-    "Musique : plateau/musique/fiches_2026-12-06.md (partie du bas : 8 ouvertures proposées, tableaux Déstabilisé et Possédé recalés à la seconde choisie). Écoute les départs et confirme les phrases d'accroche."
+    "Musique : plateau/musique/fiches_2026-12-06.md (partie du bas : 8 ouvertures proposées, tableaux Déstabilisé et Possédé recalés à la seconde choisie). Écoute les départs et confirme les phrases d'accroche.",
+    "Balcon v13 : le pote B passe en coupe-vent à col zippé (différent du héros en sweat et du pote A en doudoune). Vérifié par l'équipe sur les rendus, pas encore relu par Nora et Jade. Non validée, à regarder par Noë."
    ]
   },
   {
@@ -42,7 +42,7 @@
     "Toit : on ouvre sur un plan serré du héros assis de profil, pieds sur des caisses. Ça te va comme ouverture ?",
     "Métro : un panneau « AUCUN TRAIN » apparaît quand la rame ouvre ses portes (signalétique, pas des paroles). Ça te va ?",
     "Laverie : pour détacher les persos, un liseré rose d'un côté et bleu froid de l'autre, ça te va ?",
-    "Balcon : le pote assis est de trois quarts sur un tabouret et tout en noir (plus de bonnet rouge). Ça te va, ou tu gardes le bonnet rouge ?",
+    "Balcon : le pote assis est de trois quarts sur un tabouret et tout en noir (plus de bonnet rouge). Ça te va, ou tu gardes le bonnet rouge ? Le pote de droite a aussi changé de veste (coupe-vent), ça te va ?",
     "Musique : les sons proposés ont déjà été utilisés. On peut en refaire un nouvel extrait, ou tu veux seulement des sons neufs ?"
    ]
   }

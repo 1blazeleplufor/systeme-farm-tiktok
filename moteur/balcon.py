@@ -1083,7 +1083,7 @@ def mk(role, x, y, s, skin, outfit, fit, pants, shoes, hair, hc, hat=None, hatco
 # B = veste de survêtement SANS bandes (brief), vape ; le héros = écouteurs blancs, baskets blanches.
 HERO = mk("listener", 585, FLOOR, 1.0, "foncee", "sweat", 2, 0, "noir", "boucles", "noir", beard="courte", armrest=True, phone_hand=True, seed=2.3, sans_capuche=True)
 POTE_A = mk("listen2", 160, FLOOR, 0.92, "ebene", "doudoune", 0, 3, "noir", "buzz", "noir", hat="bonnet", hatcol="noir", seed=5.8, bras_g_local=True)   # tour 10 : tout en noir (bonnet rouge non validé par Noë)
-POTE_B = mk("balcon", 978, FLOOR, 0.93, "metisse", "survet", 4, 2, "noir", "taper", "brun", hat="casquette_dos", hatcol="noir", seed=0.705, sans_bandes=True, sans_capuche=True, poche_veste=True)
+POTE_B = mk("balcon", 978, FLOOR, 0.93, "metisse", "coupevent", 4, 2, "noir", "taper", "brun", hat="casquette_dos", hatcol="noir", seed=0.705, sans_bandes=True, sans_capuche=True, poche_veste=True)
 
 
 # tour 9 (Nora, bloquant 1) : A n'est plus de face sur une chaise (il se lisait debout devant elle) mais de TROIS QUARTS,
