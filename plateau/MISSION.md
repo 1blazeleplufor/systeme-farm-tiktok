@@ -72,3 +72,4 @@ Lire plateau/RETOURS_NOE.md AVANT tout : ses retours priment sur ceux de Nora et
 - décor 06/12 22h30 : toit seul, 1 tour (v20). v20 sans bloquant pour Nora (jambe lointaine et bande en F corrigées), Jade 7/6/8/7 : non validée, v20 gardée. Détails : projets/_planches/toit/journal_passage_06dec_22h.md.
 - musique 06/12 23h45 : rien de nouveau (ni mp3 ni réponse), fiches inchangées, à valider par Noë. Détails : plateau/musique/fiches_2026-12-06.md.
 - décor 07/12 01h20 : métro seul, 1 tour (v16). v16 sans bloquant pour Nora, Jade 6/7/9/7 : non validée, v16 gardée. Détails : projets/_planches/metro/journal_passage_07dec_01h.md.
+- musique 07/12 02h45 : rien de nouveau (ni mp3 ni réponse), fiches inchangées, à valider par Noë. Détails : plateau/musique/fiches_2026-12-06.md.
