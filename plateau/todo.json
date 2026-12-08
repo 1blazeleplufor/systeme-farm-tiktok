@@ -27,9 +27,9 @@
     {
       "titre": "👀 À checker",
       "items": [
-        "Versions actuelles : toit v22 (Nora 0 bloquant, Jade 6/6/5/4, non validée), laverie v18 (Nora 0 bloquant, Jade 6/8/8/5, non validée), métro v17 (Nora 0 bloquant, Jade 7/8/9/7, non validée), snack v7, balcon v14 (Nora 0 bloquant, Jade 8/7/8/7, non validée). Aucune n'est encore « prête à montrer ».",
+        "Versions actuelles : toit v22 (Nora 0 bloquant, Jade 6/6/5/4, non validée), laverie v18 (Nora 0 bloquant, Jade 6/8/8/5, non validée), métro v18 (Nora 0 bloquant, Jade 8/8/9/7, non validée), snack v7, balcon v14 (Nora 0 bloquant, Jade 8/7/8/7, non validée). Aucune n'est encore « prête à montrer ».",
         "Toit v21 : poses moins en miroir (plans L et F), têtes des potes plus petites, plan large plus serré, queue du chat plus courte. Nora 0 bloquant ; Jade 7/5/8/4 : persos peu lisibles et poses encore raides. On relance.",
-        "Métro v16 : porte de rame ouverte lisible, semelles et veste noires, ouverture sur le gros plan du héros, panneau qui affiche « AUCUN TRAIN » quand les portes s'ouvrent. Nora 0 bloquant, Jade 6/7/9/7 : l'accroche doit encore monter, on relance.",
+        "Métro v18 : téléphone du héros qui vibre dès la 1re seconde, panneau à un seul état (« 1 min », « 0 min » ou « à quai »), jambes des assis OK. Nora 0 bloquant, Jade 8/8/9/7 : on relance pour la raison de rester.",
         "Laverie v15 : liseré rose/bleu, mains et genoux repris, persos recadrés. Aucun bloquant pour Nora, pas encore assez accrocheuse pour Jade, on relance (reste : sweat à cordons du perso à casquette beige).",
         "Ce qui t'attend : snack v7 (tu l'as dit OK comme base) ; pour le toit, le métro, la laverie et le balcon, juste les questions ci-dessous.",
         "Musique : plateau/musique/fiches_2026-12-06.md (partie du bas : 8 ouvertures proposées, tableaux Déstabilisé et Possédé recalés à la seconde choisie). Écoute les départs et confirme les phrases d'accroche.",
@@ -40,7 +40,7 @@
       "titre": "🗣️ Réunion : nos questions",
       "items": [
         "Toit : on ouvre sur un plan serré du héros assis de profil, pieds sur des caisses. Ça te va comme ouverture ?",
-        "Métro : un panneau « AUCUN TRAIN » apparaît quand la rame ouvre ses portes (signalétique, pas des paroles). Ça te va ?",
+        "Métro : le panneau de quai affiche « 1 min », « 0 min » ou « à quai » (signalétique, pas des paroles). Ça te va ?",
         "Laverie : pour détacher les persos, un liseré rose d'un côté et bleu froid de l'autre, ça te va ?",
         "Balcon : le pote assis est de trois quarts sur un tabouret et tout en noir (plus de bonnet rouge). Ça te va, ou tu gardes le bonnet rouge ? Le pote de droite a aussi changé de veste (coupe-vent), ça te va ?",
         "Musique : les sons proposés ont déjà été utilisés. On peut en refaire un nouvel extrait, ou tu veux seulement des sons neufs ?",
