@@ -1266,6 +1266,9 @@ def person_profile_m(c, p, t, shade=1.0, seated=None):
     c.move_to(ex - 12, ey - 16 - 4 * q["brow"]); c.curve_to(ex, ey - 22 - 4 * q["brow"], ex + 10, ey - 20, ex + 18, ey - 14)
     c.set_source_rgb(*lit(p["hc"], 1.0)); c.set_line_width(7); c.set_line_cap(cairo.LINE_CAP_ROUND); c.stroke(); c.set_line_cap(cairo.LINE_CAP_BUTT)
     hc = ACCENTS.get(p.get("hatcol", "noir"), (0.1, 0.1, 0.12))
+    up_b = 24 if (hat == "bonnet" and seated and not p.get("hero")) else 0    # v19 : bonnet du gars au téléphone remonté : on voit son œil (visage lisible)
+    if up_b:
+        c.save(); c.translate(0, -up_b)
     if hat == "bonnet":
         def dome():
             c.new_sub_path(); c.move_to(-70, -568); c.curve_to(-80, -660, 50, -680, 58, -594); c.close_path()
@@ -1280,6 +1283,8 @@ def person_profile_m(c, p, t, shade=1.0, seated=None):
             c.new_sub_path(); c.move_to(-66, -578); c.curve_to(-70, -650, 40, -664, 52, -596); c.close_path()
         piece(c, crown, hc, lw=3.5, shadow=False)
         piece(c, lambda: (c.move_to(44, -602), c.curve_to(80, -610, 106, -600, 114, -588), c.curve_to(96, -576, 70, -574, 46, -580), c.close_path()), lit(hc, 0.8), lw=3, shadow=False)
+    if up_b:
+        c.restore()
     if hand_at_mouth:
         cig_m(c, (60, -526), (104, -540), t)
     c.restore()
@@ -1324,6 +1329,8 @@ def make_cast():
         mk("clope", -4.7, 8.0, view="profil", facing=1, outfit="doudoune", shoes=SHOE_N, hat=None, beard="courte", skin=K.SKINS["mate"]),
         mk("clope", -4.12, 7.85, view="profil", facing=-1, outfit="doudoune", shoes=SHOE_N, hat="casquette", hatcol="noir", skin=K.SKINS["ebene"]),
     ]
+    for p_, l_ in zip(cast[1:], (0.035, -0.045, 0.05)):                        # v19 : chacun sa façon de se tenir (plus de figurines au garde-à-vous)
+        p_["lean0"] = l_
     return hero, cast
 
 
@@ -1484,7 +1491,7 @@ def seated_bench(c, p, t, sh):
         sp = dict(tilt=-0.06 + 0.02 * lk, head=0.12 - 0.2 * lk + 0.045 * nod, eyes=(0.0 if t < T_OPEN else 1.0 if t < T_OPEN + 6.0 else None),
                   gaze=(0.4 + 0.6 * lk, 1.0 - 1.4 * lk), arm=((34, -334), (136, -352)), farm=((14, -336), (118, -360)), hand_later=True, earbud=True)
     else:                                                                    # au téléphone : main à l'oreille, coude devant ; l'autre main posée sur la cuisse
-        sp = dict(tilt=-0.04, head=-0.04, eyes=None, arm=((62, -376), (22, -468)), farm=((10, -340), (96, -300)), hand_later=True, flat=True)
+        sp = dict(tilt=-0.04, head=-0.04, eyes=None, gaze=(-1.3, 0.25), arm=((62, -376), (22, -468)), farm=((10, -340), (96, -300)), hand_later=True, flat=True)   # v19 : il regarde en coin vers le héros (c'est lui qui appelle)
     if shadow_pass:                                                          # v17 : toutes les ombres posées (sol, coque) hors du groupe découpé
         leg(zf_, 0.025, None, 0.72); leg(zn_, 0.0, None, 1.0)
         c.save(); c.set_operator(cairo.OPERATOR_MULTIPLY)
@@ -1523,7 +1530,7 @@ def seated_bench(c, p, t, sh):
             c.restore()
             for sx_ in (-1, 1):                                           # traits de vibration
                 for k_ in (0, 1):
-                    r_ = 62 + 16 * k_
+                    r_ = 44 + 12 * k_                                       # v19 : traits de vibration resserrés autour du téléphone
                     c.arc(ph[0], ph[1], r_, -math.pi / 2 + sx_ * 0.9 - 0.32, -math.pi / 2 + sx_ * 0.9 + 0.32) if sx_ > 0 else c.arc(ph[0], ph[1], r_, -math.pi / 2 + sx_ * 0.9 - 0.32, -math.pi / 2 + sx_ * 0.9 + 0.32)
                     c.new_sub_path()
             c.set_source_rgba(1, 1, 1, 0.85 * bz_); c.set_line_width(5); c.set_line_cap(cairo.LINE_CAP_ROUND); c.stroke(); c.set_line_cap(cairo.LINE_CAP_BUTT)
@@ -1557,6 +1564,8 @@ def seated_bench(c, p, t, sh):
         circle(c, bud[0] + 1.5, bud[1] - 1.5, 2); c.set_source_rgba(0.6, 0.65, 0.8, 0.8); c.fill()
     else:                                     # téléphone à l'oreille, main par-dessus
         ph = head_pt(-14, -552, r["htilt"], r["bob"])                 # haut-parleur sur l'oreille, micro vers la bouche
+        if _SEAT_PASS == "body":
+            p["_ph"] = c.user_to_device(*ph)                           # v19 : position de son écran (lumière sur son visage, posée dans draw_member)
         mo = head_pt(40, -506, r["htilt"], r["bob"])
         ang = math.atan2(mo[1] - ph[1], mo[0] - ph[0]); ln = math.hypot(mo[0] - ph[0], mo[1] - ph[1]) + 30
         c.save(); c.translate(ph[0] - 10 * math.cos(ang), ph[1] - 10 * math.sin(ang)); c.rotate(ang)
@@ -1600,7 +1609,10 @@ def draw_member(c, p, t):
         seated_bench(c, p, t, sh)
         c.restore()
     else:
+        ln_ = p.get("lean0", 0.0) + 0.014 * math.sin(t * 0.8 + 3.1 * p["wz"])      # v19 : figurants moins raides : appui sur une jambe, léger balancement (pivot aux pieds)
+        c.save(); c.translate(p["x"], p["y"]); c.rotate(ln_); c.translate(-p["x"], -p["y"])
         PS.person(c, p, t, sh)
+        c.restore()
     pat = c.pop_group()
     s_ = p["s"]                                                                    # v15 : papier découpé : bord clair de découpe + ombre portée décalée
     c.save(); c.translate(4 * s_, 6 * s_); c.set_source_rgba(0.02, 0.01, 0.05, 0.32); c.mask(pat); c.restore()     # v18 : ombre portée plus courte (moins de contour doublé)
@@ -1641,6 +1653,16 @@ def draw_member(c, p, t):
         g = cairo.LinearGradient(cx_ - 220 * s, 0, cx_ - 20 * s, 0)               # lueur rose de l'affiche LIVE : seulement sur le dos
         g.add_color_stop_rgba(0, 1.0, 0.45, 0.85, 0.07 * ok_); g.add_color_stop_rgba(1, 1.0, 0.45, 0.85, 0.0)
         c.set_source(g); c.mask(pat)
+    if p.get("role") == "appel" and "_ph" in p:                                    # v19 : l'écran de son téléphone éclaire son visage (lisible) ; il pulse en même temps que celui du héros
+        fx_, fy_ = c.device_to_user(*p["_ph"])
+        pul = 0.75 + 0.25 * math.exp(-beat_phase(t)[0] * 3.5)
+        g = cairo.RadialGradient(fx_ + 30 * s, fy_ + 10 * s, 5 * s, fx_ + 30 * s, fy_ + 10 * s, 190 * s)
+        g.add_color_stop_rgba(0, 0.5, 0.6, 0.95, 0.24 * pul); g.add_color_stop_rgba(0.5, 0.5, 0.6, 0.95, 0.1 * pul); g.add_color_stop_rgba(1, 0.72, 0.82, 1.0, 0.0)
+        c.set_source(g); c.mask(pat)
+        g = cairo.RadialGradient(cx_, cy_ - 60 * s, 10 * s, cx_, cy_ - 60 * s, 420 * s)   # douche de néon un peu plus forte sur lui (son coin de quai était trop sombre)
+        g.add_color_stop_rgba(0, 0.85, 0.8, 1.0, 0.07); g.add_color_stop_rgba(1, 0.85, 0.8, 1.0, 0.0)
+        c.set_source(g); c.mask(pat)
+        glow(c, fx_ + 10 * s, fy_, 90 * s, (0.6, 0.72, 1.0), 0.12 * pul)
     c.restore()
     if p.get("hero"):                                                              # v12 : contraste, bas du corps dans l'ombre (plus d'aplat clair)
         c.save(); c.set_operator(cairo.OPERATOR_MULTIPLY)
@@ -1892,7 +1914,7 @@ def shot_train(c, t, u):
 def shot_noir(c, t, u):
     """v16/v17 : OUVERTURE. Gros plan C du héros, yeux fermés, écouteurs, visage net et éclairé dès la 1re image ; autour, le noir.
     Les phares de la rame montent dans son dos et cognent sur les temps (la rame arrive en rythme) ; cut sur T au temps suivant."""
-    SHOTS["C"](c, t, u)
+    N_SHOT(c, t, u)
     a = 0.82 * (1 - ease((u - 0.8) / 0.2))
     if a > 0.01:
         g = cairo.RadialGradient(NOIR_C[0], NOIR_C[1], 230, NOIR_C[0], NOIR_C[1], 720)
@@ -1907,6 +1929,7 @@ def shot_noir(c, t, u):
 
 
 NOIR_C = (515, 950)
+N_SHOT = shot(528, 1050, 3.2, 3.5, 2, 0, hide=("phone",))     # v19 : comme C, mais on garde au fond le gars du banc d'à côté, téléphone à l'oreille (c'est lui qui appelle)
 
 SHOTS = {
     "N": shot_noir,
@@ -1928,7 +1951,7 @@ def planche(out, t_train=None):
     """Grille 4x2 : T (ouverture : la rame surgit) O (yeux qui s'ouvrent) W M / L C R F."""
     surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)
     names = ["N", "T", "O", "W", "M", "L", "C", "R", "F"]
-    ts = {"N": 3.3, "T": float(K.BEATS[N_B]) + 0.8, "O": T_OPEN + 0.5, "W": 11.8, "M": 12.4, "L": 13.4, "C": 14.2, "R": 15.0, "F": 16.0}     # v18 : temps croissants : la rame arrive (T, O) puis reste à quai     # v14 : W et L montrent les portes ouvertes, C le regard levé
+    ts = {"N": 3.06, "T": float(K.BEATS[N_B]) + 0.8, "O": T_OPEN + 0.5, "W": 11.8, "M": 12.4, "L": 13.4, "C": 14.2, "R": 15.0, "F": 16.0}     # v18 : temps croissants : la rame arrive (T, O) puis reste à quai     # v14 : W et L montrent les portes ouvertes, C le regard levé
     us = {"T": 0.12, "O": 0.08, "N": 0.55}
     cols, rows = 3, 3
     S = cairo.ImageSurface(cairo.FORMAT_RGB24, cols * 540, rows * 960)
