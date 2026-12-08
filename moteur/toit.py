@@ -629,8 +629,9 @@ def cig_t(c, a, b, t, leaf=False, drift=1.0, soft=False):
     c.rectangle(L - 8, -5.5, 8, 11); c.set_source_rgb(0.4, 0.38, 0.38); c.fill()
     c.rectangle(L - 4, -5.5, 4, 11); c.set_source_rgb(1, 0.5, 0.12); c.fill()
     c.restore()
-    c.save(); c.set_operator(cairo.OPERATOR_ADD); glow(c, b[0], b[1], 40, (1, 0.45, 0.1), 0.85); c.restore()   # v23 : braise qui rougeoie
-    glow(c, b[0], b[1], 14, (1, 0.7, 0.3), 0.95)
+    big = CUR_SHOT == "W"                                                          # v24 : plan large : braise plus grosse
+    c.save(); c.set_operator(cairo.OPERATOR_ADD); glow(c, b[0], b[1], 62 if big else 40, (1, 0.45, 0.1), 0.95 if big else 0.85); c.restore()   # v23 : braise qui rougeoie
+    glow(c, b[0], b[1], 20 if big else 14, (1, 0.7, 0.3), 0.95)
     pts = [(b[0] + 30 * math.sin(t * 2.0 + k * 0.45) * (k / 18) ** 0.8 + 1.2 * drift * k * k / 8, b[1] - k * 13) for k in range(19)]   # v11 : ondule et dérive (v14 : drift < 0 = loin du visage)
     if soft:                                                                       # v22 : ruban qui s'élargit et s'efface en montant (plus de trait blanc dur)
         c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_line_join(cairo.LINE_JOIN_ROUND)
@@ -1375,11 +1376,11 @@ def cast():
            skin=K.SKINS["foncee"], hair="buzz", hc=K.HAIRCOLS["noir"], shoes=A["blanc"], seed=1.1),
         # 2. + 3. les deux qui parlent / clopent, de profil
         mk("clope", "debout", 830, 2016, 1.0, 0.0, view="profil", facing=1, head_k=0.78,
-           prof_legs=(((-6, -262), (-18, -144), (-36, -26)), ((8, -262), (40, -150), (58, -26))),      # v21 : appui sur la jambe arrière, jambe avant en avant
+           prof_legs=(((-6, -262), (-14, -144), (-30, -26)), ((8, -262), (54, -150), (62, -26))),      # v24 : genou avant plus fléchi, jambe arrière d'appui      # v21 : appui sur la jambe arrière, jambe avant en avant
            outfit="survet", stripe="blanc", hat="casquette", hatcol="beige", fit=B[3], pants=B[1],
            skin=K.SKINS["doree"], hair="taper", hc=K.HAIRCOLS["brun"], beard=None, shoes=A["rouge"], seed=0.4),
         mk("talker", "debout", 1080, 1984, 0.92, 0.0, view="profil", facing=-1, head_k=0.78,
-           prof_legs=(((-6, -262), (-30, -144), (-62, -26)), ((8, -262), (24, -146), (30, -26))),      # v21 : pied arrière reculé (il se marre, en retrait)
+           prof_legs=(((-6, -262), (-20, -144), (-40, -26)), ((8, -262), (44, -152), (36, -26))),      # v24 : poids sur la jambe arrière tendue, genou avant fléchi (moins raide)      # v21 : pied arrière reculé (il se marre, en retrait)
            outfit="bomber", hat="bob", hatcol="gris", fit=B[0], pants=B[4], skin=K.SKINS["ebene"],
            hair="buzz", hc=K.HAIRCOLS["noir"], beard="courte", shoes=A["orange"], seed=1.7),
         # 4. sur la chaise de camping, téléphone (dos du téléphone vers nous) : polaire, afro, banane
@@ -1707,7 +1708,7 @@ SIT_W = (84, 80, 60, 62, 48, 12)                               # hanche, cuisse,
 SIT_KX = 128                                                   # hanche -> genou (cuisse ~ tibia)
 
 
-def sit_profile(c, p, t, sh, foot_y, lean=0.06, tilt=0.0, arm=None, far=None, far_hand=False, hand_fn=None, head_fn=None, butt=1.0, legs_rim=False):
+def sit_profile(c, p, t, sh, foot_y, lean=0.06, tilt=0.0, arm=None, far=None, far_hand=False, hand_fn=None, head_fn=None, butt=1.0, legs_rim=False, rim=False):
     pants = lit(p["pants"], sh * 1.1, 0.01)
     KX = SIT_KX
     # jambe arrière : décalée vers l'arrière et un peu plus haut, plus sombre (on voit son genou, son tibia et sa basket derrière)
@@ -1736,6 +1737,8 @@ def sit_profile(c, p, t, sh, foot_y, lean=0.06, tilt=0.0, arm=None, far=None, fa
     c.move_to(-60, -2); c.curve_to(0, -6, 60, -6, KX - 34, -4)      # ombre du dessous de la cuisse sur l'assise
     c.set_source_rgba(0, 0, 0, 0.35); c.set_line_width(10); c.stroke()
     c.restore()
+    if rim and not legs_rim:                                        # v24 (héros) : liseré chaud cuisse / genou / tibia : jambes détachées des caisses et du muret
+        edge_light(c, lambda: (pelvis(), nl()), a=0.6, w=6, y_top=-110, y_bot=foot_y, sx=1)
     if legs_rim:                                                    # v22 : liseré chaud sur le dessus de la cuisse, la rotule et le devant du tibia (noir sur tapis sombre)
         edge_light(c, lambda: (pelvis(), nl()), a=0.55, w=6, y_top=-110, y_bot=foot_y, sx=1)
     c.move_to(KX - 40, -4); c.curve_to(KX - 30, 4, KX - 22, 8, KX - 20, 16)   # creux du genou (un seul trait)
@@ -1778,14 +1781,15 @@ def sit_head(kind):
             hc = (0.06, 0.05, 0.06)
             for (bx, by) in ((-66, -592), (-64, -614), (-52, -632), (-32, -644), (-8, -648), (16, -642), (36, -628), (48, -612)):   # boucles
                 piece(c, lambda bx=bx, by=by: circle(c, bx, by, 15), hc, lw=2.4, shadow=False)
-            piece(c, lambda: circle(c, -16, -552, 10), (0.96, 0.96, 0.98), lw=2.6, shadow=False)    # écouteur filaire blanc
+            piece(c, lambda: circle(c, -16, -552, 13 if CUR_SHOT in ("W", "R", "L") else 10), (0.98, 0.98, 1.0), lw=2.6, shadow=False)   # v24 : oreillette plus grosse en plan large    # écouteur filaire blanc
     return f
 
 
 def sit_wire(c, ear, hand):
     """Fil d'écouteur : de l'oreille au bas du téléphone (repère assis)."""
     c.move_to(*ear); c.curve_to(ear[0] + 4, ear[1] + 60, hand[0] - 24, hand[1] - 10, hand[0] - 2, hand[1] + 2)   # v20 : sans boucle   # v17 : passe sous le poing
-    c.set_source_rgba(*INK, 0.35); c.set_line_width(3.2); c.stroke_preserve(); c.set_source_rgba(0.78, 0.78, 0.86, 0.75); c.set_line_width(1.6); c.stroke()   # v19 : fil fin et discret
+    wide = CUR_SHOT in ("W", "R", "L")                                       # v24 : plan large : fil blanc plus lisible
+    c.set_source_rgba(*INK, 0.35); c.set_line_width(4.4 if wide else 3.2); c.stroke_preserve(); c.set_source_rgba(0.92, 0.92, 0.97, 0.95 if wide else 0.75); c.set_line_width(2.8 if wide else 1.6); c.stroke()   # v19 : fil fin et discret
 
 
 def _rot_hip(pt, th):
@@ -1802,7 +1806,7 @@ def hero_seated(c, p, t, sh):
     c.save(); c.scale(-1, 1)
     seat_contact(c, 110, -2)
     sit_profile(c, p, t, sh, SEAT_FOOT, lean, tilt, arm=arm, far=((34, -334), (116, -286)), far_hand="knee",   # v17 : vrai bras d'appui, coude vers l'arrière
-                hand_fn=lambda c_, hd, q, skin: sit_phone(c_, hd, skin, flash), head_fn=sit_head("hero"))
+                hand_fn=lambda c_, hd, q, skin: sit_phone(c_, hd, skin, flash), head_fn=sit_head("hero"), rim=True)
     th = 0.035 + 0.07 + PS.pose(p, t)["lean"] * 0.5
     hand = _rot_hip((arm[1][0] + 26, arm[1][1] + 24), th)            # v17 : le fil finit sur la prise du téléphone (plus dans les doigts)
     ear = (238 * math.sin(lean) - 12, -552 + 218 + 8)
@@ -1984,18 +1988,18 @@ def milk_crates(c, x, yb, w=250, hh=88):
     """Deux caisses de lait empilées devant le muret : le repose-pieds du hero."""
     for k in range(2):
         y1 = yb - k * hh
-        col = (0.15, 0.16, 0.24) if k == 0 else (0.18, 0.19, 0.28)
+        col = (0.27, 0.30, 0.42) if k == 0 else (0.32, 0.35, 0.48)          # v24 : plastique gris-bleu plus clair (jambes noires détachées)
         piece(c, lambda: rrect(c, x - w / 2, y1 - hh, w, hh, 8), col, lw=3.2, shadow=(k == 0))
         for i in range(5):
             c.rectangle(x - w / 2 + 16 + i * (w - 32) / 5, y1 - hh + 18, (w - 32) / 5 - 12, hh - 34); c.set_source_rgba(0, 0, 0, 0.5); c.fill()
-        c.move_to(x - w / 2 + 6, y1 - hh + 7); c.line_to(x + w / 2 - 6, y1 - hh + 7); c.set_source_rgba(1, 0.8, 0.55, 0.3); c.set_line_width(3); c.stroke()
+        c.move_to(x - w / 2 + 6, y1 - hh + 7); c.line_to(x + w / 2 - 6, y1 - hh + 7); c.set_source_rgba(1, 0.8, 0.55, 0.5); c.set_line_width(4); c.stroke()
     piece(c, lambda: (c.move_to(x - w / 2, yb - 2 * hh), c.line_to(x + w / 2, yb - 2 * hh), c.line_to(x + w / 2 - 14, yb - 2 * hh - 22), c.line_to(x - w / 2 + 14, yb - 2 * hh - 22), c.close_path()),
-          (0.24, 0.25, 0.36), lw=3, shadow=False)                                              # dessus de la caisse (vu d'en haut)
+          (0.42, 0.44, 0.58), lw=3, shadow=False)                                              # dessus de la caisse (vu d'en haut) (v24 : plus clair)
 
 
 def draw_member(c, p, t, sh):
     global RIM_K
-    RIM_K = 1.0 if p.get("hero") else (1.7 if p["kind"] == "chaise" else 1.4)   # v22 : persos noirs plus lisibles (héros inchangé)
+    RIM_K = 1.0 if p.get("hero") else (1.7 if p["kind"] == "chaise" else (1.75 if CUR_SHOT in ("W", "R") else 1.4))   # v24 : plans larges : contour plus franc face au violet   # v22 : persos noirs plus lisibles (héros inchangé)
     try:
         _draw_member(c, p, t, sh)
     finally:
@@ -2202,7 +2206,7 @@ def world(c, t, blur, k_shot=0):
     door_light(c, t)
     smoke(c, t, 190, CHIM_TOP - 150, 0.3, 1.1)
     floor_light_and_shadows(c, t)
-    speaker(c, 1448, PAR_TOP - 30, t)
+    # v24 : enceinte retirée (Nora : « barre violette flottante » illisible sur le muret)
     moth_and_cat(c, t)                                                     # le chat est sur le muret : derrière les potes debout
     for p in sorted(CAST, key=lambda q: q["y"] if q["kind"] != "parapet" else 0):
         if p["kind"] == "chaise":
