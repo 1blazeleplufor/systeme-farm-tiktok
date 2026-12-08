@@ -102,3 +102,4 @@ Lire plateau/RETOURS_NOE.md AVANT tout : ses retours priment sur ceux de Nora et
 - décor 08/12 19h15 : laverie seule, 1 tour (v20). v20 sans bloquant pour Nora, Jade 7/8/8/7 : non validée, v20 gardée. Détails : projets/_planches/laverie/journal_passage_08dec_19h.md.
 - musique 08/12 20h41 : rien de nouveau (ni mp3 ni réponse), fiches inchangées, à valider par Noë. Détails : plateau/musique/fiches_2026-12-06.md.
 - décor 08/12 22h : toit seul, 1 tour (v24). v24 sans bloquant pour Nora, Jade 8/8/7/7 : non validée, v24 gardée. Détails : projets/_planches/toit/journal_passage_08dec_22h.md.
+- musique 08/12 23h45 : rien de nouveau (ni mp3 ni réponse), fiches inchangées, à valider par Noë. Détails : plateau/musique/fiches_2026-12-06.md.
