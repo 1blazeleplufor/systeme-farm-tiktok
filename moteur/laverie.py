@@ -601,6 +601,9 @@ def runaway(c, t):
 
 def bubbles(c, t, k=1.0, xmin=-1e9, xmax=1e9):
     """Bulles de savon qui partent de la machine folle et traversent le local vers la droite en dérivant (devant les persos)."""
+    if _SHOT.get("n") == "C":                                                  # v20 (Jade : « posées au hasard ») : en C, un seul filet
+        bubble_train(c, t, k)                                                   # régulier qui vient de la machine (à gauche) et passe derrière la tête
+        return
     r = random.Random(77)
     for i in range(16):                                                         # v19 (Jade : « un filtre ») : 34 -> 16 bulles
         life = r.uniform(7, 11); off = r.uniform(0, life)
@@ -617,6 +620,20 @@ def bubbles(c, t, k=1.0, xmin=-1e9, xmax=1e9):
         yy = y - 18 * t + 10 * math.sin(t * 1.1 + y)
         if t < 6 and xmin < xx < xmax:
             bubble(c, xx, yy, rad, k * min(1.0, (6 - t) / 1.0), int(x))
+
+
+_SHOT = {"n": None}
+
+
+def bubble_train(c, t, k):
+    """v20 : 5 bulles espacées régulièrement, de la plus grosse à la plus petite, qui montent en arc depuis la mousse de gauche."""
+    for j in range(5):
+        u = ((t * 0.11 + j * 0.2) % 1.0)
+        x = 1120 + 260 * u
+        y = 1150 - 150 * u - 60 * math.sin(u * math.pi)
+        rad = 15 - 1.5 * j + 2 * math.sin(t * 2 + j)
+        fade = min(1.0, u / 0.15, (1 - u) / 0.2) * _face_clear(x, y, rad)
+        bubble(c, x, y, rad, k * fade, j)
 
 
 FACES = ((1309, 1250, 120), (891, 1275, 95), (1681, 1275, 95))      # v19 : visages (héros, potes du banc) : les bulles éclatent avant
@@ -1066,7 +1083,7 @@ HERO = pal(role="listener", x=1310, y=1590, s=1.05, seed=2.3, outfit="survet", f
 P_LEFT = pal(role="scroll", x=920,   # v15 : un peu plus à gauche (écart avec le héros : recadrages sans perso coupé)
              y=1590, s=0.98, seed=4.1, outfit="doudoune", fit=(0.075, 0.08, 0.095),   # v11 : plus de bleu marine, noir à peine bleuté
              pants=BLACKS[0], shoes=ACCENTS["orange"], skin=SKINS["ebene"],
-             hair="buzz", hat="bonnet", hatcol="noir", beard="rase", spread=76, legs="affale", slump=16)   # v14 : jambes plus ouvertes (avachi)
+             hair="buzz", hat="bonnet", hatcol="orange", beard="courte", spread=76, legs="affale", slump=16)   # v14 : jambes plus ouvertes (avachi)
 P_RIGHT = pal(role="rit", x=1645, y=1590, s=0.99, seed=1.3, outfit="sweat", fit=(0.19, 0.19, 0.21), pants=BLACKS[4], shoes=ACCENTS["rouge"], skin=SKINS["claire"],
               hair="taper", hc=HAIRCOLS["chatain"], hat="casquette", hatcol="beige", beard=None, spread=46, legs="pose")   # v14 : genoux plus serrés   # v10 : plus de jambe croisée, deux pieds à plat
 P_TALK = pal(role="talker", x=205, y=1600, s=0.84, seed=3.2, view="profil", facing=1, outfit="doudoune", fit=(0.15, 0.15, 0.17), pants=BLACKS[2], shoes=ACCENTS["blanc"],   # v18 (Nora) : doudoune à col montant (de profil, tout autre haut porte une capuche rabattue dans persos.py)
@@ -1095,7 +1112,37 @@ _pose0 = PS.pose
 _FOLD = {}
 
 
+PING = (15.7, 18.6)      # v20 (Jade : « un tiens ? dès le premier plan ») : le téléphone du héros s'allume, les trois têtes du banc y convergent
+
+
+def ping_k(t):
+    a, b = PING
+    if not (a < t < b):
+        return 0.0
+    return min(1.0, (t - a) / 0.25, (b - t) / 0.4)
+
+
+def _ping_pose(p, q, t):
+    role = p.get("role")
+    if ping_k(t) < 0.5:
+        return q
+    if role == "listener":                                          # il ouvre les yeux, baisse la tête vers l'écran qui s'allume, sourcils levés
+        q.update(eyes=1.0, gy=0.85, gx=-0.35, brow=0.85, smile=0.0, mouth=0.16, tilt=0.06)
+    elif role == "rit":                                             # il se penche vers l'écran du héros
+        q.update(eyes=1.0, gx=-1.0, gy=0.7, brow=0.7, smile=0.25, mouth=0.16, tilt=-0.14, lean=-0.08, hx=-10, turn=-0.35)
+        q["arms"][-1] = ("libre", (-(p.get("spread", 60) - 6), -238))
+    elif role == "scroll":                                          # il lâche son écran des yeux et regarde celui du héros
+        q.update(eyes=1.0, gx=1.0, gy=0.65, brow=0.65, smile=0.0, mouth=0.14, tilt=0.12, lean=0.08, hx=9, turn=0.35)
+    elif role == "vocal":                                           # il s'arrête de parler et regarde vers le banc
+        q.update(gx=-1.0, gy=0.6, brow=0.5, mouth=0.04, hx=-6)
+    return q
+
+
 def _pose(p, t):
+    return _ping_pose(p, _pose_v19(p, t), t)
+
+
+def _pose_v19(p, t):
     role = p.get("role")
     if role == "plie":
         q = _pose0(dict(p, role="listen2"), t)
@@ -2059,6 +2106,15 @@ def phone_glows(c, t, k):
     glow(c, p["x"], hy - 70, 150, (0.5, 0.58, 1), 0.1 * k)                  # torse
     glow(c, p["x"], ys + (-505 + 262 + p.get("slump", 0)) * s_, 70, (0.55, 0.62, 1), 0.13 * k)   # menton / bas du visage
     glow(c, HERO["x"] - 4, ys + (-500 + 262) * HERO["s"], 70, (0.55, 0.62, 1), 0.05 * k)        # hero : reflet sous le menton
+    pk = ping_k(t)
+    if pk > 0:                                                               # v20 : l'écran du héros s'allume (vu de dos : la lumière déborde autour)
+        fl = pk * (0.85 + 0.15 * math.sin(t * 9))
+        px, py = HERO["x"] - 56, 1462
+        glow(c, px, py, 260, (0.6, 0.75, 1), 0.42 * fl)
+        glow(c, px, py, 95, (0.85, 0.93, 1), 0.7 * fl)
+        glow(c, HERO["x"] - 8, 1262, 120, (0.6, 0.75, 1), 0.3 * fl)          # visage du héros éclairé par en dessous
+        glow(c, P_RIGHT["x"] - 30, 1290, 100, (0.6, 0.75, 1), 0.12 * fl)     # et un peu ceux des potes penchés
+        glow(c, P_LEFT["x"] + 30, 1300, 100, (0.6, 0.75, 1), 0.1 * fl)
     c.restore()
 
 
@@ -2113,7 +2169,7 @@ def world(c, t, blur=0, spot=False):
     dust(c, t)
     items = [
         (2045, lambda: mop_bucket(c, 1610, 2045, 0.72)),
-        (1565, lambda: person_any(c, P_PHONE, t, 0.96)),
+        (1565, lambda: _SHOT.get("n") != "F" and person_any(c, P_PHONE, t, 0.96)),   # v20 : hors champ du contrechamp F (sinon coupé au bord)
         (1600, lambda: person_any(c, P_TALK, t, 0.97)),
         (1601, lambda: person_any(c, P_LISTEN, t, 0.97)),
         (1710, lambda: person_any(c, P_FOLD, t, 1.0)),
@@ -2216,10 +2272,20 @@ CAM = {
     "L": (446, 1500, 1.73, 1.75, 1, 0),            # duo de profil + plieur + chariot, bord droit avant le banc
     "C": (1310, 1260, 3.0, 3.25, 2, 10),
     "R": (1850, 1395, 1.45, 1.47, 1, 0),           # v18 (Jade : W/M/R trop proches) : sans le héros. Le pote qui rit se tourne vers la vitrine, le fumeur le regarde
-    "F": (2015, 912, 1.99, 2.01, 2, 0),            # v16 : un peu plus large, le pote au vocal descend au haut des cuisses (bord bas au-dessus du pote qui rit)
+    "F": (2090, 1110, 3.1, 3.15, 0, 0),           # v20 (Jade : « F copie de R ») : contrechamp serré sur le fumeur qui regarde à l'intérieur            # v16 : un peu plus large, le pote au vocal descend au haut des cuisses (bord bas au-dessus du pote qui rit)
              # pote au vocal (plan taille) + fumeur entier derrière la vitrine
 }
-SHOTS = {k: S.zoom_shot((lambda c, t, b=v[4], sp=(k in "WC"): world(c, t, b, sp)), v[0], v[1], v[2], v[3], v[5]) for k, v in CAM.items()}
+def _tagged(n, b, sp):
+    def w(c, t):
+        _SHOT["n"] = n
+        try:
+            world(c, t, b, sp)
+        finally:
+            _SHOT["n"] = None
+    return w
+
+
+SHOTS = {k: S.zoom_shot(_tagged(k, v[4], k in "WC"), v[0], v[1], v[2], v[3], v[5]) for k, v in CAM.items()}
 
 
 def shot_open(c, t, u):
@@ -2241,7 +2307,7 @@ TINT = (0.7, 0.85, 1.0)
 
 
 # instants choisis pour la planche : hero yeux fermés (12,4-14,6 s), pote qui rit dans le plan R (8,9 s)
-TIMES = {"W": 13.0, "M": 13.4, "L": 13.1, "C": 13.9, "R": 13.2, "F": 13.5}   # v18 : R devient l'insert au sol
+TIMES = {"W": 16.6, "M": 13.4, "L": 13.1, "C": 13.9, "R": 13.2, "F": 13.5}   # v18 : R devient l'insert au sol
 
 
 def planche(path, t0=13.0):
