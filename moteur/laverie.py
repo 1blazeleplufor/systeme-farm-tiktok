@@ -576,24 +576,33 @@ def runaway(c, t):
     heap = []
     for i in range(40):                                                            # tas sur le capot : base y = top, plus haut au-dessus du bac
         u = rr_.uniform(-1, 1)
-        x = bx - 20 + u * (110 + 25 * k)
-        hgt = (58 * k + 10) * (1 - 0.7 * abs(u)) * rr_.uniform(0.3, 1.0)
+        x = bx - 5 + u * (70 + 15 * k)                                             # v19 : tas ramassé au-dessus du bac (moins « nuage »)
+        hgt = (50 * k + 10) * (1 - 0.7 * abs(u)) * rr_.uniform(0.3, 1.0)
         heap.append((x, top + 4 - hgt + 1.5 * math.sin(t * 2 + i), 10 + 0.45 * (58 * k + 10) * (1 - 0.6 * abs(u)) * rr_.uniform(0.5, 1)))
     foam_blobs(c, heap + [(bx + 19 + dx, by + dy, rr) for (dx, dy, rr) in ((-8, -6, 22), (6, 4, 18), (-14, 10, 16))])   # le bac lui-même déborde
     reach = 1090 + 170 * k                                                         # le tas glisse du capot vers le comptoir (à droite)
     foam_blobs(c, [(x1 - 20 + (reach - x1 + 20) * (i / 26) + rr_.uniform(-6, 6), top + 6 + (1146 - top - 6) * min(1, i / 6) - rr_.uniform(0, 22) * (1 - 0.6 * i / 26)
                     + 1.5 * math.sin(t * 2 + i), rr_.uniform(10, 19) * (1 - 0.4 * i / 26)) for i in range(27)])
     foam_blobs(c, [(bx + 14 + 7 * math.sin(i * 1.9 + t), by + 18 + i * (cyh - rh - by - 18) / 5, 15 - i * 0.8) for i in range(6)])   # coulée du bac au hublot
+    # v19 (Nora : « encore posée ») : le tiroir du bac est entrouvert et dégorge ; des coulures descendent sur la façade
+    piece(c, lambda: rrect(c, bx - 8, by - 4, 64, 22, 4), (0.86, 0.88, 0.92), lw=3, shadow=True)
+    foam_blobs(c, [(bx + 4 + 9 * j, by + 2 - 6 * math.sin(j * 1.7 + t * 2), 13 + 3 * (j % 2)) for j in range(6)])
+    for (dx_, ln) in ((-2, 46), (40, 62), (54, 30)):
+        foam_blobs(c, [(bx + dx_ + 2 * math.sin(t * 3 + i + dx_), by + 20 + i * ln / 4, 9 - i * 1.2) for i in range(5)], lw=2.4)
+    # v19 : cascade bien lisible dans le jour entre la machine et le comptoir, du capot jusqu'au sol, élargie en bas
+    cx_c = x1 + 10
+    foam_blobs(c, [(cx_c + 8 * math.sin(i * 1.7 + t * 1.8) - 4, top + 8 + i * (FLOOR0 - top - 8) / 13, 15 + 1.1 * i + 3 * math.sin(i * 2.3)) for i in range(14)])
+    foam_blobs(c, _foam_heap(cx_c + 20, FLOOR0 + 14, 70 + 20 * k, 40 * k + 18, 20, 13, t, 0.6))
     ring = [(cxh + (rh + 8) * math.cos(a_), cyh + (rh + 8) * math.sin(a_), 13 + 3 * math.sin(a_ * 3 + t * 3)) for a_ in [i * 0.42 for i in range(15)]]
     foam_blobs(c, ring)                                                            # le joint de la porte déborde tout autour
-    foam_blobs(c, [(cxh - 10 + 14 * math.sin(i * 1.3 + t * 1.5), cyh + rh + 6 + i * (FLOOR0 + 10 - cyh - rh - 6) / 4, 22 + 4 * i) for i in range(5)])   # langue de mousse vers le sol
+    foam_blobs(c, [(cxh + 10 + i * 13 + 10 * math.sin(i * 1.3 + t * 1.5), cyh + rh + 6 + i * (FLOOR0 + 10 - cyh - rh - 6) / 5, 20 + 4 * i) for i in range(6)])   # langue de mousse vers le sol (v19 : plus épaisse, vers la droite)
     foam_blobs(c, _foam_heap(x0 + RUN_W / 2 - 10, FLOOR0 + 18, 140 + 30 * k, 44 * k + 16, 34, 9, t, 0.6))
 
 
 def bubbles(c, t, k=1.0, xmin=-1e9, xmax=1e9):
     """Bulles de savon qui partent de la machine folle et traversent le local vers la droite en dérivant (devant les persos)."""
     r = random.Random(77)
-    for i in range(34):
+    for i in range(16):                                                         # v19 (Jade : « un filtre ») : 34 -> 16 bulles
         life = r.uniform(7, 11); off = r.uniform(0, life)
         y0 = r.uniform(980, 1420); vx = r.uniform(70, 120); vy = r.uniform(-10, 14); rad = r.uniform(9, 26)
         a = (t + off) % life
@@ -601,13 +610,24 @@ def bubbles(c, t, k=1.0, xmin=-1e9, xmax=1e9):
         y = y0 + vy * a + 22 * math.sin(a * 0.9 + i * 2)
         if not (xmin < x < xmax):
             continue
-        fade = min(1.0, a / 0.6, (life - a) / 0.8)
+        fade = min(1.0, a / 0.6, (life - a) / 0.8) * _face_clear(x, y, rad)
         bubble(c, x, y, rad, k * fade, i)
     for (x, y, rad) in ((1150, 1120, 22), (1440, 1010, 15), (1210, 1395, 12)):    # v17 : bulles posées sur le trajet du gros plan d'ouverture
         xx = x + 60 * t + 10 * math.sin(t * 1.7 + x)
         yy = y - 18 * t + 10 * math.sin(t * 1.1 + y)
         if t < 6 and xmin < xx < xmax:
             bubble(c, xx, yy, rad, k * min(1.0, (6 - t) / 1.0), int(x))
+
+
+FACES = ((1309, 1250, 120), (891, 1275, 95), (1681, 1275, 95))      # v19 : visages (héros, potes du banc) : les bulles éclatent avant
+
+
+def _face_clear(x, y, rad):
+    k = 1.0
+    for (fx, fy, fr) in FACES:
+        d = math.hypot(x - fx, y - fy) - rad
+        k = min(k, max(0.0, min(1.0, (d - fr) / 40)))
+    return k
 
 
 def bubble(c, x, y, rad, a, seed):
@@ -1082,7 +1102,8 @@ def _pose(p, t):
         w = 112 - 30 * (0.5 + 0.5 * math.sin(t * 1.3 + p["seed"]))
         hy = -380 + 10 * math.sin(t * 2.2)
         q["arms"] = {-1: ("libre", (-w, hy)), 1: ("libre", (w, hy))}
-        q.update(gy=0.3, gx=1.0, tilt=-0.08, smile=0.1, brow=0.25, mouth=0.14, hx=6)      # v18 (Jade) : il regarde la mousse qui arrive (plus de sourire face caméra)
+        q.update(gy=0.45, gx=1.0, tilt=0.13 + 0.03 * math.sin(t * 1.7), smile=0.1, brow=0.0, mouth=0.2, hx=16, lean=0.07, turn=0.5)   # v19 (Jade : « photo d'identité ») :
+        hy = -372 + 8 * math.sin(t * 2.2); q["arms"] = {-1: ("libre", (-w, hy)), 1: ("libre", (w, hy))}   # tête de 3/4 penchée vers la mousse au sol, sourcils levés, serviette qui retombe
         _FOLD["w"], _FOLD["y"] = w, hy
         return q
     if role == "scroll":                                            # il fait défiler son téléphone (on voit le dos de l'appareil)
@@ -1120,7 +1141,7 @@ def _pose(p, t):
         q["arms"][-1] = ("libre", (-(sp - 6), -238 - 46 * slap))
         q["arms"][1] = ("libre", (sp + 34, -252))                  # v13 (Jade) : main droite posée sur le haut de la cuisse, détendue (plus deux poings alignés)
         if 2.5 < t % 10.0 < 5.8 and t > 2.3:                        # v18 (Jade) : il se tourne vers la vitrine, le fumeur dehors le regarde : regard échangé
-            q.update(gx=1.0, gy=0.05, smile=0.55, mouth=0.1, brow=0.45, tilt=0.1, hx=12, lean=0.03)
+            q.update(gx=1.0, gy=-0.15, smile=0.45, mouth=0.12, brow=0.55, tilt=0.13, hx=18, lean=0.06, turn=0.45)   # v19 : tête de 3/4 vers la vitrine
             q["arms"][-1] = ("libre", (-(sp - 6), -238))
         if 0.5 < t < 2.3:                                           # v10 : il réagit à la coupure : regarde le plafond, sourcils levés, bouche entrouverte
             q.update(eyes=1.0, gy=-0.8, gx=-0.2, brow=0.8, mouth=0.18, smile=0.2 if t < 1.25 else 0.6, lean=0.0)
@@ -1140,7 +1161,9 @@ def _pose(p, t):
     if role == "clope":                                             # v13 (Nora) : main gauche le long du corps (vraie main), plus de main noire en poche
         q["arms"][-1] = ("pend", None)
         if 2.5 < t % 10.0 < 5.8 and t > 2.3:                        # v18 : il regarde à l'intérieur (vers le pote à la casquette beige)
-            q.update(gx=-0.9, gy=0.1, brow=0.3)
+            # v19 (Nora) : clope baissée, yeux grands ouverts levés vers la vitre, tête tournée vers l'intérieur
+            q["arms"][1] = ("tient", (120, -290)); q["up"] = 0.0
+            q.update(gx=-1.0, gy=-0.55, eyes=1.0, brow=0.55, mouth=0.0, tilt=0.06, turn=-0.4, hx=-8)
     if role == "listener" and p.get("armrest"):                     # v7 : hero, main droite posée sur son genou (plus sur le genou du voisin)
         q["arms"][1] = ("libre", (p.get("spread", 60) + 2, -238))
         if p.get("phone_hand"):                                     # v11 : main + téléphone remontés (le genou ne les mange plus)
@@ -1385,6 +1408,20 @@ def _fade_in_y(c, y0, y1, draw):
 def person(c, p, t, shade=1.0, legs=True):
     """COPIE LOCALE (v8) de persos.person, pour ne pas toucher persos.py : contour des bras d'un seul tenant (plus d'anneau au coude),
     coude imposé (« fixe »), accessoires (sacoche, chaîne), téléphone tenu devant le menton (« tel_vocal")."""
+    q = PS.pose(p, t)
+    if "turn" in q:                                         # v19 : la pose peut tourner la tête de 3/4 (lu par persos.face via p["turn"])
+        p0 = p.get("turn"); p["turn"] = q["turn"]
+        try:
+            return _person_turned(c, p, t, shade, legs)
+        finally:
+            if p0 is None:
+                p.pop("turn", None)
+            else:
+                p["turn"] = p0
+    return _person_turned(c, p, t, shade, legs)
+
+
+def _person_turned(c, p, t, shade=1.0, legs=True):
     q = PS.pose(p, t)
     s = p.get("s", 1.0)
     c.save(); c.translate(p.get("x", 0), p.get("y", 0)); c.scale(s, s)
@@ -2175,7 +2212,7 @@ CAM = {
     # v15 (Jade) : plus aucun perso ni objet coupé au bord. Les bords de cadre passent dans les VIDES entre les persos
     # (positions mesurées : bbox de chaque perso / objet, marge >= 14 px décor de chaque côté).
     "W": (1379, 1240, 0.86, 0.88, 0, 0),           # du plieur (exclu) au pote du vocal (inclus) ; le fumeur reste hors cadre
-    "M": (925, 1290, 2.34, 2.38, 1, 0),            # v18 (Jade : W/M/R trop proches) : la réaction. Le pote qui scrolle se retourne vers la machine qui déborde
+    "M": (930, 1300, 2.62, 2.64, 1, 0),            # v19 (Nora) : resserré, plus de figurant coupé aux bords            # v18 (Jade : W/M/R trop proches) : la réaction. Le pote qui scrolle se retourne vers la machine qui déborde
     "L": (446, 1500, 1.73, 1.75, 1, 0),            # duo de profil + plieur + chariot, bord droit avant le banc
     "C": (1310, 1260, 3.0, 3.25, 2, 10),
     "R": (1850, 1395, 1.45, 1.47, 1, 0),           # v18 (Jade : W/M/R trop proches) : sans le héros. Le pote qui rit se tourne vers la vitrine, le fumeur le regarde
