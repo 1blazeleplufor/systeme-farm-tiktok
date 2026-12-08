@@ -224,19 +224,16 @@ def tex_board(mode="normal"):
     c.set_source_rgb(0.03, 0.03, 0.04); rrect(c, 0, 0, w, h, 10); c.fill()
     am = (1, 0.65, 0.1)
     if mode == "quai":                       # v17 : rame à quai = « à quai » (cohérent avec la rame portes ouvertes)
-        center_text(c, TERMINUS, 130, 52, 30, (*am, 1), 230); center_text(c, "à quai", 335, 52, 28, (*am, 1))
-        center_text(c, TERMINUS, 130, 100, 30, (*am, 0.55), 230); center_text(c, "8 min", 335, 100, 30, (*am, 0.55))
+        center_text(c, TERMINUS, 130, 70, 34, (*am, 1), 230); center_text(c, "à quai", 335, 70, 32, (*am, 1))      # v18 : une seule ligne, un seul état
     elif mode == "approche":                 # v17 : rame qui arrive du tunnel = « 0 min »
-        center_text(c, TERMINUS, 130, 52, 30, (*am, 1), 230); center_text(c, "0 min", 335, 52, 30, (*am, 1))
-        center_text(c, TERMINUS, 130, 100, 30, (*am, 0.55), 230); center_text(c, "8 min", 335, 100, 30, (*am, 0.55))
+        center_text(c, TERMINUS, 130, 70, 34, (*am, 1), 230); center_text(c, "0 min", 335, 70, 34, (*am, 1))      # v18 : une seule ligne
     elif mode == "glitch":
         r_ = random.Random(3)
-        for yy, a_ in ((52, 1.0), (100, 0.55)):
+        for yy, a_ in ((70, 1.0),):
             center_text(c, "".join(r_.choice("VAL-FEURI#0179") for _ in range(10)), 130 + r_.uniform(-14, 14), yy, 30, (*am, a_), 230)
             center_text(c, f"{r_.randint(0, 9)} m?n", 335, yy, 30, (*am, a_))
     else:
-        center_text(c, TERMINUS, 130, 52, 30, (*am, 1), 230); center_text(c, "1 min", 335, 52, 30, (*am, 1))
-        center_text(c, TERMINUS, 130, 100, 30, (*am, 0.55), 230); center_text(c, "9 min", 335, 100, 30, (*am, 0.55))
+        center_text(c, TERMINUS, 130, 70, 34, (*am, 1), 230); center_text(c, "1 min", 335, 70, 34, (*am, 1))
     center_text(c, "02:14", 200, 138, 22, (1, 1, 1, 0.9))
     for yy in range(8, h, 4):                 # trame de points
         c.move_to(0, yy); c.line_to(w, yy)
@@ -636,7 +633,7 @@ def draw_train(c, t, zf):
         glow3(c, hx, 1.0, z, 0.55, (1, 1, 1), 0.9)
         px, py = P(hx, 1.0, z); circle(c, px, py, 0.13 * s); c.set_source_rgb(1, 1, 0.95); c.fill()
     for hx in (xa + 0.25, xb - 0.25):                 # feux rouges / blancs hauts
-        px, py = P(hx, 1.4, z); circle(c, px, py, 0.05 * s); c.set_source_rgb(0.95, 0.15, 0.15); c.fill()
+        px, py = P(hx, 1.4, z); circle(c, px, py, 0.035 * s); c.set_source_rgb(0.75, 0.78, 0.8); c.fill()     # v18 : feux de position blancs discrets (le point rouge collait à l'oreille de l'homme de dos)
     # halo du tunnel et lumière sur la voie : projetés sur les murs
     c.save(); c.set_operator(cairo.OPERATOR_ADD)
     for xx, yy, rad, a in ((-1.0, 1.4, 4.0, 0.10), (-1.0, -0.8, 4.5, 0.16), (-3.5, 2.5, 6.0, 0.06)):
@@ -647,6 +644,19 @@ def draw_train(c, t, zf):
 # ------------------------------------------------------------------ persos : copies locales (persos.py n'est pas modifié)
 from persos import (pose, chain, ik, seg_path, torso_path, union, folds, rim, headwear, hair_back, hair_front, face, face_details,
                     draw_hand, sneaker, sneaker_side, ACCENTS, _ball, _cig, vape_cloud, person_profile, rrect, head_path, piece, ell, circle, glow, lit, head_profile_path)
+_cig_orig = _cig
+
+
+def _cig(c, a, b, t, leaf=False):
+    """v18 : braise plus vive (lisible dans les plans larges) ; enveloppe locale, persos.py intact."""
+    _cig_orig(c, a, b, t, leaf)
+    c.save(); c.set_operator(cairo.OPERATOR_ADD)
+    pulse = 0.75 + 0.25 * math.sin(t * 2.3 + a[0] * 0.05)
+    glow(c, b[0], b[1], 46, (1, 0.42, 0.08), 0.55 * pulse); glow(c, b[0], b[1], 12, (1, 0.85, 0.5), 0.9 * pulse)
+    c.restore()
+
+
+PS._cig = _cig
 RIM_K = 1.0                     # liseré moins fort qu'avant (1,3) : plus d'écart brutal entre haut du bras et avant-bras
 
 
@@ -895,12 +905,12 @@ def person_m(c, p, t, shade=1.0, legs=True):
             piece(c, lambda sx=sx: ell(c, hx + sx * R * 0.97, hy + R * 0.08, R * 0.15, R * 0.24), lit(skin, 0.85), lw=3, shadow=False)
         piece(c, lambda: head_path(c, hx, hy, R), lit(skin, 0.85), lw=3.5, shadow=False)
         c.save(); head_path(c, hx, hy, R); c.clip()
-        c.move_to(hx - 2 * R, hy - 2 * R); c.line_to(hx + 2 * R, hy - 2 * R); c.line_to(hx + 2 * R, hy + R * 0.3)             # v14 : cheveux ras qui s'arrêtent à la nuque (plus de tête-masque)
-        c.curve_to(hx + R * 0.5, hy + R * 0.62, hx - R * 0.5, hy + R * 0.62, hx - 2 * R, hy + R * 0.3); c.close_path()
-        c.set_source_rgba(*p["hc"], 0.88); c.fill()
+        c.move_to(hx - 2 * R, hy - 2 * R); c.line_to(hx + 2 * R, hy - 2 * R); c.line_to(hx + 2 * R, hy + R * 0.72)             # v18 : cheveux courts sur toute la nuque ; v14 : cheveux ras qui s'arrêtent à la nuque (plus de tête-masque)
+        c.curve_to(hx + R * 0.5, hy + R * 1.1, hx - R * 0.5, hy + R * 1.1, hx - 2 * R, hy + R * 0.72); c.close_path()
+        c.set_source_rgba(*p["hc"], 1.0); c.fill()
         for k_ in range(-6, 7):                                # v15 : cheveux ras en hachures (plus d'aplat noir), nuque de peau en dessous
             x_ = hx + k_ * R * 0.13
-            c.move_to(x_, hy + R * 0.2); c.line_to(x_ + 2, hy + R * (0.38 + 0.2 * (1 - abs(k_) / 6.0)))
+            c.move_to(x_, hy + R * 0.6); c.line_to(x_ + 2, hy + R * (0.78 + 0.18 * (1 - abs(k_) / 6.0)))     # v18 : bord de la coupe en bas de la nuque
         c.set_source_rgba(*p["hc"], 0.55); c.set_line_width(3); c.stroke()
         c.arc(hx - R * 0.3, hy - R * 0.45, R * 0.5, 0, 2 * math.pi); c.set_source_rgba(*lit(p["hc"], 1.0, 0.2), 0.25); c.fill()   # reflet doux, sans rayures
         c.restore()
@@ -1328,6 +1338,14 @@ def hero_look(t):
     return ease((u - T_LOOK) / 0.7) * (1 - ease((u - 20.0) / 1.2))     # v13 : 1er temps du plan O (après le plan T de la rame), les yeux du héros s'ouvrent
 
 
+def buzz_k(t):
+    """v18 : accroche : avant l'ouverture des yeux, le téléphone vibre sur les temps (1 temps sur 2), puis s'arrête quand il ouvre les yeux."""
+    if t >= T_OPEN:
+        return 0.0
+    ph_, i_ = beat_phase(t)
+    return (1.0 if i_ % 2 == 0 else 0.55) * math.exp(-ph_ * 3.5)
+
+
 def open_k(t):
     """0 avant l'ouverture des yeux, 1 après (montée courte sur le temps)."""
     return ease((t - T_OPEN) / 0.3)
@@ -1497,6 +1515,18 @@ def seated_bench(c, p, t, sh):
         cab = lambda: (c.move_to(ear[0], ear[1] + 8), c.curve_to(ear[0] + 4, ear[1] + 50, 30, -440, 50, -400), c.curve_to(70, -360, bot[0] - 30, bot[1] + 30, bot[0], bot[1] + 2))
         cab(); c.set_source_rgba(*INK, 0.8); c.set_line_width(5); c.stroke()
         cab(); c.set_source_rgb(0.96, 0.96, 1); c.set_line_width(2.6); c.stroke()
+        bz_ = buzz_k(t)                                                   # v18 : ACCROCHE : le téléphone vibre (appel à 02:14), il garde les yeux fermés
+        if bz_ > 0.01 and _SEAT_PASS == "body":
+            ph = (ph[0] + 4 * bz_ * math.sin(t * 157), ph[1] + 2 * bz_ * math.cos(t * 131))
+            c.save(); c.set_operator(cairo.OPERATOR_ADD)
+            glow(c, ph[0] + 6, ph[1] - 20, 120, (1.0, 0.95, 0.9), 0.45 * bz_); glow(c, 40, -540, 120, (0.75, 0.8, 1.0), 0.22 * bz_)   # l'écran s'allume par à-coups, lumière froide sur son visage
+            c.restore()
+            for sx_ in (-1, 1):                                           # traits de vibration
+                for k_ in (0, 1):
+                    r_ = 62 + 16 * k_
+                    c.arc(ph[0], ph[1], r_, -math.pi / 2 + sx_ * 0.9 - 0.32, -math.pi / 2 + sx_ * 0.9 + 0.32) if sx_ > 0 else c.arc(ph[0], ph[1], r_, -math.pi / 2 + sx_ * 0.9 - 0.32, -math.pi / 2 + sx_ * 0.9 + 0.32)
+                    c.new_sub_path()
+            c.set_source_rgba(1, 1, 1, 0.85 * bz_); c.set_line_width(5); c.set_line_cap(cairo.LINE_CAP_ROUND); c.stroke(); c.set_line_cap(cairo.LINE_CAP_BUTT)
         c.save(); c.translate(*ph); c.rotate(-0.55)
         piece(c, lambda: rrect(c, -13, -40, 26, 80, 7), (0.1, 0.1, 0.12), lw=3, shadow=False)
         piece(c, lambda: rrect(c, -4, 36, 8, 7, 2), (0.85, 0.85, 0.9), lw=1.6, shadow=False)             # prise jack, le câble y entre
@@ -1573,10 +1603,17 @@ def draw_member(c, p, t):
         PS.person(c, p, t, sh)
     pat = c.pop_group()
     s_ = p["s"]                                                                    # v15 : papier découpé : bord clair de découpe + ombre portée décalée
-    c.save(); c.translate(7 * s_, 10 * s_); c.set_source_rgba(0.02, 0.01, 0.05, 0.42); c.mask(pat); c.restore()
+    c.save(); c.translate(4 * s_, 6 * s_); c.set_source_rgba(0.02, 0.01, 0.05, 0.32); c.mask(pat); c.restore()     # v18 : ombre portée plus courte (moins de contour doublé)
     for (dx_, dy_) in ((-3, 0), (3, 0), (0, -3), (0, 3)):
-        c.save(); c.translate(dx_ * s_ * 0.9, dy_ * s_ * 0.9); c.set_source_rgba(0.93, 0.9, 0.84, 0.16); c.mask(pat); c.restore()
+        c.save(); c.translate(dx_ * s_ * 0.6, dy_ * s_ * 0.6); c.set_source_rgba(0.93, 0.9, 0.84, 0.09); c.mask(pat); c.restore()
     c.set_source(pat); c.paint()
+    if p.get("role") == "clope":                                                   # v18 : fumeurs lisibles même petits : braise vive + liseré froid sur la silhouette
+        s0 = p["s"]
+        c.save(); c.set_operator(cairo.OPERATOR_ADD)
+        g = cairo.LinearGradient(0, p["y"] - 700 * s0, 0, p["y"] - 250 * s0)
+        g.add_color_stop_rgba(0, 0.7, 0.8, 1.0, 0.16); g.add_color_stop_rgba(1, 0.7, 0.8, 1.0, 0.0)
+        c.set_source(g); c.mask(pat)
+        c.restore()
     # ---- lumière reçue (masquée par la silhouette du perso) : les persos ne sont plus des autocollants noirs
     s = p["s"]; hgt = 640 * s * (0.8 if p["kind"] == "banc" else 1.0)
     cx_, cy_ = p["x"], p["y"] - hgt * 0.55
@@ -1891,7 +1928,7 @@ def planche(out, t_train=None):
     """Grille 4x2 : T (ouverture : la rame surgit) O (yeux qui s'ouvrent) W M / L C R F."""
     surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)
     names = ["N", "T", "O", "W", "M", "L", "C", "R", "F"]
-    ts = {"N": 3.0, "T": float(K.BEATS[N_B]) + 0.8, "O": T_OPEN + 0.5, "W": 13.4, "M": 9.8, "L": 14.0, "C": 12.6, "R": 9.0, "F": 7.2}     # v14 : W et L montrent les portes ouvertes, C le regard levé
+    ts = {"N": 3.3, "T": float(K.BEATS[N_B]) + 0.8, "O": T_OPEN + 0.5, "W": 11.8, "M": 12.4, "L": 13.4, "C": 14.2, "R": 15.0, "F": 16.0}     # v18 : temps croissants : la rame arrive (T, O) puis reste à quai     # v14 : W et L montrent les portes ouvertes, C le regard levé
     us = {"T": 0.12, "O": 0.08, "N": 0.55}
     cols, rows = 3, 3
     S = cairo.ImageSurface(cairo.FORMAT_RGB24, cols * 540, rows * 960)
