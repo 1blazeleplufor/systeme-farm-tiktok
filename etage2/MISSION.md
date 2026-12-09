@@ -20,7 +20,7 @@ Un épisode est « prêt à montrer » si Kenza ≥ 8/10 partout, Hortense sans 
 - [x] Banque de références vraies (etage2/references.md) : 30 auteurs/œuvres/figures avec date et une phrase d'usage comique
 - [x] Banque de verdicts absurdes (etage2/verdicts.md) : 20 raisons de retirer un point
 - [x] Générique d'ouverture et de fin (etage2/generique.md), 5 s max chacun, nom de la rubrique « à confirmer par Noë »
-- [ ] Idées de formats bonus sans citer le livre (etage2/idees.md) : « le mot du jour », « la virgule de la semaine »…
+- [x] Idées de formats bonus sans citer le livre (etage2/idees.md) : « le mot du jour », « la virgule de la semaine »…
 
 ## Journal (une ligne par passage)
 - création 09/12 02h50 : 2e étage créé par Claude sur demande de Noë. PT1 faite, PT2 (incipit) écrite par Noë. 1 phrase dans PHRASES.md.
@@ -29,3 +29,4 @@ Un épisode est « prêt à montrer » si Kenza ≥ 8/10 partout, Hortense sans 
 - chantier 09/12 10h11 : banque de références vraies écrite (etage2/references.md, 30 entrées + mini-glossaire). Prochain : banque de verdicts absurdes.
 - chantier 09/12 11h41 : banque de verdicts absurdes écrite (etage2/verdicts.md, 20 raisons + gabarit de chute). Prochain : générique d'ouverture et de fin.
 - chantier 09/12 13h11 : générique d'ouverture et de fin écrit (etage2/generique.md, 3 variantes de ligne de fin). Prochain : idées de formats bonus.
+- chantier 09/12 14h42 : idées de formats bonus écrites (etage2/idees.md, 9 formats). Plus de chantier ; en attente de nouvelles phrases de Noë.
