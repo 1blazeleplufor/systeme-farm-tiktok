@@ -23,4 +23,4 @@ Le Plateau devient un bâtiment à 2 étages. Une seule équipe travaille à la 
 
 ## Tâches planifiées
 - RDC : A `trig_01D4QEjvBQ4qHyQW235BSord`, B `trig_01Rzc7LMuJbZkpJC4hDxuH2g` (désactivées le 09/12 02h50).
-- 2e étage : voir `etage2/PASSATION.md`.
+- 2e étage : A `trig_013QPq1ZWR8sMKX1LzB8gJic`, B `trig_01PigbmBeVz4iVHurp4Gukus` (Sonnet, mêmes horaires que le RDC). Détails : `etage2/PASSATION.md`.

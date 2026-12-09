@@ -9,3 +9,6 @@
 - Tâches planifiées : voir la section « Tâches » plus bas (ids ajoutés à la création).
 
 ## Tâches
+- A : `trig_013QPq1ZWR8sMKX1LzB8gJic` (Paris : 1h11, 4h11, 7h11… toutes les 3 h)
+- B : `trig_01PigbmBeVz4iVHurp4Gukus` (Paris : 2h41, 5h41, 8h41… toutes les 3 h)
+Modèle Sonnet, comme le RDC. Les passages de 4h11 et 5h41 du 9/12 appartiennent à la journée du 8 (RDC) : ils s'arrêtent sans rien faire. Premier vrai passage : 9/12 à 7h11.
