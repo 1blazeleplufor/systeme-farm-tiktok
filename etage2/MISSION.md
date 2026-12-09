@@ -15,7 +15,7 @@ Un épisode est « prêt à montrer » si Kenza ≥ 8/10 partout, Hortense sans 
 3. Sinon : une ligne « rien de nouveau » au journal et arrêt immédiat (économie).
 
 ## Chantiers (dans l'ordre)
-- [ ] Légende + hashtags de la PT1 (episodes/PT1_intro/legende.md)
+- [x] Légende + hashtags de la PT1 (episodes/PT1_intro/legende.md)
 - [ ] Fiche de montage + légende de la PT2 (sans réécrire le texte de Noë ; variantes éventuelles dans variantes.md)
 - [ ] Banque de références vraies (etage2/references.md) : 30 auteurs/œuvres/figures avec date et une phrase d'usage comique
 - [ ] Banque de verdicts absurdes (etage2/verdicts.md) : 20 raisons de retirer un point
@@ -24,3 +24,4 @@ Un épisode est « prêt à montrer » si Kenza ≥ 8/10 partout, Hortense sans 
 
 ## Journal (une ligne par passage)
 - création 09/12 02h50 : 2e étage créé par Claude sur demande de Noë. PT1 faite, PT2 (incipit) écrite par Noë. 1 phrase dans PHRASES.md.
+- chantier 09/12 07h : légende + hashtags PT1 écrits (etage2/episodes/PT1_intro/legende.md), 3 variantes de légende, 8 hashtags. Prochain : fiche de montage PT2.
