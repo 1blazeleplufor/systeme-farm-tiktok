@@ -106,3 +106,4 @@ Lire plateau/RETOURS_NOE.md AVANT tout : ses retours priment sur ceux de Nora et
 - décor 09/12 01h : métro seul, 1 tour (v20). v20 sans bloquant pour Nora, Jade 8/8/9/7 : non validée, v20 gardée. Détails : projets/_planches/metro/journal_passage_09dec_01h.md.
 - musique 09/12 02h45 : rien de nouveau (ni mp3 ni réponse), fiches inchangées, à valider par Noë. Détails : plateau/musique/fiches_2026-12-06.md.
 - pause 09/12 02h50 : RDC mis EN PAUSE par Noë (tâches A et B désactivées). Le 2e étage (saif.book) prend le relais. Voir immeuble/IMMEUBLE.md.
+- reprise 09/12 21h30 : Noë relance le RDC. Questions toutes validées (plateau/reponses/2026-12-09_21h21.md). Priorité : mains, tél, clopes dans tous les décors ; sons NEUFS jamais utilisés.
