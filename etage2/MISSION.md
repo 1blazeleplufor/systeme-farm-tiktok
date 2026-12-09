@@ -1,0 +1,26 @@
+# Mission du 2e étage : La Rédaction saif.book
+
+Préparer les épisodes de la série @saif.ekip (voir etage2/BIBLE.md). Noë tourne et publie lui-même.
+
+## Livrables par épisode (etage2/episodes/PTn_<mot>/)
+- `script.md` : phrase à l'écran (exacte, depuis PHRASES.md) + analyse à dire (110 à 160 mots), pauses marquées.
+- `montage.md` : déroulé seconde par seconde (accroche 0-1 s = la phrase), texte à l'écran, cases du montage, où mettre les pauses.
+- `legende.md` : légende TikTok courte + 5 à 8 hashtags.
+- `avis.md` : notes de Hortense (exactitude), Kenza (rire /10 : accroche, chute, envie de partager), Diane (ton OK / à revoir).
+Un épisode est « prêt à montrer » si Kenza ≥ 8/10 partout, Hortense sans erreur, Diane OK → écrire `pret.md`. Seul Noë valide.
+
+## Ordre de travail de chaque passage
+1. Une phrase de PHRASES.md non cochée → écrire l'épisode suivant (1 épisode par passage, 2 tours max).
+2. Sinon, UN chantier de la liste ci-dessous, le premier non fait.
+3. Sinon : une ligne « rien de nouveau » au journal et arrêt immédiat (économie).
+
+## Chantiers (dans l'ordre)
+- [ ] Légende + hashtags de la PT1 (episodes/PT1_intro/legende.md)
+- [ ] Fiche de montage + légende de la PT2 (sans réécrire le texte de Noë ; variantes éventuelles dans variantes.md)
+- [ ] Banque de références vraies (etage2/references.md) : 30 auteurs/œuvres/figures avec date et une phrase d'usage comique
+- [ ] Banque de verdicts absurdes (etage2/verdicts.md) : 20 raisons de retirer un point
+- [ ] Générique d'ouverture et de fin (etage2/generique.md), 5 s max chacun, nom de la rubrique « à confirmer par Noë »
+- [ ] Idées de formats bonus sans citer le livre (etage2/idees.md) : « le mot du jour », « la virgule de la semaine »…
+
+## Journal (une ligne par passage)
+- création 09/12 02h50 : 2e étage créé par Claude sur demande de Noë. PT1 faite, PT2 (incipit) écrite par Noë. 1 phrase dans PHRASES.md.

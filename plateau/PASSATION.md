@@ -1,5 +1,7 @@
 # Passation : Le Plateau (4 déc. 2026, 11h45)
 
+> **9 déc. 2026, 02h50 : le Plateau devient le RDC d'un immeuble à 2 étages et est EN PAUSE.** Le 2e étage (La Rédaction saif.book, dossier etage2/) tourne à sa place. Règles : immeuble/IMMEUBLE.md (le 2e étage ne tourne que si le RDC est en pause ; l'équipe qui commence la journée, 06h→06h, la finit). Relance : « Remets le RDC ».
+
 À lire en premier dans une nouvelle conversation. Noë parle français, tutoiement. Il ne veut PAS les détails des problèmes d'agents dans le chat : seulement les résultats. Les détails vont dans les dossiers du dépôt.
 
 ## Projet
