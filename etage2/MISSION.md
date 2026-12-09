@@ -18,7 +18,7 @@ Un épisode est « prêt à montrer » si Kenza ≥ 8/10 partout, Hortense sans 
 - [x] Légende + hashtags de la PT1 (episodes/PT1_intro/legende.md)
 - [x] Fiche de montage + légende de la PT2 (episodes/PT2_incipit/montage.md, legende.md)
 - [x] Banque de références vraies (etage2/references.md) : 30 auteurs/œuvres/figures avec date et une phrase d'usage comique
-- [ ] Banque de verdicts absurdes (etage2/verdicts.md) : 20 raisons de retirer un point
+- [x] Banque de verdicts absurdes (etage2/verdicts.md) : 20 raisons de retirer un point
 - [ ] Générique d'ouverture et de fin (etage2/generique.md), 5 s max chacun, nom de la rubrique « à confirmer par Noë »
 - [ ] Idées de formats bonus sans citer le livre (etage2/idees.md) : « le mot du jour », « la virgule de la semaine »…
 
@@ -27,3 +27,4 @@ Un épisode est « prêt à montrer » si Kenza ≥ 8/10 partout, Hortense sans 
 - chantier 09/12 07h : légende + hashtags PT1 écrits (etage2/episodes/PT1_intro/legende.md), 3 variantes de légende, 8 hashtags. Prochain : fiche de montage PT2.
 - chantier 09/12 08h42 : fiche de montage + légende PT2 écrites. Prochain : banque de références.
 - chantier 09/12 10h11 : banque de références vraies écrite (etage2/references.md, 30 entrées + mini-glossaire). Prochain : banque de verdicts absurdes.
+- chantier 09/12 11h41 : banque de verdicts absurdes écrite (etage2/verdicts.md, 20 raisons + gabarit de chute). Prochain : générique d'ouverture et de fin.
