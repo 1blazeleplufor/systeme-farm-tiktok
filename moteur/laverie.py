@@ -15,6 +15,7 @@ import numpy as np
 import solo as S
 import parking as K
 import persos as PS
+import mains as MN                 # 9 déc. (Noë : mains tordues, tél / clopes mal tenus) : bibliothèque commune des mains
 from parking import W, H, INK, fv, beat_phase, ease, circle, ell, rrect, piece, glow, lit, caption
 from persos import ACCENTS, BLACKS, SKINS, HAIRCOLS
 
@@ -799,6 +800,8 @@ def outside_smoker(c, t):
     h = q["arms"][1][1]
     tip = (h[0] + 36, h[1] - 8) if h[1] <= -455 else (h[0] + 52, h[1] - 22)
     ex, ey = P_SMOKE["x"] + tip[0] * s_, P_SMOKE["y"] + tip[1] * s_
+    if "d" in _SMOKE_TIP:                                                   # 9 déc. : braise au vrai bout de la clope (mains.main_clope)
+        ex, ey = c.device_to_user(*_SMOKE_TIP["d"])
     puff = q.get("up", 0.0)
     c.save(); c.set_operator(cairo.OPERATOR_ADD)
     glow(c, ex, ey, 16, (1, 0.45, 0.12), 0.6 + 0.2 * puff); glow(c, ex, ey, 6, (1, 0.85, 0.5), 0.95)
@@ -1156,17 +1159,17 @@ def _pose_v19(p, t):
     if role == "scroll":                                            # il fait défiler son téléphone (on voit le dos de l'appareil)
         q = _pose0(dict(p, role="listen2"), t)
         hy = -392 + 3 * math.sin(t * 5)
-        q["arms"] = {-1: ("libre", (-34, hy)), 1: ("libre", (34, hy))}
+        q["arms"] = {-1: ("libre", (-SCROLL_X, hy)), 1: ("libre", (SCROLL_X, hy))}   # 9 déc. : poignets sur les tranches du tél
         q.update(gy=0.9, tilt=0.09, smile=0.25, mouth=0.0, lean=0.05)     # v13 (Jade) : penché vers le héros (plus de rang d'oignons)
         q["tilt"] = 0.09 + 0.035 * math.sin(t * 4.4)                # v16 (Jade) : la tête bat la mesure, penchée sur l'écran
         a_ = (t + 1.0) % 9.0
         if t > 2.2 and a_ < 5.6:                                    # v18 (Jade) : « tiens ? » : il se retourne vers la machine qui déborde, tel baissé
             hy = -374 + 2 * math.sin(t * 5)
-            q["arms"] = {-1: ("libre", (-34, hy)), 1: ("libre", (34, hy))}
+            q["arms"] = {-1: ("libre", (-SCROLL_X, hy)), 1: ("libre", (SCROLL_X, hy))}   # 9 déc. : poignets sur les tranches du tél
             q.update(gy=-0.85, gx=-0.7, tilt=-0.1, smile=0.0, mouth=0.26, brow=0.6, lean=-0.04, hx=-9, eyes=1.0)   # yeux levés vers la mousse, bouche en « o »
         elif a_ > 5.6 or t <= 2.2 and a_ > 4.5:                     # v13 (Jade) : petite histoire : il lève les yeux de son tel et regarde le héros
             hy = -374 + 3 * math.sin(t * 5)                         # v16 : le tel redescend quand il lève la tête
-            q["arms"] = {-1: ("libre", (-34, hy)), 1: ("libre", (34, hy))}
+            q["arms"] = {-1: ("libre", (-SCROLL_X, hy)), 1: ("libre", (SCROLL_X, hy))}   # 9 déc. : poignets sur les tranches du tél
             q.update(gy=-0.1, gx=0.85, tilt=0.1 + 0.03 * math.sin(t * 4.4), smile=0.8, mouth=0.1, lean=0.08, hx=7)   # v16 : tête tournée vers le héros
         if 0.45 < t < 2.2:                                          # v9/v10 : coupure des néons : il lève les yeux vers le plafond
             q.update(gy=-0.9, gx=0.3, tilt=-0.03, eyes=1.0, brow=0.6)
@@ -1207,6 +1210,9 @@ def _pose_v19(p, t):
     q = _pose0(p, t)
     if role == "clope":                                             # v13 (Nora) : main gauche le long du corps (vraie main), plus de main noire en poche
         q["arms"][-1] = ("pend", None)
+        up_ = q.get("up", 0.0)                                      # 9 déc. : l'avant-bras finit au poignet de la main levée (filtre aux lèvres)
+        mw_, _ = _smoker_mouth_wrist()
+        q["arms"][1] = ("tient", (120 + (mw_[0] - 120) * up_, -290 + (mw_[1] + 290) * up_))
         if 2.5 < t % 10.0 < 5.8 and t > 2.3:                        # v18 : il regarde à l'intérieur (vers le pote à la casquette beige)
             # v19 (Nora) : clope baissée, yeux grands ouverts levés vers la vitre, tête tournée vers l'intérieur
             q["arms"][1] = ("tient", (120, -290)); q["up"] = 0.0
@@ -1235,143 +1241,180 @@ def _can(c, x, y):
     PS.ell(c, x, y - 58, 13, 4); c.set_source_rgb(0.85, 0.87, 0.9); c.fill()
 
 
-def _draw_hand(c, x, y, skin, sx=1, r=24):
-    """Plieur : serviette tenue par le haut. Scroll : téléphone (dos de l'appareil) tenu à deux mains. Les doigts passent par-dessus."""
-    if _FOLD.get("on") == "plie" and sx == -1 and "w" in _FOLD and abs(abs(x) - _FOLD["w"]) < 2:
-        w, y0 = _FOLD["w"], _FOLD["y"]
-        piece(c, lambda: (c.move_to(-w - 8, y0 - 4), c.line_to(w + 8, y0 - 4), c.line_to(w + 16, y0 + 96), c.curve_to(w * 0.4, y0 + 112, -w * 0.4, y0 + 84, -w - 16, y0 + 100), c.close_path()),
-              (0.86, 0.9, 0.95), lw=3.2, shadow=False)
-        for k in range(2):
-            c.move_to(-w - 10 + 5 * k, y0 + 34 + k * 34); c.curve_to(-w * 0.3, y0 + 42 + k * 34, w * 0.3, y0 + 28 + k * 34, w + 10 - 5 * k, y0 + 36 + k * 34)
-            c.set_source_rgba(0.3, 0.45, 0.7, 0.8); c.set_line_width(7); c.stroke()
-    if _FOLD.get("on") == "scroll" and "py" in _FOLD and abs(abs(x) - 34) < 2:
-        if sx == -1:                                                # v11 : téléphone + les deux mains dessinés après les DEUX avant-bras (prise réelle)
-            return
-        py = _FOLD["py"]
-        c.save(); c.translate(0, py - 8)
-        piece(c, lambda: rrect(c, -25, -44, 50, 88, 9), (0.1, 0.1, 0.13), lw=3, shadow=False)
-        piece(c, lambda: rrect(c, -19, -38, 22, 26, 6), (0.18, 0.18, 0.22), lw=2, shadow=False)
-        for (lx, ly) in ((-12, -31), (-12, -19), (-3, -25)):
-            circle(c, lx, ly, 3.6); c.set_source_rgb(0.04, 0.04, 0.06); c.fill()
-        c.save(); c.set_operator(cairo.OPERATOR_ADD); rrect(c, -26, -45, 52, 90, 10); c.set_source_rgba(0.55, 0.6, 1, 0.5); c.set_line_width(3); c.stroke(); c.restore()
-        _grip_phone(c, skin)
-        c.restore()
-        return
-    if _FOLD.get("on") == "vocal" and sx == 1:                      # v13 : la main du vocal est dessinée avec le téléphone (_grip_hand)
-        return
-    if _FOLD.get("on") == "listener" and sx == -1 and HERO.get("phone_hand") and y < -330:   # v13 : idem, main du téléphone du héros
-        return
-    if _FOLD.get("on") == "canette" and abs(x - 36) < 2 and abs(y + 300) < 2:
-        _can(c, x + 6, y - 4)
-    if _FOLD.get("on") in ("rit", "listener") and y > -300:          # v16 (Nora) : main posée à plat sur le genou (plus de poing carré)
-        _hand_knee(c, x, y, skin, sx, r)
-        return
-    _hand_v9(c, x, y, skin, sx, r)
+# ------------------------------------------------------------------ mains (9 déc., Noë : « mains tordues, tél et clopes mal tenus »)
+# Toutes les mains du décor passent par mains.py (MN). Repère MN : origine = poignet, +x = vers les doigts, size = poignet -> bout du majeur.
+# La main suit l'axe de l'avant-bras (coude -> main, noté dans _FORE par person() / knee_hands()).
+_FORE = {}                     # (x, y) arrondis de la main -> coude, dans le repère du perso
+_SMOKE_TIP = {}                # braise de la clope du fumeur (coordonnées écran), lue par outside_smoker
+HS = 80                        # taille d'une main (unités perso : la tête fait R = 64)
+SCROLL_X = 50                  # mains du pote qui scrolle : poignets écartés, la paume sur la tranche du tél
+_PROFILE_EL = {"talker": (22, -356), "canette": (14, -352)}   # persos de profil (persos.person_profile) : coude connu par rôle
 
 
-def _hand_knee(c, x, y, skin, sx=1, r=24):
-    """v16 (Nora : « poings carrés ») : main détendue POSÉE sur le genou, vue de dessus : dos de la main en éventail,
-    quatre doigts de longueurs différentes qui retombent sur l'avant du genou, pouce couché côté intérieur. Pas de bloc."""
-    sk2, skd = PS.lit(skin, 0.93), PS.lit(skin, 0.7)
-    c.save(); c.translate(x, y); c.rotate(-sx * 0.12)
-    gshadow(c, 0, r * 1.25, r * 1.1, r * 0.28, 0.35)                                       # ombre douce des doigts sur le genou
-    lens = (0.78, 0.92, 0.86, 0.66)
-    for k in range(4):                                                                      # doigts : de l'intérieur (index) vers l'extérieur
-        fx = -sx * r * (0.5 - 0.34 * k)
-        ang = sx * (0.06 * (k - 1.5)) + 0.04 * sx
-        L = r * lens[k]; wf = r * (0.27 if k < 3 else 0.23)
-        def fing(fx=fx, ang=ang, L=L, wf=wf):
-            c.save(); c.translate(fx, r * 0.18); c.rotate(ang); rrect(c, -wf, -r * 0.2, 2 * wf, L + r * 0.2, wf * 0.95); c.restore()
-        piece(c, fing, sk2, lw=2.2, shadow=False)
-        c.save(); c.translate(fx, r * 0.18); c.rotate(ang)                                  # phalange : petit pli
-        c.move_to(-wf * 0.6, L * 0.48); c.curve_to(-wf * 0.2, L * 0.53, wf * 0.2, L * 0.53, wf * 0.6, L * 0.48)
-        c.set_source_rgba(*skd, 0.55); c.set_line_width(1.5); c.stroke(); c.restore()
-    piece(c, lambda: PS.ell(c, -sx * r * 0.86, r * 0.1, r * 0.24, r * 0.5, sx * 0.5), PS.lit(skin, 0.95), lw=2.2, shadow=False)   # pouce couché
-    def back():                                                                             # dos de la main : plus large aux jointures
-        c.move_to(-r * 0.6, -r * 0.62); c.curve_to(-r * 0.2, -r * 0.72, r * 0.2, -r * 0.72, r * 0.6, -r * 0.62)
-        c.curve_to(r * 0.78, -r * 0.3, r * 0.84, r * 0.05, r * 0.74, r * 0.3)
-        c.curve_to(r * 0.3, r * 0.42, -r * 0.3, r * 0.42, -r * 0.74, r * 0.3)
-        c.curve_to(-r * 0.84, r * 0.05, -r * 0.78, -r * 0.3, -r * 0.6, -r * 0.62); c.close_path()
-    piece(c, back, skin, lw=2.6, shadow=False)
-    c.move_to(-r * 0.55, r * 0.22); c.curve_to(-r * 0.2, r * 0.3, r * 0.2, r * 0.3, r * 0.55, r * 0.22)   # jointures, très doux
-    c.set_source_rgba(*skd, 0.45); c.set_line_width(1.8); c.stroke()
-    c.move_to(-sx * r * 0.1, -r * 0.5); c.curve_to(sx * r * 0.1, -r * 0.2, sx * r * 0.2, 0, sx * r * 0.3, r * 0.1)   # reflet du néon sur le dos de la main
-    c.set_source_rgba(1, 1, 1, 0.12); c.set_line_width(3); c.stroke()
+def _clamp(v, a, b):
+    return max(a, min(b, v))
+
+
+def _wrap(a):
+    return (a + math.pi) % (2 * math.pi) - math.pi
+
+
+def _fore_dir(x, y, sx):
+    """Direction (unitaire) coude -> main, et son angle."""
+    el = _FORE.get((round(x), round(y))) or _PROFILE_EL.get(_FOLD.get("on")) or (x + sx * 20, y - 90)
+    dx, dy = x - el[0], y - el[1]
+    n = math.hypot(dx, dy) or 1.0
+    return dx / n, dy / n, math.atan2(dy, dx)
+
+
+def _poing(c, wrist, ang, size, skin, mirror=False, objet=None, ow=28, part="all", thumb=True, ink=MN.INK):
+    """COPIE LOCALE de mains.main_poing, découpée en deux passes (part="back" : pouce + paume ; "front" : les quatre doigts ;
+    "all" : tout, avec l'objet entre les deux). Sert quand l'objet est dessiné à part (tél à deux mains, serviette)."""
+    lw = MN._lw(size)
+    MN._frame(c, wrist, ang, size, mirror)
+    shade = MN.lit(skin, 0.82)
+    left, right = 58 - ow / 2, 58 + ow / 2
+    if part in ("all", "back"):
+        if thumb:
+            MN._capsule(c, [(14, -14), (34, -24), (58, -25)], 13, shade, ink, lw)
+        def palm():
+            MN._smooth(c, [(0, -15), (24, -19), (left + 6, -20), (left + 8, 0), (left + 6, 20), (24, 20), (0, 15)])
+        palm(); c.set_source_rgb(*ink); c.set_line_width(2 * lw); c.stroke_preserve(); c.set_source_rgb(*skin); c.fill()
+        c.save(); palm(); c.clip(); g = cairo.LinearGradient(0, -20, 0, 20)
+        g.add_color_stop_rgba(0, *MN.lit(skin, 1.12), 0.5); g.add_color_stop_rgba(1, *shade, 0.9); c.set_source(g); c.paint(); c.restore()
+    if part == "all" and objet is not None:
+        c.save(); objet(c); c.restore()
+    if part in ("all", "front"):
+        rows = ((-14.0, 11.2, 0.0), (-4.2, 11.8, 1.5), (5.6, 11.2, 1.0), (14.4, 9.8, -2.0))
+        for i, (y, w, dx) in enumerate(reversed(rows)):
+            x0 = left - 7
+            x1 = right - 3 + dx - (3 if i == 0 else 0)
+            mid = ((x0 + x1) / 2, y + 2.2)
+            MN._capsule(c, [(x0, y), mid, (x1, y)], w, MN.lit(skin, 0.95 + 0.03 * i), ink, lw * 0.75)
+            c.move_to(mid[0] - 2, y - w * 0.2); c.line_to(mid[0] + 1.5, y + w * 0.25)
+            c.set_source_rgba(*MN.lit(skin, 0.6), 0.6); c.set_line_width(lw * 0.55); c.stroke()
     c.restore()
 
 
-def _grip_one(c, skin, s, hw=22, y0=-4, y1=44, n=3, reach=None):
-    """v12 : une main qui tient un téléphone vu de DOS (repère du téléphone, largeur 2*hw) : la paume enveloppe la tranche s,
-    les doigts partent de la paume et s'enroulent sur le dos vers l'autre tranche (un seul contour : paume + doigts soudés).
-    Le pouce est côté écran, donc caché derrière l'appareil."""
-    reach = hw * 0.75 if reach is None else reach
-    ys = [y0 + 10 + k * (y1 - y0 - 18) / max(1, n - 1) for k in range(n)]
-    palm = lambda: (c.move_to(s * hw, y0), c.curve_to(s * (hw + 12), y0 - 4, s * (hw + 24), y0 + 8, s * (hw + 24), (y0 + y1) / 2),
-                    c.curve_to(s * (hw + 24), y1 - 6, s * (hw + 12), y1 + 2, s * hw, y1), c.close_path())
-    fingers = [(lambda yy=yy: rrect(c, min(s * (hw + 4), s * (hw - reach - 6)), yy - 5.5, reach + 10, 11, 5.5)) for yy in ys]
-    PS.union(c, [palm] + fingers, skin, lw=1.4)
-    for yy in ys[:-1]:                                              # séparations entre les doigts
-        c.move_to(s * (hw - reach + 2), yy + 6); c.line_to(s * (hw + 2), yy + 6)
-        c.set_source_rgba(*PS.lit(skin, 0.6), 0.8); c.set_line_width(1.8); c.stroke()
-
-
-def _grip_hand(c, skin, s, hw, ytop, ybot, wrist=(0, 0)):
-    """v13 (Nora) : une main qui tient un téléphone vu de DOS, repère du téléphone (x de -hw à hw).
-    La paume est sur la tranche s (elle déborde à peine), le poignet part vers wrist (vecteur, repère du téléphone).
-    Quatre doigts SÉPARÉS et courbés traversent le dos jusqu'à la tranche opposée, où leur bout s'enroule. Pouce caché derrière."""
-    sk_d = PS.lit(skin, 0.78)
-    u = lambda v: s * v                                                      # u > 0 : côté paume
-    wx, wy = wrist
-    # v15 (Nora) : poignet = bande de largeur constante (bords arrondis) qui part de la base de la paume vers le coude, SOUS la paume :
-    # plus de pointe de peau sous l'auriculaire. La manche (dessinée après) en recouvre le bout.
-    bx_, by_ = u(hw - 3), ybot - 6
-    PS.chain(c, [((bx_, by_), (bx_ + wx, by_ + wy), 26, 25)], PS.lit(skin, 0.84), 1.1)
-    def palm():                                                              # tranche de la main, bas arrondi
-        c.move_to(u(hw - 16), ytop - 2)
-        c.curve_to(u(hw + 2), ytop - 6, u(hw + 9), ytop + 2, u(hw + 9), ytop + 14)
-        c.line_to(u(hw + 9), ybot - 6)
-        c.curve_to(u(hw + 9), ybot + 6, u(hw - 14), ybot + 6, u(hw - 16), ybot - 4)
-        c.close_path()
-    piece(c, palm, PS.lit(skin, 0.92), lw=2.2, shadow=False)
-    n = 4
-    step = (ybot - ytop - 4) / n
-    ends = (-hw - 3, -hw - 4, -hw - 3, -hw + 7)                               # index, majeur, annulaire, auriculaire (plus court)
-    thick = (9.5, 10, 9.5, 8.2)
-    for i in range(n):
-        yc = ytop + 3 + step * (i + 0.5)
-        th = thick[i]; e = ends[i]
-        def finger(yc=yc, th=th, e=e):                                       # doigt légèrement arqué vers le bas
-            c.move_to(u(hw - 12), yc - th / 2)
-            c.curve_to(u(hw * 0.3), yc - th / 2 - 1.5, u(-hw * 0.4), yc - th / 2 + 1, u(e + 3), yc - th / 2 + 2)
-            c.curve_to(u(e - 2), yc - th / 2 + 2, u(e - 2), yc + th / 2 + 1, u(e + 3), yc + th / 2 + 1.5)
-            c.curve_to(u(-hw * 0.4), yc + th / 2 + 1, u(hw * 0.3), yc + th / 2, u(hw - 12), yc + th / 2)
-            c.close_path()
-        piece(c, finger, skin, lw=1.6, shadow=False)
-        c.save(); finger(); c.clip()                                         # bout qui s'enroule sur la tranche (plus sombre)
-        c.rectangle(min(u(e + 6), u(e - 4)), yc - th, 10, 2 * th); c.set_source_rgb(*sk_d); c.fill()
-        for kx_ in (hw - 13, 2):                                             # plis des phalanges
-            c.move_to(u(kx_), yc - th / 2 + 2); c.curve_to(u(kx_ - 2), yc, u(kx_ - 2), yc, u(kx_), yc + th / 2 - 2)
-        c.set_source_rgba(*PS.lit(skin, 0.6), 0.7); c.set_line_width(1.4); c.stroke()
+def _tel_dos(c, x, y, w, h, sheen=False):
+    """Dos d'un téléphone (coque, bloc photo trois objectifs, liseré de l'écran qui déborde) : même dessin qu'avant le 9 déc."""
+    piece(c, lambda: rrect(c, x, y, w, h, 9), (0.1, 0.1, 0.12), lw=3, shadow=False)
+    if sheen:
+        c.save(); rrect(c, x, y, w, h, 9); c.clip()
+        g = cairo.LinearGradient(x, 0, x + w, 0); g.add_color_stop_rgba(0, 1, 1, 1, 0.12); g.add_color_stop_rgba(0.5, 1, 1, 1, 0); c.set_source(g); c.paint()
         c.restore()
+    piece(c, lambda: rrect(c, x + 6, y + 6, 20, 24, 6), (0.16, 0.16, 0.19), lw=2, shadow=False)
+    for (lx, ly) in ((12, 13), (12, 23), (21, 18)):
+        circle(c, x + lx, y + ly, 3.6); c.set_source_rgb(0.04, 0.04, 0.06); c.fill()
+    c.save(); c.set_operator(cairo.OPERATOR_ADD)
+    rrect(c, x - 1, y - 1, w + 2, h + 2, 10); c.set_source_rgba(0.55, 0.6, 1, 0.55); c.set_line_width(3); c.stroke(); c.restore()
 
 
-def _phone_grip(c, skin, s, hw, ytop, ybot, ox, oy, rot, sh, el, sleeve, wsl):
-    """v14 (Nora, bloquant) : main au téléphone RACCORDÉE au bras. Repère du téléphone = translate(ox, oy) + rotate(rot), dans le repère
-    du perso. Le poignet part de la paume dans l'axe coude-main, puis l'avant-bras (manche) est redessiné du coude jusqu'au poignet :
-    le bord de la manche recouvre la base du poignet, aucun bout de poignet libre."""
+def _draw_hand(c, x, y, skin, sx=1, r=24):
+    """9 déc. : aiguillage des mains du décor vers mains.py. (x, y) = bout de l'avant-bras (repère du perso)."""
+    role = _FOLD.get("on")
+    dx, dy, a = _fore_dir(x, y, sx)
+    wrist = (x + dx * 2, y + dy * 2)
+    if role == "plie" and "w" in _FOLD and abs(abs(x) - _FOLD["w"]) < 2:
+        # il tient la serviette par l'ourlet du haut : poing fermé sur l'ourlet, doigts par-dessus, pouce caché derrière
+        k = HS * 0.92 / 100
+        fc = (wrist[0] + math.cos(a) * 58 * k, wrist[1] + math.sin(a) * 58 * k)
+        if sx == -1:
+            w, y0 = abs(fc[0]) + 2, fc[1]
+            piece(c, lambda: (c.move_to(-w - 8, y0 - 4), c.line_to(w + 8, y0 - 4), c.line_to(w + 16, y0 + 96), c.curve_to(w * 0.4, y0 + 112, -w * 0.4, y0 + 84, -w - 16, y0 + 100), c.close_path()),
+                  (0.86, 0.9, 0.95), lw=3.2, shadow=False)
+            for kk in range(2):
+                c.move_to(-w - 10 + 5 * kk, y0 + 34 + kk * 34); c.curve_to(-w * 0.3, y0 + 42 + kk * 34, w * 0.3, y0 + 28 + kk * 34, w + 10 - 5 * kk, y0 + 36 + kk * 34)
+                c.set_source_rgba(0.3, 0.45, 0.7, 0.8); c.set_line_width(7); c.stroke()
+        _poing(c, wrist, a, HS * 0.92, skin, mirror=(sx == 1), ow=16 / k, thumb=False)
+        return
+    if role == "scroll" and "py" in _FOLD and abs(abs(x) - SCROLL_X) < 2:
+        if sx == -1:                                                # tél + les deux mains dessinés après les DEUX avant-bras
+            return
+        _scroll_phone(c, skin)
+        return
+    if role == "vocal" and sx == 1:                                 # main du vocal : dessinée avec le téléphone (_phone_grip)
+        return
+    if role == "listener" and sx == -1 and HERO.get("phone_hand") and y < -330:   # idem, main du téléphone du héros
+        return
+    if role == "clope" and sx == 1:                                 # main de la clope : _smoker_hand (après le bras redessiné)
+        return
+    if role == "canette" and abs(x - 36) < 2 and abs(y + 300) < 2:
+        # canette serrée : paume derrière, doigts enroulés devant, index en haut ; la main prolonge l'avant-bras, poignet un peu cassé
+        k = HS * 0.9 / 100
+        ang = a - 0.8
+        def can(c, k=k):
+            c.translate(58, 0); c.scale(1 / k, 1 / k)
+            PS.piece(c, lambda: PS.rrect(c, -15, -50, 30, 70, 7), (0.72, 0.75, 0.8), lw=2.6, shadow=False)
+            c.rectangle(-15, -32, 30, 26); c.set_source_rgb(0.15, 0.55, 0.45); c.fill()
+            c.rectangle(-9, -46, 5, 62); c.set_source_rgba(1, 1, 1, 0.35); c.fill()
+            PS.ell(c, 0, -50, 13, 4); c.set_source_rgb(0.85, 0.87, 0.9); c.fill()
+        MN.main_poing(c, wrist, ang, HS * 0.9, skin, False, objet=can, ow=30 / k)
+        return
+    if role in ("rit", "listener") and y > -300:
+        # main posée sur le genou : dos de la main, doigts qui retombent sur l'avant du genou, pouce côté intérieur
+        ang = 0.35 * a + 0.65 * (math.pi / 2)
+        c.save(); c.translate(*wrist); c.scale(1, 0.78); c.translate(-wrist[0], -wrist[1])   # raccourci : la main est couchée sur le genou
+        MN.main_relax(c, wrist, ang, HS * 0.95, skin, mirror=(sx == 1), curl=0.45)
+        c.restore()
+        return
+    if role == "talker":                                            # main qui ponctue la discussion : ouverte, pouce en haut
+        MN.main_relax(c, wrist, a - 0.15, HS * 0.9, skin, mirror=False, curl=0.2)
+        return
+    # par défaut (bras qui pend, main libre) : main détendue dans l'axe de l'avant-bras, pouce côté intérieur
+    MN.main_relax(c, wrist, a, HS * 0.9, skin, mirror=(sx == 1), curl=0.35)
+
+
+def _scroll_phone(c, skin):
+    """Pote qui scrolle : tél tenu à deux mains, dos vers nous. Chaque paume est sur une tranche, les doigts couchés sur la coque
+    se rejoignent au milieu, les pouces sont côté écran (cachés). Ordre : paumes, tél, doigts."""
+    hw = 25
+    k = HS * 0.88 / 100
+    hands = []
+    for sx in (-1, 1):
+        hx, hy = sx * SCROLL_X, _FOLD["py"]
+        dx, dy, a = _fore_dir(hx, hy, sx)
+        base = 0.0 if sx == -1 else math.pi
+        ang = base + _clamp(_wrap(a - base), -0.35, 0.35) * 0.4
+        wr = (hx + dx * 2, hy + dy * 2 + (10 if sx == -1 else -10))   # mains décalées en hauteur : les doigts des deux mains ne s'empilent pas
+        L = (abs(wr[0]) - hw) / (k * abs(math.cos(ang)))             # distance poignet -> tranche, en unités main
+        ow = max(16.0, 2 * (58 - L)) * 0.9                          # bouts des doigts un peu avant l'autre tranche
+        hands.append((wr, ang, sx == 1, ow))
+    cy = (hands[0][0][1] + hands[1][0][1]) / 2 - 14
+    for (wr, ang, mi, ow) in hands:
+        _poing(c, wr, ang, HS * 0.88, skin, mi, ow=ow, part="back", thumb=False)
+    _tel_dos(c, -hw, cy - 44, 2 * hw, 88)
+    for (wr, ang, mi, ow) in hands:
+        _poing(c, wr, ang, HS * 0.88, skin, mi, ow=ow, part="front")
+
+
+def _phone_grip(c, skin, s, hw, ytop, ybot, ox, oy, rot, sh, el, sleeve, wsl, phone=None):
+    """9 déc. : une main tient un tél vu de DOS (repère du tél = translate(ox, oy) + rotate(rot)). La paume est sur la tranche s, les quatre
+    doigts couchés sur la coque, pouce côté écran (caché derrière le tél). La main prolonge l'avant-bras (poignet un peu cassé, borné),
+    puis l'avant-bras (manche) est redessiné du coude jusqu'au poignet. phone(c) dessine le tél dans son repère."""
     ca, sa = math.cos(rot), math.sin(rot)
-    bl = (s * (hw - 4), ybot + 4)
-    bp = (ox + bl[0] * ca - bl[1] * sa, oy + bl[0] * sa + bl[1] * ca)
+    gy = (ytop + ybot) / 2                                                # milieu de la prise (bas du tél)
+    gx, gyw = ox - gy * sa, oy + gy * ca
+    ex_, ey_ = el[0] - ox, el[1] - oy                                     # coude dans le repère du tél
+    e = (ex_ * ca + ey_ * sa, -ex_ * sa + ey_ * ca)
+    phi = math.atan2(gy - e[1], 0 - e[0])                                 # direction coude -> prise
+    base = 0.0 if s == -1 else math.pi
+    th = base + _clamp(_wrap(phi - base), -0.5, 0.5) * 0.75
+    size = HS * 0.98; k = size / 100
+    wl = (-math.cos(th) * 58 * k, gy - math.sin(th) * 58 * k)            # poignet (repère du tél)
+    c.save(); c.translate(ox, oy); c.rotate(rot)
+    Mp = c.get_matrix()
+    def obj(c):
+        if phone is not None:
+            c.set_matrix(Mp); phone(c)
+    _poing(c, wl, th, size, skin, mirror=(s == 1), objet=obj, ow=2 * hw / k)
+    c.restore()
+    bp = (ox + wl[0] * ca - wl[1] * sa, oy + wl[0] * sa + wl[1] * ca)    # poignet (repère du perso)
     dx, dy = el[0] - bp[0], el[1] - bp[1]
     n = math.hypot(dx, dy) or 1.0
     dx, dy = dx / n, dy / n
-    lx, ly = dx * ca + dy * sa, -dx * sa + dy * ca                       # direction du coude, dans le repère du téléphone
-    c.save(); c.translate(ox, oy); c.rotate(rot)
-    _grip_hand(c, skin, s, hw, ytop, ybot, (lx * 34, ly * 34))
-    c.restore()
-    # v15 (Nora) : manchette ÉTROITE et OUVERTE. L'avant-bras s'effile du coude jusqu'au poignet (largeur à peine plus que le poignet) ;
-    # son bout n'est pas cerné (ouverture de manche), juste une ombre douce dedans : plus d'ovale fermé, plus de « boule » devant la paume.
-    cp = (bp[0] + dx * 16, bp[1] + dy * 16)
+    # manchette étroite et ouverte : son bord recouvre la racine du poignet (6 px), plus de poignet nu entre manche et paume
+    cp = (bp[0] - dx * 6, bp[1] - dy * 6)
     _fade_in_y(c, -445, -400, lambda: PS.chain(c, [(sh, el, wsl[0], wsl[1])], sleeve))   # haut du bras, en fondu (plus de bord horizontal)
     nx, ny = -dy, dx                                                      # normale à l'axe poignet -> coude
     w1, wc = wsl[1] / 2, 17.0
@@ -1379,44 +1422,55 @@ def _phone_grip(c, skin, s, hw, ytop, ybot, ox, oy, rot, sh, el, sleeve, wsl):
         c.move_to(el[0] + nx * w1, el[1] + ny * w1)
         c.line_to(cp[0] + nx * wc, cp[1] + ny * wc)
         c.curve_to(cp[0] + nx * wc * 0.4 - dx * 4, cp[1] + ny * wc * 0.4 - dy * 4, cp[0] - nx * wc * 0.4 - dx * 4, cp[1] - ny * wc * 0.4 - dy * 4,
-                   cp[0] - nx * wc, cp[1] - ny * wc)                      # ouverture légèrement bombée vers la main
+                   cp[0] - nx * wc, cp[1] - ny * wc)
         c.line_to(el[0] - nx * w1, el[1] - ny * w1)
         if close:
             c.close_path()
     mu = ((sh[0] + el[0]) / 2, (sh[1] + el[1]) / 2); mf = (el[0] + (cp[0] - el[0]) * 0.45, el[1] + (cp[1] - el[1]) * 0.45)
     ins = (mu[0] + (mf[0] - mu[0]) * 0.5 + (mf[0] - el[0]) * 0.6, mu[1] + (mf[1] - mu[1]) * 0.5 + (mf[1] - el[1]) * 0.6)
-    c.move_to(*el); c.line_to(*mu); c.line_to(*ins); c.line_to(*mf); c.close_path()   # creux du coude comblé (plus de trou entre bras, avant-bras et buste)
+    c.move_to(*el); c.line_to(*mu); c.line_to(*ins); c.line_to(*mf); c.close_path()
     c.set_source_rgb(*sleeve); c.fill()
     fore(); PS.circle(c, el[0], el[1], w1); c.set_source_rgb(*sleeve); c.fill()
     c.set_source_rgb(*PS.INK); c.set_line_width(5); c.set_line_cap(cairo.LINE_CAP_ROUND)
-    for e in (1, -1):                                                     # contour sur les deux longs bords seulement
-        c.move_to(el[0] + e * nx * w1, el[1] + e * ny * w1); c.line_to(cp[0] + e * nx * wc, cp[1] + e * ny * wc); c.stroke()
-    c.save(); fore(); c.clip()                                            # bord-côte fondu : un peu plus clair vers l'ouverture, sans trait
+    for e_ in (1, -1):
+        c.move_to(el[0] + e_ * nx * w1, el[1] + e_ * ny * w1); c.line_to(cp[0] + e_ * nx * wc, cp[1] + e_ * ny * wc); c.stroke()
+    c.save(); fore(); c.clip()
     g = cairo.LinearGradient(cp[0] + dx * 30, cp[1] + dy * 30, cp[0], cp[1])
     g.add_color_stop_rgba(0, *PS.lit(sleeve, 1.5, 0.02), 0); g.add_color_stop_rgba(1, *PS.lit(sleeve, 1.5, 0.02), 0.8); c.set_source(g); c.paint()
     c.move_to(cp[0] + nx * (wc - 3), cp[1] + ny * (wc - 3)); c.line_to(cp[0] - nx * (wc - 3), cp[1] - ny * (wc - 3))
-    c.set_source_rgba(0, 0, 0, 0.35); c.set_line_width(3); c.stroke()     # ombre dans l'ouverture
+    c.set_source_rgba(0, 0, 0, 0.35); c.set_line_width(3); c.stroke()
     c.restore()
 
 
-def _grip_phone(c, skin):
-    """v11/v12 : prise à deux mains (pote qui scrolle) : chaque paume sur sa tranche, doigts sur le dos, pouces cachés côté écran."""
-    for s in (-1, 1):
-        _grip_one(c, skin, s, 25, -4, 42, 3, 13)
+SMOKE_LIPS = (16, -528)        # coin de la bouche du fumeur (repère du perso)
 
 
-def _hand_v9(c, x, y, skin, sx=1, r=24):
-    """v9 : COPIE LOCALE de persos.draw_hand. Main en papier découpé : 4 doigts repliés (on voit leurs bouts sous la paume),
-    paume un peu carrée, pouce sur le côté. Plus de « main boule »."""
-    sk2 = PS.lit(skin, 0.9)
-    for k in range(4):                                              # bouts des doigts, sous la paume
-        fx = x + (-0.6 + 0.4 * k) * r * 0.95
-        fy = y + r * (0.62 + 0.06 * (1 - abs(k - 1.5) / 1.5))
-        piece(c, lambda fx=fx, fy=fy: PS.ell(c, fx, fy, r * 0.25, r * 0.33), sk2, lw=2.2, shadow=False)
-    piece(c, lambda: PS.ell(c, x - sx * r * 0.82, y - r * 0.05, r * 0.3, r * 0.5, -sx * 0.6), PS.lit(skin, 0.95), lw=2.4, shadow=False)   # pouce
-    piece(c, lambda: rrect(c, x - r * 0.82, y - r * 0.8, r * 1.64, r * 1.42, r * 0.55), skin, lw=2.8, shadow=False)                       # paume
-    c.move_to(x - r * 0.5, y + r * 0.42); c.curve_to(x - r * 0.15, y + r * 0.52, x + r * 0.25, y + r * 0.5, x + r * 0.55, y + r * 0.38)   # pli des phalanges
-    c.set_source_rgba(*PS.lit(skin, 0.62), 0.7); c.set_line_width(2); c.stroke()
+def _smoker_mouth_wrist(size=HS * 0.9):
+    """Poignet tel que le filtre (entre index et majeur) touche les lèvres, main levée à côté de la bouche."""
+    ang = -math.pi / 2 + 0.25
+    p0 = MN._to_world((0, 0), ang, size, True, (70, 7))
+    return (SMOKE_LIPS[0] - p0[0], SMOKE_LIPS[1] - p0[1]), ang
+
+
+def _smoker_hand(c, hd, el, up, skin):
+    """Main de la clope : vue côté pouce, clope coincée entre index et majeur près du filtre, qui dépasse du dos de la main.
+    Au repos : main le long de la hanche dans l'axe de l'avant-bras, la clope part vers l'avant. À la bouche : main levée, filtre aux lèvres.
+    Note la braise (coordonnées écran) pour la lueur et la fumée de outside_smoker."""
+    size = HS * 0.9
+    dx, dy = hd[0] - el[0], hd[1] - el[1]
+    n = math.hypot(dx, dy) or 1.0
+    u = _clamp(up, 0.0, 1.0)
+    # repos : doigts vers le bas, clope couchée vers l'intérieur (pas coupée par le montant) ; bouche : main levée, filtre aux lèvres.
+    # Entre les deux, la main tourne d'un seul mouvement (par le côté du visage) : plus de saut de pose pendant le geste.
+    mw, ma = _smoker_mouth_wrist(size)
+    a0 = math.pi / 2 + 0.15
+    ang = a0 + (ma + 2 * math.pi - a0) * u
+    wrist = (hd[0] + dx / n * 2 * (1 - u), hd[1] + dy / n * 2 * (1 - u))
+    if u > 0.999:
+        wrist = mw
+    mi = True
+    tip = MN.main_clope(c, wrist, ang, size, skin, mi, 0.0)
+    _SMOKE_TIP["d"] = c.user_to_device(*tip)
 
 
 PS.draw_hand = _draw_hand
@@ -1534,6 +1588,7 @@ def _person_turned(c, p, t, shade=1.0, legs=True):
         uppers.append(upper)
         arm_segs[sx] = (upper, fore)
         inside = abs(hd[0]) < 98 + bulk and hd[1] > -480
+        _FORE[(round(hd[0]), round(hd[1]))] = el                 # 9 déc. : coude de chaque main (orientation de la main = axe de l'avant-bras)
         if mode in ("poche", "croise") or inside:
             front_fore.append((sx, mode, fore, hd))
         else:
@@ -1680,6 +1735,8 @@ def _person_turned(c, p, t, shade=1.0, legs=True):
         c.rectangle(h[0] - 19, h[1] - 44, 38, 72); c.set_source_rgb(0.6, 0.82, 1); c.fill()
         for sx in (-1, 1):
             PS.draw_hand(c, h[0] + sx * 20, h[1] + 22, skin, sx, 21)
+    elif pr == "clope" and p.get("role") == "clope":
+        pass                                                      # 9 déc. : la main de la clope est dessinée après le bras redessiné (_smoker_hand)
     elif pr in ("vape", "clope", "roulee") and 1 in hands and hands[1][1] > -455:
         h = hands[1]
         if pr == "vape":
@@ -1690,14 +1747,8 @@ def _person_turned(c, p, t, shade=1.0, legs=True):
         PS.draw_hand(c, h[0], h[1], skin, 1)                      # les doigts par-dessus : tenue, pas transpercée
     elif pr == "tel_vocal" and 1 in hands:                   # v8 : il envoie un vocal, téléphone debout sous le menton, dos vers nous
         h = hands[1]
-        c.save(); c.translate(h[0] - 4, h[1] - 40); c.rotate(-0.12)
-        PS.piece(c, lambda: PS.rrect(c, -22, -44, 44, 84, 9), (0.1, 0.1, 0.12), lw=3, shadow=False)
-        PS.piece(c, lambda: PS.rrect(c, -16, -38, 20, 24, 6), (0.16, 0.16, 0.19), lw=2, shadow=False)
-        for (lx, ly) in ((-10, -31), (-10, -21), (-1, -26)):
-            PS.circle(c, lx, ly, 3.4); c.set_source_rgb(0.04, 0.04, 0.06); c.fill()
-        c.save(); c.set_operator(cairo.OPERATOR_ADD); PS.rrect(c, -23, -45, 46, 86, 10); c.set_source_rgba(0.55, 0.6, 1, 0.5); c.set_line_width(3); c.stroke(); c.restore()
-        c.restore()
-        _phone_grip(c, skin, 1, 22, -2, 38, h[0] - 4, h[1] - 40, -0.12, arm_segs[1][0][0], arm_segs[1][1][0], sleeve, sw)   # v14 : main raccordée à la manche
+        _phone_grip(c, skin, 1, 22, -2, 38, h[0] - 4, h[1] - 40, -0.12, arm_segs[1][0][0], arm_segs[1][1][0], sleeve, sw,
+                    phone=lambda c: _tel_dos(c, -22, -44, 44, 84))   # 9 déc. : tél tenu par mains.py (paume sur la tranche, doigts sur la coque)
     elif pr == "tel_oreille" and 1 in hands:
         PS.piece(c, lambda: PS.rrect(c, hands[1][0] - 22, hands[1][1] - 40, 30, 70, 8), (0.08, 0.08, 0.1), lw=2.5, shadow=False)
         PS.draw_hand(c, hands[1][0], hands[1][1], skin, 1)
@@ -1707,8 +1758,8 @@ def _person_turned(c, p, t, shade=1.0, legs=True):
         PS.draw_hand(c, h[0], h[1], skin, 1)
     if p.get("role") == "clope" and 1 in arm_segs:                # v13 (Nora) : avant-bras de la clope détaché du buste (noir un peu moins noir + contour)
         PS.chain(c, [arm_segs[1][0], arm_segs[1][1]], PS.lit(sleeve, 1.6, 0.075))   # v14 (Nora) : épaule + coude arrondi + avant-bras, d'un tenant
-        if 1 in hands and hands[1][1] > -455:
-            PS.draw_hand(c, hands[1][0], hands[1][1], skin, 1)
+        if 1 in hands and hands[1][1] > -440:
+            _smoker_hand(c, hands[1], arm_segs[1][1][0], q.get("up", 0.0), skin)
     # ---------- tête
     ball = q["ball"]
     if ball and ball[2]:
@@ -1757,7 +1808,9 @@ def _person_turned(c, p, t, shade=1.0, legs=True):
                 PS.piece(c, lambda sx=sx: PS.rrect(c, hx + sx * R * 1.0 - 12, hy - R * 0.08, 24, 40, 10), (0.16, 0.16, 0.19), lw=2.8, shadow=False)
                 PS.ell(c, hx + sx * R * 1.0 + sx * 3, hy + R * 0.08 + 6, 4, 11); c.set_source_rgba(0.42, 0.44, 0.5, 0.55); c.fill()   # reflet discret
     c.restore()
-    if pr in ("vape", "clope", "roulee") and 1 in hands and hands[1][1] <= -455:     # main à la bouche : devant le visage
+    if pr == "clope" and p.get("role") == "clope" and 1 in hands and hands[1][1] <= -440:   # 9 déc. : main levée, filtre aux lèvres
+        _smoker_hand(c, hands[1], arm_segs[1][1][0], q.get("up", 0.0), skin)
+    elif pr in ("vape", "clope", "roulee") and 1 in hands and hands[1][1] <= -455:     # main à la bouche : devant le visage
         h = hands[1]
         if pr == "vape":
             PS.piece(c, lambda: PS.rrect(c, 8, -540, h[0] - 4, 18, 8), (0.15, 0.15, 0.2), lw=3, shadow=False)
@@ -1770,18 +1823,8 @@ def _person_turned(c, p, t, shade=1.0, legs=True):
         PS.glow(c, ph_[0] + 4, ph_[1] - 30, 120, (0.55, 0.6, 1.0), 0.32)
         PS.glow(c, 0, -520, 150, (0.5, 0.55, 1.0), 0.06)                    # v14 (Nora) : moins de bleu sur la peau orangée (visage « saumon »)
         c.restore()
-        c.save(); c.translate(ph_[0], ph_[1] - 14); c.rotate(-0.25)
-        PS.piece(c, lambda: PS.rrect(c, -22, -40, 44, 80, 9), (0.1, 0.1, 0.12), lw=3, shadow=False)   # dos du téléphone
-        c.save(); PS.rrect(c, -22, -40, 44, 80, 9); c.clip()
-        g = cairo.LinearGradient(-22, 0, 22, 0); g.add_color_stop_rgba(0, 1, 1, 1, 0.12); g.add_color_stop_rgba(0.5, 1, 1, 1, 0); c.set_source(g); c.paint()
-        c.restore()
-        PS.piece(c, lambda: PS.rrect(c, -16, -34, 20, 24, 6), (0.16, 0.16, 0.19), lw=2, shadow=False)   # bloc photo
-        for (lx, ly) in ((-10, -27), (-10, -17), (-1, -22)):
-            PS.circle(c, lx, ly, 3.6); c.set_source_rgb(0.04, 0.04, 0.06); c.fill()
-        c.set_operator(cairo.OPERATOR_ADD)                                # liseré de lumière qui déborde autour de l'écran
-        PS.rrect(c, -23, -41, 46, 82, 10); c.set_source_rgba(0.55, 0.6, 1, 0.55); c.set_line_width(3); c.stroke()
-        c.restore()
-        _phone_grip(c, skin, -1, 22, -4, 38, ph_[0], ph_[1] - 14, -0.25, arm_segs[-1][0][0], arm_segs[-1][1][0], sleeve, sw)   # v14 (Nora) : poignet sorti de la manche
+        _phone_grip(c, skin, -1, 22, -4, 38, ph_[0], ph_[1] - 14, -0.25, arm_segs[-1][0][0], arm_segs[-1][1][0], sleeve, sw,
+                    phone=lambda c: _tel_dos(c, -22, -40, 44, 80, sheen=True))   # 9 déc. : tél tenu par mains.py
     if ball and not ball[2]:
         PS._ball(c, ball[0], ball[1], t)
     c.restore(); c.restore()
@@ -2045,6 +2088,7 @@ def knee_hands(c, p, t, shade):
         if el[1] < sh[1] + 70:
             el = (sx * (122 + bulk), -362)
         _fade_in_y(c, -322, -290, lambda: PS.chain(c, [(sh, el, sw[0], sw[1]), (el, hd, sw[1], sw[2])], PS.lit(p["fit"], shade * 0.88)))   # v15 (Nora) : fondu
+        _FORE[(round(hd[0]), round(hd[1]))] = el
         PS.draw_hand(c, hd[0], hd[1], p["skin"], sx)
     c.restore()
 

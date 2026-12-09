@@ -107,3 +107,4 @@ Lire plateau/RETOURS_NOE.md AVANT tout : ses retours priment sur ceux de Nora et
 - musique 09/12 02h45 : rien de nouveau (ni mp3 ni réponse), fiches inchangées, à valider par Noë. Détails : plateau/musique/fiches_2026-12-06.md.
 - pause 09/12 02h50 : RDC mis EN PAUSE par Noë (tâches A et B désactivées). Le 2e étage (saif.book) prend le relais. Voir immeuble/IMMEUBLE.md.
 - reprise 09/12 21h30 : Noë relance le RDC. Questions toutes validées (plateau/reponses/2026-12-09_21h21.md). Priorité : mains, tél, clopes dans tous les décors ; sons NEUFS jamais utilisés.
+- décor 09/12 22h : mains/tél/clopes refaits dans les 5 décors via moteur/mains.py (Sami x5 en Opus + Claude) : toit v25, métro v21, laverie v21, snack v8, balcon v17. Détails : projets/_planches/<décor>/mains_09dec.md.

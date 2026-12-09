@@ -13,6 +13,7 @@ import solo
 import parking as K
 from parking import (W, H, INK, fv, beat_phase, ease, circle, ell, rrect, piece, limb, glow, lit, BASS, ENV, SKINS, HAIRCOLS)
 from persos import person, seated, ACCENTS, BLACKS, draw_hand
+import mains as MN                 # 9 déc. : bibliothèque commune des mains (mains.py)
 
 # ------------------------------------------------------------------ repères du décor (coordonnées « écran à zoom 1 »)
 HOR = 942                 # ligne d'horizon (hauteur des yeux de la caméra)
@@ -185,15 +186,10 @@ def neighbor(c, x, y, kind, t, seed, s=1.0, light=None):
             c.save(); c.set_operator(cairo.OPERATOR_ADD); glow(c, 4, -100, 54, (0.5, 0.72, 1), 0.7); c.restore()   # tour 11 : visage plus éclairé (point focal du plan F)
             c.move_to(40, -24); c.curve_to(44, -44, 34, -58, 24, -66); c.set_source_rgb(*INK); c.set_line_width(17); c.stroke_preserve()
             c.set_source_rgb(*body); c.set_line_width(12); c.stroke()                                   # avant-bras (manche sombre)
-            c.save(); c.translate(18, -86); c.rotate(-0.12)
-            c.set_operator(cairo.OPERATOR_ADD); rrect(c, -12, -21, 24, 40, 5); c.set_source_rgba(0.55, 0.78, 1, 0.75); c.set_line_width(4); c.stroke()  # lumière qui déborde
-            c.set_operator(cairo.OPERATOR_OVER)
-            piece(c, lambda: rrect(c, -11, -20, 22, 38, 5), (0.16, 0.16, 0.2), lw=2, shadow=False)       # dos du téléphone
-            piece(c, lambda: rrect(c, -8, -17, 9, 10, 3), (0.26, 0.26, 0.3), lw=1.4, shadow=False)        # bloc photo
-            c.restore()
+            # 9 déc. : tél tenu par mains.main_tel_dos (paume derrière, doigts enroulés sur la coque), la main au bout de
+            # l'avant-bras, tournée vers son visage
             hand = lit((0.5, 0.35, 0.28), 0.75)
-            piece(c, lambda: ell(c, 20, -66, 10, 9), hand, lw=2, shadow=False)                            # main qui tient le bas
-            piece(c, lambda: ell(c, 8, -80, 4, 8, 0.3), hand, lw=1.6, shadow=False)                      # pouce sur le bord
+            MN.main_tel_dos(c, (26, -64), math.pi - 0.2, 50, hand, mirror=True, lueur=False)
         elif kind == "smoke":
             # tour 9 (Nora, bloquant 3) : UN seul bras (épaule -> coude vers l'extérieur -> main), épaisseur continue, dessiné d'un
             # seul trait ; la cigarette est pincée entre les doigts (petite, braise discrète).
@@ -209,12 +205,10 @@ def neighbor(c, x, y, kind, t, seed, s=1.0, light=None):
             c.set_line_join(cairo.LINE_JOIN_ROUND); c.set_line_cap(cairo.LINE_CAP_ROUND)
             c.set_source_rgb(*INK); c.set_line_width(22); c.stroke_preserve()
             c.set_source_rgb(*body); c.set_line_width(16); c.stroke()
-            ca_ = math.atan2(-0.6, 1)
-            c.save(); c.translate(hd[0] + 6, hd[1] - 4); c.rotate(ca_)
-            rrect(c, 0, -2.5, 20, 5, 2); c.set_source_rgb(0.92, 0.9, 0.86); c.fill()   # cigarette, petite
-            c.restore()
-            bx, by = hd[0] + 6 + 20 * math.cos(ca_), hd[1] - 4 + 20 * math.sin(ca_)
-            piece(c, lambda: ell(c, hd[0], hd[1], 10, 12), lit((0.5, 0.35, 0.28), 0.8), lw=2, shadow=False)   # main
+            # 9 déc. : main de mains.main_clope (clope entre index et majeur, près du filtre), dans l'axe de l'avant-bras
+            ux_, uy_ = _dir(el, hd)
+            bx, by = MN.main_clope(c, (hd[0] - ux_ * 6, hd[1] - uy_ * 6), math.atan2(uy_, ux_), 36, lit((0.5, 0.35, 0.28), 0.8),
+                                   mirror=True, t=t, longueur=50)
             c.save(); c.set_operator(cairo.OPERATOR_ADD); glow(c, bx, by, 9, (1, 0.5, 0.15), 0.7); c.restore()
             for k in range(3):
                 c.set_source_rgba(0.85, 0.85, 0.95, 0.12 * (1 - k / 3)); circle(c, bx + 6 * math.sin(t + k), by - 12 - k * 16, 6 + k * 3); c.fill()
@@ -1019,6 +1013,27 @@ assert _src.count(_OLD_DH) == 1
 _src = _src.replace(_OLD_DH, "        if sx in _WR:\n            wrist_balcon(c, _WR[sx], skin, sleeve, q[\"prop\"] if sx == 1 else None)\n"
     "        if not (sx == 1 and q[\"prop\"] in (\"clope\", \"roulee\") and p.get(\"poignets\")):\n"
     "            draw_hand(c, hd[0], hd[1], skin, sx)\n        hands[sx] = hd\n")
+# 9 déc. (Noë : mains tordues, tél et clopes mal tenus) : toutes les mains des persos passent par mains.py.
+# On garde le coude de chaque bras (_EL) pour orienter la main dans le prolongement de l'avant-bras.
+_src = _src.replace("    _WR = {}\n", "    _WR = {}; _EL = {}\n", 1)
+_OLD_FORE2 = "        fore = (el, hd, sw[1], sw[2])\n"
+assert _src.count(_OLD_FORE2) == 1
+_src = _src.replace(_OLD_FORE2, "        fore = (el, hd, sw[1], sw[2]); _EL[sx] = el\n")
+_OLD_DH2 = "            draw_hand(c, hd[0], hd[1], skin, sx)\n        hands[sx] = hd\n"
+assert _src.count(_OLD_DH2) == 1
+_src = _src.replace(_OLD_DH2, "            hand_balcon(c, p, q, sx, mode, _EL.get(sx), hd, skin)\n        hands[sx] = hd\n")
+# clope (A) et canette (B) : main + objet dessinés ensemble par mains.py (plus de poing d'où sort l'objet)
+_OLD_PRCOND2 = "    elif pr in (\"vape\", \"clope\", \"roulee\", \"canette\") and 1 in hands and hands[1][1] > -455:"
+assert _src.count(_OLD_PRCOND2) == 1
+_src = _src.replace(_OLD_PRCOND2, "    elif pr in (\"clope\", \"canette\") and 1 in hands and hands[1][1] > -455:\n"
+                    "        prop_hand_balcon(c, p, pr, hands[1], _EL.get(1), _WR.get(1), skin, t)\n" + _OLD_PRCOND2)
+# téléphone du héros (plan moyen) : main_tel_dos (paume derrière, doigts sur la coque), le fil arrive sur la prise du tél
+_OLD_WIRE = "ph_[0] + 30, ph_[1] - 90, ph_[0] + 4, ph_[1] - 40)"
+assert _src.count(_OLD_WIRE) == 1
+_src = _src.replace(_OLD_WIRE, "*_jack_balcon(ph_, _EL.get(-1)))")
+_i0 = _src.index("        c.save(); c.translate(ph_[0], ph_[1] - 14); c.rotate(-0.25)\n")
+_i1 = _src.index("    if ball and not ball[2]:\n", _i0)
+_src = _src[:_i0] + "        tel_hand_balcon(c, ph_, _EL.get(-1), skin)\n" + _src[_i1:]
 _ns = dict(vars(_PS))
 exec(compile(_src, _PS.__file__ + " (copie balcon)", "exec"), _ns)
 
@@ -1075,7 +1090,7 @@ def wrist_balcon(c, wr, skin, sleeve, prop):
     """Tour 16 (Nora G1/G5) : bord-côte au bout de la manche raccourcie, puis poignet nu jusqu'à la main (paume pour la clope)."""
     el, m, hd = wr
     dx, dy = hd[0] - el[0], hd[1] - el[1]; L = math.hypot(dx, dy) or 1; ux, uy = dx / L, dy / L
-    end = (hd[0] - 14, hd[1] + 8) if prop in ("clope", "roulee") else (hd[0] - ux * 6, hd[1] - uy * 6)
+    end = (hd[0] - ux * 6, hd[1] - uy * 6)                     # 9 déc. : la main (mains.py) part d'ici, dans l'axe, clope comprise
     chain(c, [(m, end, 28, 23)], lit(skin, 0.92))                                          # poignet nu
     a = (m[0] - ux * 14, m[1] - uy * 14)
     chain(c, [(a, m, 44, 40)], lit(sleeve, 1.25))              # bord-côte (élastique)
@@ -1093,6 +1108,126 @@ def canette(c, h):
     c.rectangle(x - 12, y - 28, 5, 58); c.set_source_rgba(1, 1, 1, 0.25); c.fill()                         # reflet
 
 
+# ------------------------------------------------------------------ mains (9 déc., retour de Noë)
+# Toutes les mains passent par mains.py (repère : origine = poignet, +x = vers les doigts, size = poignet -> bout du majeur).
+# La main part du bout de la manche (ou du poignet nu), dans le prolongement de l'avant-bras.
+HAND = 96                     # longueur de la main en unités perso (tête R = 64 : main ~ visage)
+TEL = 100                     # main qui tient le tél (plan moyen) : tél ~ 36 x 76 % de la main
+
+
+def _dir(a, b):
+    dx, dy = b[0] - a[0], b[1] - a[1]; L = math.hypot(dx, dy) or 1
+    return dx / L, dy / L
+
+
+def _horiz(ang, lim):
+    """Angle ramené à ±lim de l'horizontale : la main qui serre un objet vertical (canette, tél) le garde à peu près droit."""
+    a = math.atan2(math.sin(ang), math.cos(ang))
+    if math.cos(a) >= 0:
+        return max(-lim, min(lim, a))
+    d = a - math.pi if a > 0 else a + math.pi
+    return math.pi + max(-lim, min(lim, d))
+
+
+def _fumee(c, b, t):
+    """Braise + filet de fumée de la clope (le même que persos._cig, repris tel quel à partir de la braise)."""
+    glow(c, b[0], b[1], 18, (1, 0.45, 0.1), 0.8)
+    c.move_to(*b)
+    for k in range(1, 16):
+        c.line_to(b[0] + 10 * math.sin(t * 2.2 + k * 0.55) * (k / 15) ** 0.8, b[1] - k * 13)
+    c.set_source_rgba(0.9, 0.9, 0.95, 0.35); c.set_line_width(4); c.stroke()
+
+
+def hand_balcon(c, p, q, sx, mode, el, hd, skin):
+    """Main d'un perso debout, appelée par la copie de person() à la place de draw_hand. Les mains qui tiennent quelque chose
+    (tél du héros, clope de A, canette de B, écouteur de B au plan M) sont dessinées avec leur objet, ailleurs."""
+    pr = q.get("prop")
+    if sx == 1 and pr in ("clope", "roulee", "canette"):
+        return
+    if sx == -1 and p.get("phone_hand"):
+        return
+    if p["role"] == "balcon" and sx == -1 and mode == "tient":         # plan M : B tient l'écouteur (shared_wire)
+        return
+    if el is None:
+        el = (hd[0], hd[1] - 60)
+    ux, uy = _dir(el, hd)
+    if mode == "pend":                                                 # bras le long du corps : main détendue, pouce vers l'avant
+        MN.main_relax(c, (hd[0] - ux * 16, hd[1] - uy * 16), math.pi / 2 - sx * 0.1, HAND, skin, mirror=(sx > 0), curl=0.3)
+    elif mode == "fixe" and p["role"] == "listener":                   # héros : main posée sur la main courante, doigts qui
+        ang = math.atan2(uy, ux) + 0.8                                 # retombent par-dessus la barre (côté nous)
+        MN.main_relax(c, (hd[0] - ux * 14, hd[1] - uy * 14), ang, HAND, skin, mirror=False, curl=0.55)
+    else:
+        ang = math.atan2(uy, ux)
+        MN.main_relax(c, (hd[0] - ux * 14, hd[1] - uy * 14), ang, HAND, skin, mirror=(math.cos(ang) < 0), curl=0.35)
+
+
+def _canette_locale(c):
+    """Canette sans marque dans le repère de main_poing (axe = y local, haut = -y, centrée sur x = 58)."""
+    x0 = 58 - 19
+    piece(c, lambda: rrect(c, x0, -50, 38, 76, 7), (0.36, 0.42, 0.5), lw=2.6, shadow=False)
+    c.rectangle(x0, -36, 38, 13); c.set_source_rgba(0.85, 0.5, 0.25, 0.8); c.fill()                  # bandeau uni
+    piece(c, lambda: ell(c, 58, -50, 19, 5), (0.78, 0.8, 0.84), lw=2, shadow=False)                 # couvercle
+    c.rectangle(x0 + 7, -44, 5, 62); c.set_source_rgba(1, 1, 1, 0.25); c.fill()                     # reflet
+
+
+def prop_hand_balcon(c, p, pr, hd, el, wr, skin, t):
+    """Main + objet : canette serrée (B, doigts enroulés devant), clope entre index et majeur près du filtre (A)."""
+    ux, uy = _dir(el, hd) if el else (1.0, 0.0)
+    w0 = (hd[0] - ux * 6, hd[1] - uy * 6)                              # bout du poignet nu (wrist_balcon)
+    if pr == "canette":
+        ang = _horiz(math.atan2(uy, ux), 0.12)
+        MN.main_poing(c, w0, ang, HAND, skin, math.cos(ang) < 0, objet=_canette_locale, ow=38)
+    else:                                                              # clope : la main continue l'avant-bras, dos de la main
+        b = MN.main_clope(c, w0, math.atan2(uy, ux), HAND, skin, mirror=(hd[0] > 0), t=t)   # vers l'extérieur
+        _fumee(c, b, t)
+
+
+def _tel_frame(ph_, el):
+    ux, uy = _dir(el, ph_) if el else (1.0, 0.0)
+    ang = _horiz(math.atan2(uy, ux), 0.3)
+    return (ph_[0] - ux * 10, ph_[1] - uy * 10), ang, math.cos(ang) < 0
+
+
+def tel_hand_balcon(c, ph_, el, skin):
+    """Héros, plans moyens : tél vu de dos (écran vers lui), paume derrière, doigts enroulés sur la coque."""
+    w0, ang, mir = _tel_frame(ph_, el)
+    MN.main_tel_dos(c, w0, ang, TEL, skin, mir, lueur=False)
+
+
+def _jack_balcon(ph_, el):
+    """Point d'arrivée du fil des écouteurs : la prise, sur la tranche du haut du tél (+ point de contrôle de la courbe)."""
+    w0, ang, mir = _tel_frame(ph_, el)
+    jx, jy = MN._to_world(w0, ang, TEL, mir, (66, -57))
+    return (jx + 26, jy - 50, jx, jy)
+
+
+def main_pince_balcon(c, wrist, ang, size, skin, mirror=False, ink=MN.INK):
+    """Variante locale (pas dans mains.py) : main vue côté pouce qui PINCE un petit objet (écouteur) entre le bout du pouce
+    et le bout de l'index ; majeur, annulaire, auriculaire repliés. Renvoie le point de pince (repère monde)."""
+    lw = MN._lw(size)
+    MN._frame(c, wrist, ang, size, mirror)
+    shade = lit(skin, 0.8)
+    MN._capsule(c, [(42, 9), (56, 12), (52, 19)], 10, shade, ink, lw * 0.8)              # auriculaire replié
+    MN._capsule(c, [(40, 3), (58, 6), (55, 13)], 10.5, lit(skin, 0.86), ink, lw * 0.8)   # annulaire replié
+    MN._capsule(c, [(44, -2), (64, -1), (66, 9)], 11, lit(skin, 0.9), ink, lw * 0.8)     # majeur à demi replié
+    def palm():
+        MN._smooth(c, [(0, -13), (26, -15), (46, -13), (50, 0), (46, 12), (24, 14), (0, 12)])
+    palm(); c.set_source_rgb(*ink); c.set_line_width(2 * lw); c.stroke_preserve(); c.set_source_rgb(*skin); c.fill()
+    c.save(); palm(); c.clip(); g = cairo.LinearGradient(0, -14, 0, 14)
+    g.add_color_stop_rgba(0, *lit(skin, 1.1), 0.5); g.add_color_stop_rgba(1, *shade, 0.8); c.set_source(g); c.paint(); c.restore()
+    MN._capsule(c, [(44, -9), (66, -13), (80, -7)], 11, skin, ink, lw * 0.8)             # index, bout recourbé vers le pouce
+    c.move_to(64, -18); c.line_to(66, -8); c.set_source_rgba(*lit(skin, 0.6), 0.6); c.set_line_width(lw * 0.55); c.stroke()
+    MN._capsule(c, [(8, -8), (32, -17), (56, -14), (74, -3)], 12.5, lit(skin, 0.97), ink, lw * 0.8)   # pouce, vers l'index
+    if size >= 90:
+        MN._nail(c, (74, -3), (0.83, 0.55), 12.5, skin)
+    c.restore()
+    return MN._to_world(wrist, ang, size, mirror, (80, -4))
+
+
+_ns["hand_balcon"] = hand_balcon
+_ns["prop_hand_balcon"] = prop_hand_balcon
+_ns["tel_hand_balcon"] = tel_hand_balcon
+_ns["_jack_balcon"] = _jack_balcon
 _ns["canette"] = canette
 _ns["wrist_balcon"] = wrist_balcon
 _ns["pinch_hand"] = pinch_hand
@@ -1331,7 +1466,10 @@ def seated_balcon(c, p, t):
     for k_ in (-1, 1):                                          # plis du pantalon sous la main
         c.move_to(hx + k_ * 30, hy + 26); c.curve_to(hx + k_ * 40, hy + 34, hx + k_ * 52, hy + 34, hx + k_ * 62, hy + 30)
     c.set_source_rgba(0, 0, 0, 0.45); c.set_line_width(3); c.stroke()
-    draw_hand_balcon(c, hx, hy, p["skin"], -1, 30, grip=False)                         # main plus grande (proportion avec l'avant-bras)
+    # 9 déc. : main détendue de mains.py, posée à plat sur la cuisse, dans le prolongement du poignet nu
+    (ax_, ay_), (bx_, by_) = pts[N_ - 1], pts[N_]
+    a_ = math.atan2(by_ - ay_, (bx_ - ax_) * 0.87)
+    MN.main_relax(c, (bx_ * 0.87 + 4, by_ + 4), a_ + 0.2, HAND, p["skin"], mirror=False, curl=0.3)
     c.restore()
 
 
@@ -1374,11 +1512,11 @@ def shared_wire(c, t, b_):
     px2, py2 = -96, -506 + 262                                   # main de B (cible du bras « tient » dans pose_balcon)
     hx_ = b_["x"] + s_ * (px2 * math.cos(L) - py2 * math.sin(L))
     hy_ = FLOOR + s_ * (px2 * math.sin(L) + py2 * math.cos(L) - 262)
-    c.save(); c.translate(hx_, hy_); c.rotate(math.atan2(ey - hy_, ex - hx_) + math.pi / 2)
-    piece(c, lambda: ell(c, 0, 0, 20 * s_, 25 * s_), b_["skin"], lw=2.6, shadow=False)                       # main
-    for k in range(3):
-        piece(c, lambda k=k: rrect(c, (-14 + k * 11) * s_, -40 * s_, 10 * s_, 26 * s_, 5 * s_), lit(b_["skin"], 1.0 - 0.04 * k), lw=2, shadow=False)   # doigts vers l'oreille
-    c.restore()
+    # 9 déc. : main qui PINCE l'écouteur entre pouce et index (main_pince_balcon), le point de pince sur l'oreille
+    a_ = math.atan2(ey - hy_, ex - hx_)
+    sz_ = HAND * s_
+    off_ = MN._to_world((0, 0), a_, sz_, False, (80, -4))
+    main_pince_balcon(c, (ex - off_[0], ey - off_[1]), a_, sz_, b_["skin"], mirror=False)
     piece(c, lambda: ell(c, ex, ey, 7 * s_, 9 * s_), (0.98, 0.98, 1), lw=2.5, shadow=False)                  # l'écouteur, par-dessus les doigts
     c.save(); c.set_operator(cairo.OPERATOR_ADD); glow(c, ex, ey, 26, (0.8, 0.85, 1), 0.35); c.restore()
     for k, (dx, dy, sc_) in enumerate(((-40, -60, 1.0), (-78, -100, 0.8))):                                # notes de musique
@@ -1792,33 +1930,13 @@ def phone_in_hand(c, t, u, mode="notif"):
     PW, PH = 500, 1000
     # halo de l'écran sur la nuit
     c.save(); c.set_operator(cairo.OPERATOR_ADD); glow(c, 0, -40, 760, (0.55, 0.6, 1.0), 0.32 * on); c.restore()
-    # tour 9 (Nora, bloquant 2) : main GAUCHE qui tient le téléphone par le bas. Paume derrière l'appareil (on voit le talon
-    # sous le bas du téléphone), base du pouce charnue à gauche et pouce le long de la tranche gauche ; 4 doigts DISTINCTS
-    # enroulés sur la tranche droite (dessinés après le téléphone) ; poignet marqué, puis la manche.
+    # 9 déc. (Noë : « personne ne tient son tel comme ça ») : main GAUCHE de mains.main_tel_pov, comme la planche de
+    # référence : paume et talon de la main derrière / sous le tél, pouce qui entre par la tranche gauche et se pose sur
+    # l'écran, bouts de l'index, du majeur et de l'annulaire qui dépassent à peine de la tranche droite, auriculaire sous
+    # le coin. Plus de doigts « saucisses » qui sortent du tél vers l'extérieur. Contenu de l'écran inchangé.
     skin = SKINS["foncee"]
     piece(c, lambda: (c.move_to(-170, 1150), c.line_to(-128, 800), c.curve_to(-50, 780, 80, 780, 140, 800), c.line_to(200, 1150), c.close_path()), BLACKS[2], lw=3.5, shadow=False)
     c.move_to(-128, 812); c.curve_to(-50, 794, 80, 794, 140, 812); c.set_source_rgba(1, 0.86, 0.7, 0.12); c.set_line_width(4); c.stroke()   # bord de manche
-    def palm():
-        c.move_to(-112, 806)                                                            # poignet (plus fin que la main)
-        c.curve_to(-112, 760, -126, 716, -160, 660)                                     # vers la base du pouce (resserré, tours 12-13)
-        c.line_to(-190, 380); c.line_to(0, 110); c.line_to(270, 112)                    # (derrière le téléphone)
-        c.curve_to(300, 200, 304, 420, 284, 500)                                        # dos des doigts, côté droit, derrière eux
-        c.curve_to(262, 560, 218, 606, 170, 646)                                        # tranche de la main (côté auriculaire), resserrée (tour 13)
-        c.curve_to(132, 700, 104, 750, 96, 806)
-        c.close_path()
-    piece(c, palm, skin, lw=3.5, shadow=False)
-    c.save(); palm(); c.clip()
-    g = cairo.LinearGradient(0, 490, 0, 720); g.add_color_stop_rgba(0, 0, 0, 0, 0.45); g.add_color_stop_rgba(1, 0, 0, 0, 0)
-    c.set_source(g); c.paint()                                                          # ombre du téléphone sur la paume
-    g = cairo.RadialGradient(250, 280, 60, 250, 280, 300); g.add_color_stop_rgba(0, 0, 0, 0, 0.4); g.add_color_stop_rgba(1, 0, 0, 0, 0)
-    c.set_source(g); c.paint()                                                          # creux entre les doigts, dans l'ombre
-    c.move_to(-60, 730); c.curve_to(-20, 650, 60, 610, 150, 600)
-    c.set_source_rgba(*lit(skin, 0.55), 0.6); c.set_line_width(3); c.stroke()           # ligne de vie
-    c.move_to(-112, 790); c.curve_to(-40, 776, 60, 776, 118, 790)
-    c.set_source_rgba(*lit(skin, 0.6), 0.55); c.set_line_width(2.5); c.stroke()         # pli du poignet
-    c.restore()
-    # le téléphone
-    piece(c, lambda: rrect(c, -PW / 2, -PH / 2, PW, PH, 60), (0.07, 0.07, 0.09), lw=5, shadow=False)
     c.move_to(174, -PH / 2 - 30)                               # tour 15 (Nora G1) : prise à droite, le fil passe à droite de la pastille
     if mode == "reponse":                                     # tour 11 : bras levé vers la lune, le fil retombe vers lui (hors champ, en bas)
         c.curve_to(150, -PH / 2 - 70, 330, -PH / 2 - 40, 330, 700)
@@ -1826,104 +1944,56 @@ def phone_in_hand(c, t, u, mode="notif"):
         c.curve_to(196, -PH / 2 - 70, 300, -PH / 2 - 70, 330, -PH / 2 - 160)   # fil : il part à droite (sous / à côté de la pastille)
         c.curve_to(352, -PH / 2 - 260, 330, -PH / 2 - 420, 300, -1100)          # puis remonte vers le Y sous son menton, hors du texte
     c.set_source_rgba(*INK, 0.85); c.set_line_width(14); c.stroke_preserve(); c.set_source_rgb(0.96, 0.96, 1); c.set_line_width(8); c.stroke()
+    def ecran(c, x_, y_, w_, h_):                              # contenu de l'écran (inchangé), repère = centre du tél
+        g = cairo.LinearGradient(0, -PH / 2, 0, PH / 2)
+        g.add_color_stop_rgb(0, 0.16, 0.08, 0.36); g.add_color_stop_rgb(0.55, 0.42, 0.16, 0.42); g.add_color_stop_rgb(1, 0.95, 0.55, 0.3)
+        c.set_source(g); c.paint()
+        c.set_source_rgba(1, 0.97, 0.88, 0.95); circle(c, 160, -40, 30); c.fill()                          # fond d'écran : lune sur les toits
+        # tour 9 (Nora, gênant) : fond d'écran = vrais toits de zinc (pentes, lucarnes, cheminées), plus de blocs noirs
+        c.move_to(-300, 360); [c.line_to(x_, y_) for (x_, y_) in ((-250, 300), (-150, 300), (-120, 340), (-60, 340), (-60, 262), (-40, 262), (-40, 236), (-26, 236), (-26, 262),
+                                                                   (-10, 262), (-10, 290), (60, 290), (90, 250), (190, 250), (210, 230), (222, 230), (222, 250), (300, 250), (300, 600), (-300, 600))]
+        c.close_path(); c.set_source_rgb(0.1, 0.07, 0.17); c.fill()
+        for (x_, y_) in ((-200, 330), (-100, 372), (120, 290), (190, 300)):                 # lucarnes éclairées
+            rrect(c, x_ - 9, y_ - 12, 18, 22, 4); c.set_source_rgba(1, 0.75, 0.4, 0.75); c.fill()
+        c.move_to(-300, 410); c.line_to(300, 380); c.set_source_rgba(1, 1, 1, 0.08); c.set_line_width(3); c.stroke()
+        c.select_font_face(K.FONT_TITLE, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD if sys.platform == "win32" else cairo.FONT_WEIGHT_NORMAL)
+        c.set_font_size(124); e = c.text_extents(K.HEURE)        # tour 8 (Nora) : l'heure rentre dans l'écran avec de la marge
+        c.move_to(-e.x_advance / 2 - e.x_bearing / 2 + 3, -275 + 5); c.set_source_rgba(0, 0, 0, 0.35); c.show_text(K.HEURE)
+        c.move_to(-e.x_advance / 2 - e.x_bearing / 2, -275); c.set_source_rgb(1, 1, 1); c.show_text(K.HEURE)
+        # tour 9 (Jade, accroche) : un message arrive de A (avatar au bonnet rouge) : « tu dors ? » (message de chat, pas des paroles)
+        pop = 1.0                                                 # tour 15 : le message a déjà été vu en grand (intro_tu_dors)
+        if pop > 0:
+            c.save(); c.translate(0, -165 + 30 * (1 - pop))
+            rrect(c, -234, -86, 468, 172, 40); c.set_source_rgba(1, 1, 1, pop); c.fill()        # tour 12 (Jade) : notif encore plus grosse
+            rrect(c, -234, -86, 468, 172, 40); c.set_source_rgba(0.95, 0.5, 0.2, pop); c.set_line_width(6); c.stroke()   # liseré orange (fil rouge)
+            _avatar(c, -192, 0, 32)                               # tour 11 : la voisine d'en face (fenêtre orange), plus le bonnet de A
+            circle(c, -166, 24, 8); c.set_source_rgb(0.2, 0.85, 0.4); c.fill()
+            c.select_font_face(K.FONT_TITLE, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_NORMAL)
+            e_ = _fit_font(c, "tu dors ?", 100, 362); c.move_to(-138, -e_.y_bearing / 2 - 2); c.set_source_rgba(0.02, 0.01, 0.05, pop); c.show_text("tu dors ?")   # tour 15 : encore plus gros
+            c.restore()
+        # lecteur de musique : pochette, barre de progression, boutons (aucun texte)
+        piece(c, lambda: rrect(c, -205, 0, 410, 190, 34), (0.12, 0.08, 0.2), lw=0.01, shadow=False)
+        c.set_source_rgba(1, 1, 1, 0.12); rrect(c, -205, 0, 410, 190, 34); c.fill()
+        g2 = cairo.LinearGradient(-180, 25, -80, 105); g2.add_color_stop_rgb(0, 0.95, 0.5, 0.3); g2.add_color_stop_rgb(1, 0.5, 0.2, 0.7)
+        rrect(c, -180, 25, 90, 90, 14); c.set_source(g2); c.fill()
+        b = fv(BASS, t)
+        for i in range(14):                                       # petit égaliseur qui bat
+            hh = 12 + 50 * abs(math.sin(i * 1.7 + t * 6)) * (0.4 + 0.6 * b)
+            rrect(c, -64 + i * 17, 70 - hh / 2, 10, hh, 4); c.set_source_rgba(1, 1, 1, 0.85); c.fill()
+        rrect(c, -180, 140, 360, 8, 4); c.set_source_rgba(1, 1, 1, 0.3); c.fill()
+        rrect(c, -180, 140, 360 * (0.3 + 0.5 * u), 8, 4); c.set_source_rgb(1, 1, 1); c.fill()
+        for (bx, ww) in ((-11, 8), (5, 8)):                       # pause
+            rrect(c, bx, 158, ww, 24, 2); c.set_source_rgb(1, 1, 1); c.fill()
+        if mode == "reponse":
+            _chat_screen(c, t, u, PW, PH)
+        c.set_source_rgba(0, 0, 0, 1 - on); c.paint()           # écran encore éteint
+        c.save(); c.set_operator(cairo.OPERATOR_ADD)             # reflet sur la vitre
+        g3 = cairo.LinearGradient(-PW / 2, -PH / 2, PW / 2, PH / 2); g3.add_color_stop_rgba(0, 1, 1, 1, 0.1); g3.add_color_stop_rgba(0.4, 1, 1, 1, 0)
+        rrect(c, -PW / 2 + 18, -PH / 2 + 18, PW - 36, PH - 36, 46); c.set_source(g3); c.fill(); c.restore()
+    # plan final (reponse) : il lève le tél de la main droite -> le pouce se pose à droite, dans le vide à côté du selfie
+    # de la voisine (avec le pouce à gauche, il cachait son visage)
+    MN.main_tel_pov(c, 0, 0, PW, PH, skin, gauche=(mode != "reponse"), ecran=ecran, lw=3.6, r=60)
     piece(c, lambda: rrect(c, 160, -PH / 2 - 44, 28, 46, 6), (0.95, 0.95, 0.97), lw=3, shadow=False)          # prise jack, en haut
-    c.save(); rrect(c, -PW / 2 + 18, -PH / 2 + 18, PW - 36, PH - 36, 46); c.clip()
-    g = cairo.LinearGradient(0, -PH / 2, 0, PH / 2)
-    g.add_color_stop_rgb(0, 0.16, 0.08, 0.36); g.add_color_stop_rgb(0.55, 0.42, 0.16, 0.42); g.add_color_stop_rgb(1, 0.95, 0.55, 0.3)
-    c.set_source(g); c.paint()
-    c.set_source_rgba(1, 0.97, 0.88, 0.95); circle(c, 160, -40, 30); c.fill()                          # fond d'écran : lune sur les toits
-    # tour 9 (Nora, gênant) : fond d'écran = vrais toits de zinc (pentes, lucarnes, cheminées), plus de blocs noirs
-    c.move_to(-300, 360); [c.line_to(x_, y_) for (x_, y_) in ((-250, 300), (-150, 300), (-120, 340), (-60, 340), (-60, 262), (-40, 262), (-40, 236), (-26, 236), (-26, 262),
-                                                               (-10, 262), (-10, 290), (60, 290), (90, 250), (190, 250), (210, 230), (222, 230), (222, 250), (300, 250), (300, 600), (-300, 600))]
-    c.close_path(); c.set_source_rgb(0.1, 0.07, 0.17); c.fill()
-    for (x_, y_) in ((-200, 330), (-100, 372), (120, 290), (190, 300)):                 # lucarnes éclairées
-        rrect(c, x_ - 9, y_ - 12, 18, 22, 4); c.set_source_rgba(1, 0.75, 0.4, 0.75); c.fill()
-    c.move_to(-300, 410); c.line_to(300, 380); c.set_source_rgba(1, 1, 1, 0.08); c.set_line_width(3); c.stroke()
-    c.select_font_face(K.FONT_TITLE, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD if sys.platform == "win32" else cairo.FONT_WEIGHT_NORMAL)
-    c.set_font_size(124); e = c.text_extents(K.HEURE)        # tour 8 (Nora) : l'heure rentre dans l'écran avec de la marge
-    c.move_to(-e.x_advance / 2 - e.x_bearing / 2 + 3, -275 + 5); c.set_source_rgba(0, 0, 0, 0.35); c.show_text(K.HEURE)
-    c.move_to(-e.x_advance / 2 - e.x_bearing / 2, -275); c.set_source_rgb(1, 1, 1); c.show_text(K.HEURE)
-    # tour 9 (Jade, accroche) : un message arrive de A (avatar au bonnet rouge) : « tu dors ? » (message de chat, pas des paroles)
-    pop = 1.0                                                 # tour 15 : le message a déjà été vu en grand (intro_tu_dors)
-    if pop > 0:
-        c.save(); c.translate(0, -165 + 30 * (1 - pop))
-        rrect(c, -234, -86, 468, 172, 40); c.set_source_rgba(1, 1, 1, pop); c.fill()        # tour 12 (Jade) : notif encore plus grosse
-        rrect(c, -234, -86, 468, 172, 40); c.set_source_rgba(0.95, 0.5, 0.2, pop); c.set_line_width(6); c.stroke()   # liseré orange (fil rouge)
-        _avatar(c, -192, 0, 32)                               # tour 11 : la voisine d'en face (fenêtre orange), plus le bonnet de A
-        circle(c, -166, 24, 8); c.set_source_rgb(0.2, 0.85, 0.4); c.fill()
-        c.select_font_face(K.FONT_TITLE, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_NORMAL)
-        e_ = _fit_font(c, "tu dors ?", 100, 362); c.move_to(-138, -e_.y_bearing / 2 - 2); c.set_source_rgba(0.02, 0.01, 0.05, pop); c.show_text("tu dors ?")   # tour 15 : encore plus gros
-        c.restore()
-    # lecteur de musique : pochette, barre de progression, boutons (aucun texte)
-    piece(c, lambda: rrect(c, -205, 0, 410, 190, 34), (0.12, 0.08, 0.2), lw=0.01, shadow=False)
-    c.set_source_rgba(1, 1, 1, 0.12); rrect(c, -205, 0, 410, 190, 34); c.fill()
-    g2 = cairo.LinearGradient(-180, 25, -80, 105); g2.add_color_stop_rgb(0, 0.95, 0.5, 0.3); g2.add_color_stop_rgb(1, 0.5, 0.2, 0.7)
-    rrect(c, -180, 25, 90, 90, 14); c.set_source(g2); c.fill()
-    b = fv(BASS, t)
-    for i in range(14):                                       # petit égaliseur qui bat
-        hh = 12 + 50 * abs(math.sin(i * 1.7 + t * 6)) * (0.4 + 0.6 * b)
-        rrect(c, -64 + i * 17, 70 - hh / 2, 10, hh, 4); c.set_source_rgba(1, 1, 1, 0.85); c.fill()
-    rrect(c, -180, 140, 360, 8, 4); c.set_source_rgba(1, 1, 1, 0.3); c.fill()
-    rrect(c, -180, 140, 360 * (0.3 + 0.5 * u), 8, 4); c.set_source_rgb(1, 1, 1); c.fill()
-    for (bx, ww) in ((-11, 8), (5, 8)):                       # pause
-        rrect(c, bx, 158, ww, 24, 2); c.set_source_rgb(1, 1, 1); c.fill()
-    if mode == "reponse":
-        _chat_screen(c, t, u, PW, PH)
-    c.set_source_rgba(0, 0, 0, 1 - on); c.paint()               # écran encore éteint
-    c.restore()
-    c.save(); c.set_operator(cairo.OPERATOR_ADD)                 # reflet sur la vitre
-    g3 = cairo.LinearGradient(-PW / 2, -PH / 2, PW / 2, PH / 2); g3.add_color_stop_rgba(0, 1, 1, 1, 0.1); g3.add_color_stop_rgba(0.4, 1, 1, 1, 0)
-    rrect(c, -PW / 2 + 18, -PH / 2 + 18, PW - 36, PH - 36, 46); c.set_source(g3); c.fill(); c.restore()
-    # 4 doigts distincts enroulés sur la tranche droite : on voit la 2e phalange qui dépasse de la tranche et le bout du doigt
-    # replié sur le bord de l'écran (ongle). Index le plus haut, auriculaire le plus petit, sous le bas du téléphone.
-    # tour 11 (Nora G9) : doigts de longueurs et largeurs variées, le bout s'arrête sur le bord du téléphone (plus sur l'écran)
-    # tour 13 (Nora G4) : longueurs nettement différentes (majeur le plus long, auriculaire court) et dos de doigt qui
-    # dépasse plus ou moins de la tranche (ox) : on ne lit plus une pile de quatre doigts identiques
-    # tour 15 (Nora G2) : doigts ALLONGÉS et ARRONDIS (gélules), la base ronde rentre dans la paume (plus de bout coupé net),
-    # le bout arrondi passe sur le bord de l'écran ; auriculaire de taille normale (~80 % des autres), légère pente.
-    c.save()
-    # tour 16 (Nora G4) : dos de la main charnu et continu, qui redescend dans la tranche de la paume jusqu'au poignet
-    def back_hand():
-        c.move_to(248, 104); c.curve_to(322, 118, 356, 300, 322, 446); c.curve_to(302, 510, 262, 566, 214, 606); c.line_to(248, 500); c.close_path()
-    back_hand(); c.set_source_rgb(*lit(skin, 0.84)); c.fill()
-    c.move_to(248, 104); c.curve_to(322, 118, 356, 300, 322, 446); c.curve_to(302, 510, 262, 566, 214, 606)
-    c.set_source_rgb(*INK); c.set_line_width(3.5); c.stroke()                           # contour extérieur seulement
-    c.restore()
-    for i, (fy, fw, tip, base) in enumerate(((150, 54, 196, 298), (232, 58, 182, 302), (316, 55, 190, 300), (394, 46, 206, 292))):
-        dy = 8                                                                          # le bout est un peu plus bas que la base
-        ang = math.atan2(dy, tip - base)
-        L = math.hypot(tip - base, dy)
-        def finger(fy=fy, fw=fw, base=base, L=L, ang=ang):
-            c.save(); c.translate(base, fy - dy / 2); c.rotate(ang)
-            r_ = fw / 2
-            c.new_sub_path()
-            c.arc(0, 0, r_, math.pi / 2, 3 * math.pi / 2)                                # base ronde (dans la paume)
-            rt = r_ * 0.76                                                               # tour 16 (Nora G4) : bout plus fin et bien rond
-            c.line_to(L - rt, -rt)
-            c.arc(L - rt, 0, rt, -math.pi / 2, math.pi / 2)                              # bout arrondi (sur l'écran)
-            c.close_path(); c.restore()
-        piece(c, finger, lit(skin, 1.0 - 0.04 * i), lw=3, shadow=False)
-        c.save(); finger(); c.clip()
-        for jx in (262, 288):                                                            # articulations (bord de la tranche, 2e phalange)
-            c.move_to(jx, fy - fw / 2); c.curve_to(jx - 4, fy - 6, jx - 4, fy + 6, jx, fy + fw / 2)
-        c.set_source_rgba(*lit(skin, 0.55), 0.6); c.set_line_width(2.4); c.stroke()
-        g = cairo.LinearGradient(0, fy - fw / 2, 0, fy + fw / 2); g.add_color_stop_rgba(0, 1, 0.9, 0.8, 0.12); g.add_color_stop_rgba(1, 0, 0, 0, 0.22)
-        c.set_source(g); c.paint()                                                       # volume (dessus éclairé, dessous dans l'ombre)
-        c.restore()
-        piece(c, lambda fy=fy, fw=fw, tip=tip: ell(c, tip + fw * 0.3, fy + dy * 0.4, fw * 0.18, fw * 0.22), lit(skin, 1.35, 0.06), lw=1.6, shadow=False)   # ongle
-    # pouce : base charnue (éminence) à gauche sous le téléphone, puis le pouce qui remonte le long de la tranche gauche
-    def thumb():
-        c.move_to(-150, 720)
-        c.curve_to(-250, 690, -312, 600, -300, 500)                     # éminence du pouce, bien ronde
-        c.curve_to(-292, 420, -276, 340, -252, 280)                     # pouce le long de la tranche
-        c.curve_to(-240, 248, -206, 244, -200, 276)                     # bout du pouce, replié sur le bord de l'écran
-        c.curve_to(-196, 320, -214, 400, -222, 470)
-        c.curve_to(-226, 540, -200, 600, -150, 640)
-        c.close_path()
-    piece(c, thumb, lit(skin, 1.04), lw=3.2, shadow=False)
-    piece(c, lambda: ell(c, -214, 290, 12, 22, 0.15), lit(skin, 1.35, 0.06), lw=1.6, shadow=False)   # ongle du pouce
-    c.move_to(-262, 420); c.curve_to(-248, 430, -232, 432, -222, 428)
-    c.set_source_rgba(*lit(skin, 0.55), 0.7); c.set_line_width(2.4); c.stroke()          # pli de l'articulation du pouce
 
 
 def _tag(name, f):

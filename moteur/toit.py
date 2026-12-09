@@ -23,6 +23,7 @@ import cairo
 import solo as S
 import parking as K
 import persos as PS
+import mains as MN                                      # 9 déc. : mains communes (poses : relax, poing, tél, clope)
 from parking import W, H, INK, piece, circle, ell, rrect, limb, glow, lit, fv, BASS, ease
 
 WW, WH = 2400, 2700
@@ -581,21 +582,76 @@ def nod_amt(t):
     return math.exp(-ph * 5) * (1.0 if idx % 2 == 0 else 0.55)
 
 
-def draw_hand_t(c, x, y, skin, sx=1, r=24, curl=1.0):
-    """Main papier découpé lisible : paume, quatre doigts repliés (phalanges visibles), pouce côté intérieur."""
-    dark = lit(skin, 0.62)
-    piece(c, lambda: ell(c, x - sx * r * 0.78, y - r * 0.12, r * 0.3, r * 0.58, -sx * 0.55), lit(skin, 0.93), lw=2.4, shadow=False)   # pouce
-    piece(c, lambda: rrect(c, x - r * 0.82, y - r * 0.95, r * 1.64, r * 1.45, r * 0.55), skin, lw=2.8, shadow=False)                 # paume
-    fw = r * 0.4
-    for k in range(4):                                                                                                                 # doigts repliés
-        fx = x - r * 0.62 + k * fw * 1.02
-        fl = r * (0.5 + 0.12 * (1 - abs(k - 1.5) / 1.5)) * curl
-        piece(c, lambda fx=fx, fl=fl: rrect(c, fx - fw * 0.5, y + r * 0.3, fw, fl, fw * 0.48), lit(skin, 0.97), lw=2.2, shadow=False)
-    c.move_to(x - r * 0.75, y + r * 0.32); c.line_to(x + r * 0.85, y + r * 0.32)
-    c.set_source_rgba(*dark, 0.55); c.set_line_width(1.8); c.stroke()
+# ============================================================================ mains (9 déc. : bibliothèque commune mains.py)
+# Plus de « moufles » : toutes les mains passent par mains.py (repère : poignet, +x vers les doigts, size = poignet -> bout du majeur).
+# (x, y) donnés par persos / toit = bout de l'avant-bras (fin de manche) : on y met le poignet, et l'orientation vient du coude.
+HAND_K = 3.5                                            # size de la main = r * HAND_K (r = 24 -> 84 : paume ~ largeur de la manche)
+
+
+def _ang(a, b):
+    return math.atan2(b[1] - a[1], b[0] - a[0])
+
+
+def _mir(ang, want):
+    """mirror à passer à mains.py pour que le pouce (côté -y local) parte vers la direction `want`."""
+    tx, ty = math.sin(ang), -math.cos(ang)
+    return tx * want[0] + ty * want[1] < 0
+
+
+def _fwd(p, ang, d):
+    return (p[0] + d * math.cos(ang), p[1] + d * math.sin(ang))
+
+
+def draw_hand_t(c, x, y, skin, sx=1, r=24, curl=1.0, el=None, ang=None, thumb=None, pli=0.3):
+    """Main détendue vue de dos (mains.main_relax). (x, y) = bout de la manche.
+    el = coude (donne l'axe de l'avant-bras) ; sans coude ni ang : bras qui pend (doigts vers le bas).
+    thumb = direction voulue du pouce (par défaut : vers le milieu du corps, -sx). pli = flexion des doigts (0 tendu, 1 poing)."""
+    if ang is None:
+        ang = _ang(el, (x, y)) if el is not None else math.pi / 2
+    size = r * HAND_K
+    MN.main_relax(c, _fwd((x, y), ang, -0.04 * size), ang, size, skin, _mir(ang, thumb or (-sx, 0)), curl=pli)
 
 
 PS.draw_hand = draw_hand_t                              # les mains dessinées ailleurs dans persos (sac, etc.) prennent aussi la nouvelle main
+
+
+def _vape_obj(c):
+    """Vape « pod » dans le repère de main_poing (axe = y local, embout vers -y), même look que vape_pod."""
+    L, Wd = 84.0, 22.0
+    c.translate(58, -20)
+    g = cairo.LinearGradient(-Wd / 2, 0, Wd / 2, 0)
+    g.add_color_stop_rgb(0, 0.86, 0.88, 0.94); g.add_color_stop_rgb(0.45, 0.62, 0.65, 0.74); g.add_color_stop_rgb(1, 0.36, 0.38, 0.46)
+    piece(c, lambda: rrect(c, -Wd / 2, -L / 2 + 16, Wd, L - 16, 8), g, lw=3, shadow=False)             # corps alu
+    c.rectangle(-Wd / 2, -L / 2 + 30, Wd, 8); c.set_source_rgb(1, 0.5, 0.16); c.fill()                 # liseré orange
+    piece(c, lambda: rrect(c, -7, -L / 2, 14, 20, 5), (0.1, 0.1, 0.13), lw=2.6, shadow=False)          # embout
+    c.move_to(-Wd / 2 + 4, -L / 2 + 22); c.line_to(-Wd / 2 + 4, L / 2 - 8); c.set_source_rgba(1, 1, 1, 0.7); c.set_line_width(3); c.stroke()   # reflet
+    c.save(); c.set_operator(cairo.OPERATOR_ADD); glow(c, 0, -L / 2 + 44, 14, (0.4, 0.95, 1), 0.8); c.restore()
+    circle(c, 0, -L / 2 + 44, 3.2); c.set_source_rgb(0.7, 1, 1); c.fill()                             # LED
+
+
+VAPE_ANG, TEND_DANG = -2.15, -0.4
+
+
+def vape_main(c, hd, ang, skin, size=84, mirror=False):
+    """Vape serrée dans le poing (mains.main_poing) : doigts enroulés devant, embout qui dépasse en haut."""
+    MN.main_poing(c, hd, ang, size, skin, mirror, objet=_vape_obj, ow=22)
+    tip = MN._to_world(hd, ang, size, mirror, (58, -62))
+    c.save(); c.set_operator(cairo.OPERATOR_ADD); glow(c, tip[0], tip[1], 34, (0.4, 0.85, 1), 0.16); c.restore()
+
+
+def clope_main(c, hd, ang, skin, t, size=84, mirror=True, drift=2.4, soft=True, smoke=True):
+    """Clope coincée entre index et majeur près du filtre (mains.main_clope), braise + fumée de cig_t accrochées au bout."""
+    b = MN.main_clope(c, hd, ang, size, skin, mirror, t, longueur=64, pente=-0.12)
+    if smoke:
+        braise_fumee(c, b, t, drift, soft)
+    return b
+
+
+def clope_wrist_for_mouth(mouth, ang, size=84, mirror=True):
+    """Position du poignet pour que le filtre (bout côté paume, local (70, 7)) soit sur les lèvres."""
+    o = MN._to_world((0, 0), ang, size, mirror, (72, 7))
+    return (mouth[0] - o[0], mouth[1] - o[1])
+
 
 
 def soft_vape_cloud(c, x, y, t, seed, k=1.0):
@@ -629,6 +685,11 @@ def cig_t(c, a, b, t, leaf=False, drift=1.0, soft=False):
     c.rectangle(L - 8, -5.5, 8, 11); c.set_source_rgb(0.4, 0.38, 0.38); c.fill()
     c.rectangle(L - 4, -5.5, 4, 11); c.set_source_rgb(1, 0.5, 0.12); c.fill()
     c.restore()
+    braise_fumee(c, b, t, drift, soft)
+
+
+def braise_fumee(c, b, t, drift=1.0, soft=False):
+    """Braise qui rougeoie + fumée (ruban + volutes) depuis le bout b (séparé de cig_t le 9 déc. pour main_clope)."""
     big = CUR_SHOT == "W"                                                          # v24 : plan large : braise plus grosse
     c.save(); c.set_operator(cairo.OPERATOR_ADD); glow(c, b[0], b[1], 62 if big else 40, (1, 0.45, 0.1), 0.95 if big else 0.85); c.restore()   # v23 : braise qui rougeoie
     glow(c, b[0], b[1], 20 if big else 14, (1, 0.7, 0.3), 0.95)
@@ -683,10 +744,9 @@ def phone_back(c, h, skin, t):
     c.save(); c.set_operator(cairo.OPERATOR_ADD)                                    # lumière de l'écran qui déborde sur la tranche du haut
     c.move_to(x - 22, y - 57); c.line_to(x + 22, y - 57); c.set_source_rgba(0.55, 0.7, 1, 0.7); c.set_line_width(3); c.stroke()
     c.restore()
-    for sx in (-1, 1):                                                              # mains sur les côtés, doigts qui passent sur le dos
-        draw_hand_t(c, x + sx * 34, y + 14, skin, sx, 22)
-        for k in range(2):
-            piece(c, lambda k=k, sx=sx: rrect(c, x + sx * 22 - 8, y - 8 + k * 16, 16, 12, 5), lit(skin, 0.96), lw=2, shadow=False)
+    for sx in (-1, 1):                                                              # 9 déc. : une main de chaque côté, paume contre le dos, doigts posés sur la coque
+        a_ = math.atan2(-0.35, -sx)
+        MN.main_relax(c, (x + sx * 46, y + 34), a_, 64, skin, _mir(a_, (0, 1)), curl=0.2)
 
 
 def bag_t(c, kind, fit):
@@ -834,6 +894,7 @@ def person_t(c, p, t, shade=1.0, legs=True):
     SH = {-1: (-94 - bulk * 0.8, -440), 1: (94 + bulk * 0.8, -440)}
     L1, L2 = 114, 108
     front_fore, hands, uppers, outer_segs = [], {}, [], []
+    elbows = {}                                                  # 9 déc. : coude de chaque bras (axe de l'avant-bras -> orientation de la main)
     for sx in (-1, 1):
         mode, tg = q["arms"][sx]
         raised = False
@@ -861,6 +922,7 @@ def person_t(c, p, t, shade=1.0, legs=True):
         if p.get("skip_arm") == sx:                              # bras posé sur la cuisse (fini dans seated_ledge) : coude dehors fixe
             el = (sx * (122 + bulk), -362)
         uppers.append((SH[sx], el, sw[0], sw[1]))
+        elbows[sx] = el
         fore = (el, hd, sw[1], sw[2])
         inside = abs(hd[0]) < 98 + bulk and hd[1] > -480
         if mode == "poche" or inside or raised:
@@ -997,7 +1059,10 @@ def person_t(c, p, t, shade=1.0, legs=True):
         if q["prop"] == "tel":
             hands[sx] = hd
             continue
-        draw_hand_t(c, hd[0], hd[1], skin, sx)
+        if mode == "tend":                                                      # 9 déc. : main tendue vers la vape : ouverte, de côté, à côté du poing du pote (pas par-dessus)
+            draw_hand_t(c, hd[0], hd[1], skin, sx, ang=_ang(elbows[sx], hd) + TEND_DANG * sx, thumb=(-sx, -0.3), pli=0.45)
+        else:
+            draw_hand_t(c, hd[0], hd[1], skin, sx, el=elbows[sx], pli=0.35)    # 9 déc. : main dans l'axe de l'avant-bras
         hands[sx] = hd
     if outfit == "sweat" and not back and any(m == "poche" for (_, m, _, _) in front_fore):
         piece(c, pocket, lit(fit, 0.95), lw=2.6, shadow=False)
@@ -1010,16 +1075,13 @@ def person_t(c, p, t, shade=1.0, legs=True):
         phone_back(c, h, skin, t)
     elif pr in ("vape", "clope", "roulee") and 1 in hands and hands[1][1] > -455:
         h = hands[1]
-        if pr == "vape":
-            vape_pod(c, (h[0], h[1] - 4), (h[0] + 6, h[1] - 80), t)
-        else:
-            cig_t(c, (h[0] - 2, h[1] - 6), (h[0] + 52, h[1] - 22), t)
-        draw_hand_t(c, h[0], h[1], skin, 1)
-        if pr == "vape":                                                        # v16 : pouce refermé sur la vape (elle est tenue, pas posée à côté)
-            piece(c, lambda: ell(c, h[0] + 2, h[1] - 26, 9, 13, 0.3), lit(skin, 0.95), lw=2.2, shadow=False)
-    elif pr == "tel_oreille" and 1 in hands:
-        piece(c, lambda: rrect(c, hands[1][0] - 26, hands[1][1] - 46, 34, 78, 8), (0.12, 0.12, 0.15), lw=2.5, shadow=False)
-        draw_hand_t(c, hands[1][0], hands[1][1], skin, 1)
+        if pr == "vape":                                                        # 9 déc. : vape serrée dans le poing, doigts enroulés devant (plus de main posée à côté)
+            vape_main(c, h, VAPE_ANG, skin, mirror=True)                       # poing au-dessus du poignet, embout tendu vers celui qui rit
+        else:                                                                   # 9 déc. : clope entre index et majeur, qui dépasse du dos de la main
+            clope_main(c, h, _ang(elbows[1], h) - 0.5, skin, t, mirror=False, drift=1.0, soft=False)
+    elif pr == "tel_oreille" and 1 in hands:                                    # 9 déc. : tél plaqué contre l'oreille, main derrière, doigts sur le dos
+        piece(c, lambda: rrect(c, hands[1][0] - 20, hands[1][1] - 46, 40, 86, 9), (0.12, 0.12, 0.15), lw=2.5, shadow=False)
+        MN.main_relax(c, (hands[1][0] + 2, hands[1][1] + 58), -math.pi / 2 - 0.08, 74, skin, _mir(-math.pi / 2 - 0.08, (-1, 0)), curl=0.1)
     # ---------- tête
     R, hx, hy = 64, 0, -566
     hk_ = p.get("head_k", 0.9)                                                 # v21 : tête un peu plus petite (Jade : grosse tête / torse)
@@ -1075,11 +1137,13 @@ def person_t(c, p, t, shade=1.0, legs=True):
     c.restore()
     if pr in ("vape", "clope", "roulee") and 1 in hands and hands[1][1] <= -455:      # main à la bouche, devant le visage
         h = hands[1]
-        if pr == "vape":
-            vape_pod(c, (h[0] - 4, h[1] - 8), (16, -526), t)                   # v11 : vape lisible, du poing jusqu'au coin de la bouche
-        else:
-            cig_t(c, (14, -530), (h[0] + 36, h[1] - 8), t)
-        draw_hand_t(c, h[0], h[1], skin, 1)
+        if pr == "vape":                                                        # 9 déc. : vape dans le poing, embout au coin de la bouche
+            a_ = _ang((16, -526), h) - math.pi / 2
+            o_ = MN._to_world((0, 0), a_, 84, False, (58, -62))
+            vape_main(c, (16 - o_[0], -526 - o_[1]), a_, skin)
+        else:                                                                   # 9 déc. : filtre aux lèvres, clope entre index et majeur
+            a_ = -1.75
+            clope_main(c, clope_wrist_for_mouth((14, -530), a_), a_, skin, t, mirror=True, drift=1.0, soft=False)
     if p.get("phone_hand") and -1 in hands and not back:
         ph_ = hands[-1]
         tilt_ = q["tilt"] + p.get("head_lean", 0.0)
@@ -1116,8 +1180,8 @@ def person_t(c, p, t, shade=1.0, legs=True):
         c.set_operator(cairo.OPERATOR_ADD)
         rrect(c, -23, -41, 46, 82, 10); c.set_source_rgba(0.55, 0.6, 1, 0.55); c.set_line_width(3); c.stroke()
         c.restore()
-        draw_hand_t(c, ph_[0] + 4, ph_[1] + 14, skin, -1)
-        piece(c, lambda: ell(c, ph_[0] + 22, ph_[1] - 8, 8, 16, -0.3), lit(skin, 0.95), lw=2.4, shadow=False)      # pouce sur le bord
+        # 9 déc. : la main enserre le bas du tél (paume derrière, doigts enroulés devant, pouce côté écran)
+        MN.main_poing(c, MN._to_world((ph_[0], ph_[1] - 14), -0.25, 100, False, (-58 * 0.76, 22)), -0.25, 76, skin, False, objet=None, ow=58)
     c.restore(); c.restore()
     if q["prop"] in ("vape", "clope") and p["role"] in ("vaper", "balcon"):
         soft_vape_cloud(c, p.get("x", 0) + 10 * s, p.get("y", 0) - 535 * s, t, p["seed"], s)
@@ -1144,7 +1208,9 @@ def person_profile_t(c, p, t, shade=1.0, legs=True):
             c.move_to(hip[0] - 4, hip[1] + 6); c.curve_to(knee[0] - 10, knee[1] - 40, knee[0] - 8, knee[1], knee[0] - 10, knee[1] + 10)
             c.curve_to(knee[0] - 14, knee[1] + 50, hem[0] - 18, hem[1] - 40, hem[0] - 16, hem[1] - 6)
             c.set_source_rgba(*ACCENTS.get(p["stripe"], (1, 1, 1)), 0.9); c.set_line_width(5); c.stroke()
+    M_body = c.get_matrix()                                              # 9 déc. : repère du corps (pour retrouver la bouche depuis le bras)
     c.save(); c.translate(0, -262 + bob); c.rotate(0.035 + q["lean"] * 0.5 + p.get("prof_lean", 0.0)); c.translate(0, 262 - bob)
+    M_torso = c.get_matrix()
     if p.get("prof_far"):                                                # v16 : bras arrière sur mesure (assis de profil), un ton plus sombre
         fel, fhd = p["prof_far"]
         fseg = [((-4, -440), fel, 50, 46), (fel, fhd, 46, 40)]
@@ -1154,32 +1220,13 @@ def person_profile_t(c, p, t, shade=1.0, legs=True):
         c.move_to(fel[0] + 16, fel[1] - 14); c.curve_to(fel[0] + 6, fel[1] - 2, fel[0] + 8, fel[1] + 8, fel[0] + 18, fel[1] + 16)   # pli du creux du coude
         c.set_source_rgba(0, 0, 0, 0.45); c.set_line_width(3); c.stroke()
         if p.get("prof_far_hand") == "knee":                             # v20 : main lointaine posée sur le genou (devant, pas dans le dos)
-            draw_hand_t(c, fhd[0], fhd[1], lit(skin, 0.82), 1, 21)
+            draw_hand_t(c, fhd[0], fhd[1], lit(skin, 0.82), 1, 21, ang=_ang(fel, fhd) + 0.45, thumb=(0, -1), pli=0.45)   # 9 déc. : main posée sur le genou, doigts qui tombent devant
         elif p.get("prof_far_hand"):                                     # v17 : main posée À PLAT sur la couvertine (paume, doigts vers l'arrière)
             c.save(); c.translate(fhd[0] - 6, fhd[1] + 22); c.scale(1, 0.22); glow(c, 0, 0, 46, (0, 0, 0), 0.7); c.restore()
             hs = lit(skin, 0.8)
             x_, y_ = fhd
 
-            def mitt():                                                  # v18 : main d'un seul tenant (moufle) : poignet, dos de la main, doigts serrés, pouce collé
-                c.new_sub_path()
-                c.move_to(x_ + 20, y_ - 6)
-                c.curve_to(x_ + 14, y_ - 22, x_ - 6, y_ - 26, x_ - 16, y_ - 14)          # dos de la main (jointures)
-                c.curve_to(x_ - 28, y_ - 8, x_ - 40, y_ + 2, x_ - 46, y_ + 12)           # doigts serrés qui descendent vers la couvertine
-                c.curve_to(x_ - 50, y_ + 18, x_ - 48, y_ + 23, x_ - 40, y_ + 23)         # bout des doigts arrondi
-                c.line_to(x_ + 18, y_ + 23)                                              # à plat sur la couvertine
-                c.curve_to(x_ + 24, y_ + 14, x_ + 24, y_ + 2, x_ + 20, y_ - 6)
-                c.close_path()
-            piece(c, mitt, hs, lw=2.8, shadow=False)
-            c.save(); mitt(); c.clip()
-            g_ = cairo.LinearGradient(0, y_ - 24, 0, y_ + 23)
-            g_.add_color_stop_rgba(0, 1, 0.82, 0.6, 0.22); g_.add_color_stop_rgba(0.6, 0, 0, 0, 0); g_.add_color_stop_rgba(1, 0, 0, 0.05, 0.22)
-            c.set_source(g_); c.paint(); c.restore()
-            for k_ in range(3):                                          # trois petites encoches au bout : on lit des doigts, sans bâtonnets
-                fx_ = x_ - 30 - k_ * 5
-                c.move_to(fx_, y_ + 2 + k_ * 5); c.line_to(fx_ + 8, y_ + 8 + k_ * 4)
-            c.set_source_rgba(0, 0, 0, 0.3); c.set_line_width(2); c.stroke()
-            c.move_to(x_ - 6, y_ + 4); c.curve_to(x_ - 2, y_ + 12, x_ + 6, y_ + 16, x_ + 14, y_ + 16)   # pouce collé le long de la main (un trait)
-            c.set_source_rgba(0, 0, 0, 0.3); c.set_line_width(2.4); c.stroke()
+            MN.main_relax(c, (x_ + 16, y_ + 6), math.pi - 0.12, 74, hs, _mir(math.pi - 0.12, (0, 1)), curl=0.12)   # 9 déc. : main à plat (mains.py), doigts vers l'arrière
     else:
         chain(c, [((-4, -440), (-12, -350), 50, 46), ((-12, -350), (8, -290), 46, 40)], far_)
     outfit = p.get("outfit", "sweat")
@@ -1235,6 +1282,15 @@ def person_profile_t(c, p, t, shade=1.0, legs=True):
         rest_h = (66, -388) if role == "clope" else (44, -306); mouth_h = (52, -522)   # v23 : clope à hauteur de poitrine, devant lui (braise sur le vide, plus contre le torse)
         hd = (rest_h[0] + (mouth_h[0] - rest_h[0]) * up, rest_h[1] + (mouth_h[1] - rest_h[1]) * up)
         el = (20 - 8 * up, -352 + 10 * up) if role != "clope" else (14, -336)
+        # 9 déc. : la main monte jusqu'à mettre le FILTRE aux lèvres (bouche retrouvée dans le repère de la tête)
+        c.save(); c.set_matrix(M_body); c.translate(238 * math.sin(p.get("prof_lean", 0.0)), 0)
+        c.translate(0, -500 + bob); c.rotate(q["tilt"] * 0.6 + p.get("prof_tilt", 0.0)); c.scale(p.get("head_k", 0.85), p.get("head_k", 0.85)); c.translate(0, 500 - bob)
+        mouth_d = c.user_to_device(62, -527); c.restore()
+        mouth_u = c.device_to_user(*mouth_d)
+        CL_ANG = (-1.75, -1.62)                                          # angle de la main : au repos (doigts vers le haut) / à la bouche
+        cl_ang = CL_ANG[0] + (CL_ANG[1] - CL_ANG[0]) * up
+        wm = clope_wrist_for_mouth(mouth_u, CL_ANG[1])
+        hd = (rest_h[0] + (wm[0] - rest_h[0]) * up, rest_h[1] + (wm[1] - rest_h[1]) * up)
     elif p.get("prof_arm"):
         el, hd = p["prof_arm"]
     elif role == "talker":
@@ -1253,11 +1309,11 @@ def person_profile_t(c, p, t, shade=1.0, legs=True):
         pass
     if p.get("prof_hand") and not p.get("prof_hand_late"):
         p["prof_hand"](c, hd, q, skin)
-    elif role not in ("listen2", "laugher", "listener") and not hand_at_mouth:
-        draw_hand_t(c, hd[0], hd[1], skin, 1)
-    if role in ("clope", "vaper") and not hand_at_mouth:                 # v15 : clope pincée entre index et majeur (doigt repassé par-dessus)
-        cig_t(c, (hd[0] - 2, hd[1] + 12), (hd[0] + 44, hd[1] - 34) if role == "clope" else (hd[0] + 60, hd[1] + 2), t, drift=2.4, soft=True)   # v23 : clope un peu relevée   # v22 : la fumée part devant, dans le vide entre les deux (plus sur le torse)
-        piece(c, lambda: rrect(c, hd[0] - 6, hd[1] + 6, 14, 17, 6.5), lit(skin, 0.97), lw=2.2, shadow=False)
+    elif role in ("clope", "vaper"):                                     # 9 déc. : clope entre index et majeur près du filtre (mains.main_clope), dépasse du dos de la main
+        if not hand_at_mouth:
+            clope_main(c, hd, cl_ang, skin, t, drift=2.4, soft=True)
+    elif role not in ("listen2", "laugher", "listener"):
+        draw_hand_t(c, hd[0], hd[1], skin, 1, el=el, ang=_ang(el, hd) - 0.3, thumb=(0, -1), pli=0.3)   # 9 déc. : main qui accompagne le geste, pouce en haut
     c.restore()
     # ---------- tête de profil
     c.save(); c.translate(238 * math.sin(p.get("prof_lean", 0.0)), 0)                # v16 : la tête suit le buste penché
@@ -1317,11 +1373,11 @@ def person_profile_t(c, p, t, shade=1.0, legs=True):
     if p.get("prof_head"):
         p["prof_head"](c, q, skin)
     warm_top_end(c, -690, -590)
-    if hand_at_mouth:
-        cig_t(c, (60, -526), (104, -540), t)
     c.restore()
-    if hand_at_mouth:
-        draw_hand_t(c, hd[0] * 0.98 + 4, hd[1], skin, 1)
+    if hand_at_mouth:                                                    # 9 déc. : main devant le visage, filtre aux lèvres (repère du buste, comme le bras)
+        c.save(); c.set_matrix(M_torso)
+        clope_main(c, hd, cl_ang, skin, t, drift=1.0, soft=False)
+        c.restore()
     if p.get("prof_hand_late"):                                          # v19 : téléphone à l'oreille : la main passe DEVANT la tête
         p["prof_hand"](c, p["prof_hand_late"], q, skin)
     c.restore()
@@ -1355,12 +1411,22 @@ PS_camping_chair = PS.camping_chair
 
 
 def phone_ear(c, hd, q, skin):
-    """v19 : téléphone collé à l'oreille (profil) : la tranche dépasse du poing."""
-    c.save(); c.set_operator(cairo.OPERATOR_ADD); glow(c, hd[0] - 2, hd[1] - 20, 46, (0.45, 0.7, 1.0), 0.35); c.restore()   # v23 : lueur de l'écran (le téléphone se lit sur le fond)
-    piece(c, lambda: rrect(c, hd[0] - 15, hd[1] - 56, 28, 100, 8), (0.2, 0.21, 0.27), lw=2.8, shadow=False)
-    rrect(c, hd[0] - 11, hd[1] - 52, 20, 92, 6); c.set_source_rgba(0.55, 0.78, 1.0, 0.85); c.set_line_width(3); c.stroke()   # tranche éclairée par l'écran
-    c.move_to(hd[0] - 9, hd[1] - 50); c.line_to(hd[0] - 9, hd[1] - 10); c.set_source_rgba(1, 1, 1, 0.6); c.set_line_width(2.5); c.stroke()   # reflet
-    draw_hand_t(c, hd[0], hd[1] + 4, skin, 1, 23)
+    """v19 / 9 déc. : téléphone plaqué contre l'oreille (profil) : on voit le dos du tél sur l'oreille, la main derrière
+    (paume contre le dos du tél), doigts posés en biais sur la coque vers le haut, poignet sous la mâchoire."""
+    ax = math.atan2(0.9, 0.42)                                           # axe du tél : haut derrière l'oreille -> bas vers la bouche
+    L, Wd = 88, 40
+    ctr = (hd[0] + 16 * math.cos(ax), hd[1] + 16 * math.sin(ax))
+    c.save(); c.set_operator(cairo.OPERATOR_ADD); glow(c, ctr[0], ctr[1], 52, (0.45, 0.7, 1.0), 0.35); c.restore()   # v23 : lueur de l'écran (le téléphone se lit sur le fond)
+    c.save(); c.translate(*ctr); c.rotate(ax - math.pi / 2)              # repère du tél : y = axe long (bas vers +y)
+    rrect(c, -Wd / 2 - 3, -L / 2 - 3, Wd + 6, L + 6, 11); c.set_source_rgba(0.55, 0.78, 1.0, 0.85); c.set_line_width(3); c.stroke()   # lumière de l'écran qui déborde sur la tranche
+    piece(c, lambda: rrect(c, -Wd / 2, -L / 2, Wd, L, 9), (0.2, 0.21, 0.27), lw=2.8, shadow=False)                                   # dos (coque)
+    for ly in (-L / 2 + 11, -L / 2 + 24):                                                                                          # bloc photo, en haut
+        circle(c, -Wd / 2 + 11, ly, 5); c.set_source_rgb(0.05, 0.05, 0.08); c.fill()
+    c.move_to(Wd / 2 - 6, -L / 2 + 8); c.line_to(Wd / 2 - 6, L / 2 - 30); c.set_source_rgba(1, 1, 1, 0.45); c.set_line_width(2.5); c.stroke()   # reflet
+    c.restore()
+    ha = ax + math.pi - 0.12                                             # main : du bas du tél vers le haut, doigts sur la coque (pas sur la joue)
+    wr = (ctr[0] + (L / 2 + 10) * math.cos(ax) - 8, ctr[1] + (L / 2 + 10) * math.sin(ax))
+    MN.main_relax(c, wr, ha, 74, skin, _mir(ha, (1, 0.4)), curl=0.1)
 
 
 def cast():
@@ -1753,17 +1819,16 @@ def sit_profile(c, p, t, sh, foot_y, lean=0.06, tilt=0.0, arm=None, far=None, fa
 
 
 def sit_phone(c, hd, skin, flash=0.0, ang=-0.5):
-    """Téléphone tenu dans le poing, écran tourné vers le visage (on voit le dos et la tranche lumineuse)."""
+    """Téléphone tenu dans la main, écran tourné vers le visage (9 déc. : mains.main_tel_dos : paume derrière le tél,
+    doigts enroulés sur la coque, pouce côté écran ; on voit la coque, le bloc photo et la tranche éclairée)."""
     c.save(); c.set_operator(cairo.OPERATOR_ADD)
     glow(c, hd[0] - 10, hd[1] - 50, 70 + 60 * flash, (0.5, 0.62, 1.0), 0.16 + 0.4 * flash)
     c.restore()
-    c.save(); c.translate(hd[0] + 2, hd[1] - 20); c.rotate(ang)
-    piece(c, lambda: rrect(c, -11, -50, 22, 100, 7), (0.13, 0.13, 0.17), lw=3, shadow=False)        # v17 : le bas dépasse du poing (prise du fil)
-    c.save(); c.set_operator(cairo.OPERATOR_ADD)
-    c.move_to(-11, -46); c.line_to(-11, 44); c.set_source_rgba(0.55, 0.7, 1, 0.8); c.set_line_width(4); c.stroke()   # écran (côté visage)
-    c.restore()
-    c.restore()
-    draw_hand_t(c, hd[0], hd[1], skin, 1, 23)
+    MN.main_tel_dos(c, hd, ang, SIT_PHONE_SIZE, skin, False, lueur=False)
+
+
+SIT_PHONE_SIZE = 80
+SIT_PHONE_PLUG = (58, 22)                                               # bas du tél (prise du fil), repère local de la main
 
 
 def sit_head(kind):
@@ -1808,7 +1873,8 @@ def hero_seated(c, p, t, sh):
     sit_profile(c, p, t, sh, SEAT_FOOT, lean, tilt, arm=arm, far=((34, -334), (116, -286)), far_hand="knee",   # v17 : vrai bras d'appui, coude vers l'arrière
                 hand_fn=lambda c_, hd, q, skin: sit_phone(c_, hd, skin, flash), head_fn=sit_head("hero"), rim=True)
     th = 0.035 + 0.07 + PS.pose(p, t)["lean"] * 0.5
-    hand = _rot_hip((arm[1][0] + 26, arm[1][1] + 24), th)            # v17 : le fil finit sur la prise du téléphone (plus dans les doigts)
+    o_ = MN._to_world((0, 0), -0.5, SIT_PHONE_SIZE, False, SIT_PHONE_PLUG)   # 9 déc. : prise du tél tenu par main_tel_dos
+    hand = _rot_hip((arm[1][0] + o_[0], arm[1][1] + o_[1]), th)       # v17 : le fil finit sur la prise du téléphone (plus dans les doigts)
     ear = (238 * math.sin(lean) - 12, -552 + 218 + 8)
     sit_wire(c, ear, hand)
     c.restore()

@@ -268,9 +268,9 @@ def main_tel_pov(c, cx, cy, w, h, skin, gauche=True, rot=0.0, ecran=None, coque=
     #    masse des doigts qui déborde côté doigts (les doigts passent DERRIÈRE le tél)
     E = w / 2
     def heel():
-        _smooth(c, [(-sg * E * 0.55, h * 0.78), (-sg * E * 0.62, h * 0.48), (-sg * E * 0.2, h * 0.42),
-                    (sg * E * 0.6, h * 0.44), (sg * (E + w * 0.1), h * 0.34), (sg * (E + w * 0.12), h * 0.16),
-                    (sg * (E + w * 0.02), h * 0.06), (sg * E * 0.5, h * 0.5), (sg * E * 0.62, h * 0.8)])
+        _smooth(c, [(-sg * E * 0.36, h * 0.8), (-sg * E * 0.44, h * 0.5), (-sg * E * 0.12, h * 0.43),
+                    (sg * E * 0.55, h * 0.44), (sg * (E + w * 0.09), h * 0.34), (sg * (E + w * 0.11), h * 0.17),
+                    (sg * (E + w * 0.02), h * 0.07), (sg * E * 0.42, h * 0.5), (sg * E * 0.38, h * 0.8)])
     def fmass():
         _smooth(c, [(-sg * E * 0.8, -h * 0.06), (-sg * (E + w * 0.07), -h * 0.07), (-sg * (E + w * 0.1), h * 0.12),
                     (-sg * (E + w * 0.06), h * 0.36), (-sg * E * 0.8, h * 0.4)])
@@ -284,7 +284,7 @@ def main_tel_pov(c, cx, cy, w, h, skin, gauche=True, rot=0.0, ecran=None, coque=
         c.set_source_rgb(*ink); c.set_line_width(lw * 0.8); c.stroke()
     # auriculaire qui soutient le coin bas, côté doigts
     pk = -sg
-    _capsule(c, [(pk * w * 0.12, h / 2 + w * 0.035), (pk * w * 0.4, h / 2 + w * 0.06)], w * 0.12, lit(skin, 0.9), ink, lw)
+    _capsule(c, [(pk * w * 0.1, h / 2 + w * 0.02), (pk * w * 0.3, h / 2 + w * 0.045), (pk * w * 0.4, h / 2 + w * 0.01)], w * 0.1, lit(skin, 0.9), ink, lw)
     # 2. le tél
     rr(x - 3, y - 3, w + 6, h + 6, r + 2); c.set_source_rgb(*ink); c.fill()
     rr(x, y, w, h, r); c.set_source_rgb(*coque); c.fill()

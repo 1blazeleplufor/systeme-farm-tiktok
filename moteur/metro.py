@@ -657,6 +657,8 @@ def _cig(c, a, b, t, leaf=False):
 
 
 PS._cig = _cig
+draw_hand = lambda *a, **k: draw_hand_m(*a, **k)               # 9 déc. : plus de moufle persos.draw_hand (persos.py intact, remplacé ici)
+PS.draw_hand = draw_hand
 RIM_K = 1.0                     # liseré moins fort qu'avant (1,3) : plus d'écart brutal entre haut du bras et avant-bras
 
 
@@ -729,6 +731,7 @@ def person_m(c, p, t, shade=1.0, legs=True):
     SH = {-1: (-94 - bulk * 0.8, -440), 1: (94 + bulk * 0.8, -440)}
     L1, L2 = 114, 108
     front_fore, hands, outer_segs, uppers = [], {}, [], []
+    elbows = {}
     for sx in (-1, 1):
         mode, tg = q["arms"][sx]
         if mode == "poche":
@@ -743,6 +746,7 @@ def person_m(c, p, t, shade=1.0, legs=True):
             el, hd = ik(SH[sx], tg, L1, L2, side=sx)
             if el[1] < SH[sx][1] + 70:                     # coude trop haut (aile) : on le pose dehors et bas, l'avant-bras remonte
                 el = (sx * (122 + bulk), -362)
+        elbows[sx] = el
         upper = (SH[sx], el, sw[0], sw[1])
         fore = (el, hd, sw[1], sw[2])
         uppers.append(upper)
@@ -845,10 +849,11 @@ def person_m(c, p, t, shade=1.0, legs=True):
             continue
         if mode == "croise":
             continue
-        if back and mode == "pend":
-            hand_relax_m(c, hd[0], hd[1], skin, sx)                 # v14 : main relâchée vue de dos (doigts, pouce), plus de boule
+        a_f = math.atan2(hd[1] - elbows[sx][1], hd[0] - elbows[sx][0])
+        if back and mode == "pend":                              # 9 déc. : main détendue de mains.py (vue de dos, pouce côté corps), dans l'axe de l'avant-bras
+            MN.main_relax(c, (hd[0] - 4 * math.cos(a_f), hd[1] - 4 * math.sin(a_f)), a_f, HAND_SZ, skin, mirror=(sx < 0), curl=0.35)
         else:
-            draw_hand(c, hd[0], hd[1], skin, sx)
+            draw_hand(c, hd[0], hd[1], skin, sx, ang=a_f)
         hands[sx] = hd
     if outfit == "sweat" and not back and any(m == "poche" for (_, m, _, _) in front_fore):
         piece(c, pocket, lit(fit, 0.95), lw=2.6, shadow=False)
@@ -1085,6 +1090,44 @@ def hand_relax_m(c, x, y, skin, sx=1):
     c.restore()
 
 
+# ------------------------------------------------------------------ 9 déc. : mains refaites avec la bibliothèque commune mains.py
+import mains as MN
+HAND_SZ = 68.0                  # longueur poignet -> bout du majeur, en unités perso (640 = 1,75 m : main ~19 cm)
+
+
+def smoke_m(c, e, t):
+    """Braise + filet de fumée (même rendu que cig_m) à partir de la braise renvoyée par mains.main_clope."""
+    c.save(); c.set_operator(cairo.OPERATOR_ADD); glow(c, e[0], e[1], 18, (1, 0.45, 0.1), 0.85); c.restore()
+    c.move_to(*e)
+    for k in range(1, 18):
+        c.line_to(e[0] + 12 * math.sin(t * 2.0 + k * 0.5) * (k / 17) ** 0.8, e[1] - k * 14)
+    c.set_source_rgba(0.92, 0.92, 0.97, 0.5); c.set_line_width(5); c.set_line_cap(cairo.LINE_CAP_ROUND); c.stroke(); c.set_line_cap(cairo.LINE_CAP_BUTT)
+
+
+def draw_hand_m(c, x, y, skin, sx=1, r=24, ang=math.pi / 2, curl=0.4):
+    """Remplace persos.draw_hand (moufle) : (x, y) = centre de paume, r = rayon -> main détendue vue de dos (mains.main_relax).
+    ang = direction poignet -> doigts (par défaut : bras qui pend). Pouce côté intérieur."""
+    size = r * 2.9
+    wr = (x - math.cos(ang) * size * 0.32, y - math.sin(ang) * size * 0.32)
+    MN.main_relax(c, wr, ang, size, skin, mirror=(sx > 0), curl=curl)
+
+
+CLOPE_SZ = 64.0
+CLOPE_MIR, CLOPE_PENTE = True, 0.35
+CLOPE_ANG_MOUTH = -1.42          # doigts vers le haut devant la bouche, paume tournée vers le visage
+TEL_SZ, TEL_TILT = 76.0, -0.3       # héros : prise du tél
+APPEL_SZ, APPEL_MIR, APPEL_AIM, APPEL_CURL = 66.0, True, 0.3, 0.55     # pote au tél à l'oreille
+CLOPE_BEND = -0.3                # au repos : poignet relevé par rapport à l'avant-bras
+
+
+def clope_wrist_for(lips, ang, size=CLOPE_SZ, mirror=CLOPE_MIR):
+    """Poignet tel que le filtre (point (70, 7) du repère de main_clope) soit sur les lèvres."""
+    s = size / 100.0
+    x, y = 70 * s, (-7 if mirror else 7) * s
+    ca, sa = math.cos(ang), math.sin(ang)
+    return (lips[0] - (x * ca - y * sa), lips[1] - (x * sa + y * ca))
+
+
 def smooth(c, pts, closed=True):
     """Contour lisse (Catmull-Rom) passant par pts : un seul trait continu par membre."""
     n = len(pts)
@@ -1151,7 +1194,9 @@ def person_profile_m(c, p, t, shade=1.0, seated=None):
     if farm:
         chain(c, [((-4, -440), farm[0], 50, 46), (farm[0], farm[1], 46, 40)], far)
         if seated.get("flat"):                                # v12 : main posée à plat sur la cuisse (plus de moignon)
-            c.save(); c.translate(farm[1][0] - 8, farm[1][1] + 14); c.rotate(0.1); hand_flat_m(c, (0, 0), lit(skin, 0.8)); c.restore()
+            # 9 déc. : main posée sur la cuisse (mains.main_relax), vue d'en haut écrasée en perspective, doigts vers le genou
+            c.save(); c.translate(farm[1][0] - 12, farm[1][1] + 12); c.rotate(0.12); c.scale(1, 0.62)
+            MN.main_relax(c, (0, 0), 0.0, HAND_SZ * 0.95, lit(skin, 0.8), mirror=True, curl=0.45); c.restore()
         else:
             piece(c, lambda: ell(c, farm[1][0], farm[1][1], 17, 14, 0.3), lit(skin, 0.75), lw=2.6, shadow=False)     # main du fond, simple
     else:
@@ -1194,7 +1239,11 @@ def person_profile_m(c, p, t, shade=1.0, seated=None):
         el, hd = arm
     elif role in ("clope", "vaper"):
         up = q.get("up", 0.0)
-        rest_h = (64, -392); mouth_h = (80, -496)                     # v12 : poignet sous la bouche, les doigts montent pincer la cigarette                      # v11 : au repos, main à hauteur de poitrine (plus de flamme à la taille)
+        # 9 déc. : le poignet « à la bouche » est calculé pour que le FILTRE (tenu entre index et majeur) soit sur les lèvres
+        ht0 = q["tilt"] * 0.6
+        lips = head_pt(64, -524, ht0, bob)
+        mouth_h = clope_wrist_for(lips, CLOPE_ANG_MOUTH)
+        rest_h = (64, -392)                                           # v11 : au repos, main à hauteur de poitrine
         hd = (rest_h[0] + (mouth_h[0] - rest_h[0]) * up, rest_h[1] + (mouth_h[1] - rest_h[1]) * up)
         el = (30 - 8 * up, -334 + 6 * up)
     else:
@@ -1210,10 +1259,14 @@ def person_profile_m(c, p, t, shade=1.0, seated=None):
     ax_ = [SHp[0], el[0], hd[0]]
     rim(c, lambda: (up_p(), fo_p()), min(ax_) - 50, max(ax_) + 50, 0.8, 0.14)     # liseré borné au bras (plus de bras entier éclairci)
     if role in ("clope", "vaper") and not hand_at_mouth and not seated:
-        a_ = math.atan2(hd[1] - el[1], hd[0] - el[0]) + 0.3
-        hand_cig_m(c, (hd[0] - 6 * math.cos(a_), hd[1] - 6 * math.sin(a_)), a_, skin, t)
+        # 9 déc. : clope coincée entre index et majeur près du filtre (mains.main_clope), poignet relevé, braise devant
+        up = q.get("up", 0.0)
+        a_f = math.atan2(hd[1] - el[1], hd[0] - el[0])
+        a_ = (a_f + CLOPE_BEND) * (1 - up) + CLOPE_ANG_MOUTH * up
+        e_ = MN.main_clope(c, (hd[0] - 4 * math.cos(a_f), hd[1] - 4 * math.sin(a_f)), a_, CLOPE_SZ, skin, mirror=CLOPE_MIR, t=t, pente=CLOPE_PENTE)
+        smoke_m(c, e_, t)
     elif not hand_at_mouth and not (seated and seated.get("hand_later")):
-        draw_hand(c, hd[0], hd[1], skin, 1)
+        draw_hand(c, hd[0], hd[1], skin, 1, ang=math.atan2(hd[1] - el[1], hd[0] - el[0]))
     c.restore()
     # ---------- tête de profil
     htilt = q["tilt"] * 0.6 + (seated.get("head", 0.0) if seated else 0.0)
@@ -1285,12 +1338,11 @@ def person_profile_m(c, p, t, shade=1.0, seated=None):
         piece(c, lambda: (c.move_to(44, -602), c.curve_to(80, -610, 106, -600, 114, -588), c.curve_to(96, -576, 70, -574, 46, -580), c.close_path()), lit(hc, 0.8), lw=3, shadow=False)
     if up_b:
         c.restore()
-    if hand_at_mouth:
-        cig_m(c, (60, -526), (104, -540), t)
     c.restore()
-    if hand_at_mouth:                                          # v12 : index et majeur pincent la cigarette aux lèvres
-        tg_ = head_pt(86, -533, htilt, bob); a_ = -1.95
-        hand_cig_m(c, (tg_[0] - 37 * math.cos(a_), tg_[1] - 37 * math.sin(a_)), a_, skin, t, cig=False)
+    if hand_at_mouth:                                          # 9 déc. : main devant la bouche, filtre aux lèvres, la clope sort du dos de la main
+        e_ = MN.main_clope(c, clope_wrist_for(head_pt(64, -524, htilt, bob), CLOPE_ANG_MOUTH), CLOPE_ANG_MOUTH, CLOPE_SZ, skin,
+                           mirror=CLOPE_MIR, t=t, pente=CLOPE_PENTE)
+        smoke_m(c, e_, t)
     c.restore()
     return dict(htilt=htilt, bob=bob, el=el, hd=hd)
 
@@ -1512,19 +1564,21 @@ def seated_bench(c, p, t, sh):
     hd = r["hd"]
     if hero:                                  # téléphone tenu au-dessus des genoux, écran tourné vers lui (on voit la tranche et le dos)
         ear = head_pt(-13, -536, r["htilt"], r["bob"])                    # v14 : le câble part du bas de la tige de l'écouteur
-        ph = (hd[0] - 2, hd[1] - 16)
+        ang_ph = math.atan2(hd[1] - r["el"][1], hd[0] - r["el"][0]) + TEL_TILT    # 9 déc. : axe de l'avant-bras + tél penché vers le visage
+        wr_ph = (hd[0] - 16, hd[1] + 2)
+        ph = MN._to_world(wr_ph, ang_ph, TEL_SZ, False, (58, -18))       # centre du tél (lueur, traits de vibration)
         c.save(); c.set_operator(cairo.OPERATOR_ADD)
         ko_ = 0.25 + 0.75 * open_k(t)                                     # v12 : l'écran s'allume quand il ouvre les yeux
         glow(c, ph[0] - 20, ph[1] - 40, 110, (0.5, 0.6, 1.0), 0.28 * ko_); glow(c, 30, -540, 110, (0.5, 0.58, 1.0), 0.18 * ko_)
         c.restore()
-        ca_, sa_ = math.cos(-0.55), math.sin(-0.55)
-        bot = (ph[0] - 40 * sa_, ph[1] + 40 * ca_)                      # prise du téléphone (en bas)
+        bot = MN._to_world(wr_ph, ang_ph, TEL_SZ, False, (58, 22))      # prise du téléphone (en bas)
         cab = lambda: (c.move_to(ear[0], ear[1] + 8), c.curve_to(ear[0] + 4, ear[1] + 50, 30, -440, 50, -400), c.curve_to(70, -360, bot[0] - 30, bot[1] + 30, bot[0], bot[1] + 2))
         cab(); c.set_source_rgba(*INK, 0.8); c.set_line_width(5); c.stroke()
         cab(); c.set_source_rgb(0.96, 0.96, 1); c.set_line_width(2.6); c.stroke()
         bz_ = buzz_k(t)                                                   # v18 : ACCROCHE : le téléphone vibre (appel à 02:14), il garde les yeux fermés
         if bz_ > 0.01 and _SEAT_PASS == "body":
             ph = (ph[0] + 4 * bz_ * math.sin(t * 157), ph[1] + 2 * bz_ * math.cos(t * 131))
+            wr_ph = (wr_ph[0] + 4 * bz_ * math.sin(t * 157), wr_ph[1] + 2 * bz_ * math.cos(t * 131))
             c.save(); c.set_operator(cairo.OPERATOR_ADD)
             glow(c, ph[0] + 6, ph[1] - 20, 120, (1.0, 0.95, 0.9), 0.45 * bz_); glow(c, 40, -540, 120, (0.75, 0.8, 1.0), 0.22 * bz_)   # l'écran s'allume par à-coups, lumière froide sur son visage
             c.restore()
@@ -1534,29 +1588,10 @@ def seated_bench(c, p, t, sh):
                     c.arc(ph[0], ph[1], r_, -math.pi / 2 + sx_ * 0.9 - 0.32, -math.pi / 2 + sx_ * 0.9 + 0.32) if sx_ > 0 else c.arc(ph[0], ph[1], r_, -math.pi / 2 + sx_ * 0.9 - 0.32, -math.pi / 2 + sx_ * 0.9 + 0.32)
                     c.new_sub_path()
             c.set_source_rgba(1, 1, 1, 0.85 * bz_); c.set_line_width(5); c.set_line_cap(cairo.LINE_CAP_ROUND); c.stroke(); c.set_line_cap(cairo.LINE_CAP_BUTT)
-        c.save(); c.translate(*ph); c.rotate(-0.55)
-        piece(c, lambda: rrect(c, -13, -40, 26, 80, 7), (0.1, 0.1, 0.12), lw=3, shadow=False)
-        piece(c, lambda: rrect(c, -4, 36, 8, 7, 2), (0.85, 0.85, 0.9), lw=1.6, shadow=False)             # prise jack, le câble y entre
-        c.set_operator(cairo.OPERATOR_ADD); c.move_to(-14, -38); c.line_to(-14, 30); c.set_source_rgba(0.55, 0.62, 1, 0.6); c.set_line_width(3); c.stroke()
-        c.set_operator(cairo.OPERATOR_OVER)
-        # v11 : main qui enveloppe le téléphone : doigts (dos de la main) en travers, pouce allongé sur le bord côté écran
-        # v12 : main + pouce d'UN seul contour : le pouce sort de la paume et remonte le long du bord de l'écran
-        # v14 : main en vraies pièces : paume qui sort de la manche, 4 doigts séparés repliés sur le dos du téléphone (bouts arrondis), pouce le long de l'écran
+        # 9 déc. : vraie prise de téléphone (mains.main_tel_dos) : paume contre le dos du tél, quatre doigts enroulés sur la coque,
+        # pouce derrière côté écran ; le tél penche vers son visage, le câble entre par le bas (caché par les doigts)
         sk_ = lit(skin, 1.28, 0.03)
-        # v16 : poignet (peau) puis manchette côtelée noire entre la manche et la main
-        piece(c, lambda: _caps(c, (-4, 42), (-30, 32), 22), lit(sk_, 0.82), lw=2.4, shadow=False)
-        piece(c, lambda: _caps(c, (-27, 33), (-44, 26), 21), (0.07, 0.07, 0.08), lw=2.2, shadow=False)     # v17 : manchette fine (n'est plus une 2e moufle)
-        for k_ in range(3):                                                   # côtes de la manchette (perpendiculaires au poignet)
-            m_ = (-31 - 5 * k_, 31 - 2.1 * k_)
-            c.move_to(m_[0] - 0.4 * 8, m_[1] + 0.93 * 8); c.line_to(m_[0] + 0.4 * 8, m_[1] - 0.93 * 8); c.set_source_rgba(1, 1, 1, 0.1); c.set_line_width(1.4); c.stroke()
-        piece(c, lambda: smooth(c, [(-16, 44), (-19, 24), (-16, 4), (-4, 0), (14, 4), (18, 22), (14, 44), (0, 50)]), lit(sk_, 0.92), lw=2.6, shadow=False)   # paume / tranche
-        for i_, yy in enumerate((-6, 5, 16, 27)):
-            ln_ = 30 - 3 * abs(i_ - 1.2)
-            piece(c, lambda yy=yy, ln_=ln_: _caps(c, (-6, yy), (-6 + ln_, yy + 1.5), 10.5), lit(sk_, 1.0 - 0.05 * i_), lw=2.2, shadow=False)
-            c.move_to(-6 + ln_ * 0.62, yy - 4); c.line_to(-6 + ln_ * 0.62, yy + 4); c.set_source_rgba(*lit(skin, 0.6), 0.6); c.set_line_width(1.6); c.stroke()   # phalange
-        piece(c, lambda: _caps(c, (-15, 26), (-15, -16), 10), lit(sk_, 1.04), lw=2.4, shadow=False)                                             # pouce
-        ell(c, -15, -15, 3.2, 4.2); c.set_source_rgba(1, 0.92, 0.88, 0.6); c.fill()                                                           # ongle
-        c.restore()
+        MN.main_tel_dos(c, wr_ph, ang_ph, TEL_SZ, sk_, mirror=False, lueur=False)
         bud, stem = head_pt(-15, -557, r["htilt"], r["bob"]), head_pt(-13, -532, r["htilt"], r["bob"])   # v14 : écouteur DANS la conque, tige qui descend
         c.move_to(*bud); c.line_to(*stem); c.set_source_rgb(*INK); c.set_line_width(9); c.set_line_cap(cairo.LINE_CAP_ROUND); c.stroke()
         c.move_to(*bud); c.line_to(*stem); c.set_source_rgb(0.95, 0.95, 0.98); c.set_line_width(5.5); c.stroke(); c.set_line_cap(cairo.LINE_CAP_BUTT)
@@ -1572,16 +1607,12 @@ def seated_bench(c, p, t, sh):
         piece(c, lambda: rrect(c, 0, -13, ln, 26, 8), (0.07, 0.07, 0.09), lw=2.8, shadow=False)
         c.set_operator(cairo.OPERATOR_ADD); c.move_to(4, -12); c.line_to(ln - 4, -12); c.set_source_rgba(0.6, 0.65, 1, 0.35); c.set_line_width(2.5); c.stroke()
         c.restore()
-        # v12 : main qui TIENT le téléphone : paume qui sort de la manche, 4 doigts repliés en travers du dos du téléphone ; haut et bas dépassent
         o_ = (ph[0] - 10 * math.cos(ang), ph[1] - 10 * math.sin(ang)); ca_, sa_ = math.cos(ang), math.sin(ang)
-        G = lambda x, y: (o_[0] + x * ca_ - y * sa_, o_[1] + x * sa_ + y * ca_)
-        wr = r["hd"]; pe = (-sa_ * 12, ca_ * 12)
-        sk = lit(skin, 1.1, 0.02)
-        piece(c, lambda: smooth(c, [G(ln * 0.34, 14), G(ln * 0.56, 22), G(ln * 0.8, 14), (wr[0] + pe[0] + 6, wr[1] + pe[1]), (wr[0] - pe[0] - 6, wr[1] - pe[1])]), sk, lw=2.6, shadow=False)
-        piece(c, lambda: _caps(c, G(ln * 0.3, 15), G(ln * 0.52, 19), 12), lit(sk, 0.9), lw=2.2, shadow=False)          # v14 : pouce sous le téléphone
-        for i_ in range(4):
-            x_ = ln * (0.4 + 0.11 * i_)
-            piece(c, lambda x_=x_, i_=i_: _caps(c, G(x_, 16), G(x_ + 4, -8 + 2 * abs(i_ - 1.5)), 11), lit(sk, 1.0 - 0.04 * i_), lw=2.2, shadow=False)
+        # 9 déc. : main posée à plat sur le DOS du tél (mains.main_relax), doigts le long de la coque vers le haut, pouce vers la bouche
+        mid_ = (o_[0] + ca_ * ln * APPEL_AIM, o_[1] + sa_ * ln * APPEL_AIM)
+        wr = r["hd"]
+        ah_ = math.atan2(mid_[1] - wr[1], mid_[0] - wr[0])
+        MN.main_relax(c, (wr[0] + 4 * math.cos(ah_), wr[1] + 4 * math.sin(ah_)), ah_, APPEL_SZ, lit(skin, 1.1, 0.02), mirror=APPEL_MIR, curl=APPEL_CURL)
     c.restore()
 
 
