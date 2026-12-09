@@ -30,3 +30,4 @@ Un épisode est « prêt à montrer » si Kenza ≥ 8/10 partout, Hortense sans 
 - chantier 09/12 11h41 : banque de verdicts absurdes écrite (etage2/verdicts.md, 20 raisons + gabarit de chute). Prochain : générique d'ouverture et de fin.
 - chantier 09/12 13h11 : générique d'ouverture et de fin écrit (etage2/generique.md, 3 variantes de ligne de fin). Prochain : idées de formats bonus.
 - chantier 09/12 14h42 : idées de formats bonus écrites (etage2/idees.md, 9 formats). Plus de chantier ; en attente de nouvelles phrases de Noë.
+- rien de nouveau 09/12 16h12 : aucune phrase non cochée, aucun chantier restant. En attente de nouvelles phrases de Noë.
