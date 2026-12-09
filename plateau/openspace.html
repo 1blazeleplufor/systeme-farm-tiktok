@@ -1,4 +1,4 @@
-<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Le Plateau · 2h14</title>
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#0d0b16;color:#f4f1ff;font:14px/1.4 system-ui,sans-serif}
@@ -20,13 +20,38 @@ small{color:#9b97bd;font-size:11px}.btn{display:inline-block;margin:5px 4px 0 0;
 .modal .in{max-width:min(92vw,720px);max-height:88vh;overflow:auto;padding:18px}
 .modal img{max-width:100%;max-height:72vh;border-radius:10px;display:block;margin:auto}
 .modal h3{margin:12px 0 6px}.modal li{margin:4px 0;color:#d9d5f5}.x{float:right;cursor:pointer;font-size:20px}
-@media(max-width:700px){#hud{width:auto;right:12px;max-height:38%}#help{display:none}}
+#top{display:none}
+#floors{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));display:flex;gap:4px;padding:5px;border-radius:99px;z-index:5}
+#floors button{border:0;background:transparent;color:#cfcaf0;font:600 14px system-ui;padding:10px 14px;border-radius:99px;cursor:pointer;white-space:nowrap}
+#floors button.on{background:#ff5fa2;color:#fff}
+#zoom{position:fixed;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;z-index:5}
+#zoom button{width:46px;height:46px;border-radius:50%;border:1px solid #2e2a56;background:#17142cdd;color:#fff;font-size:22px;cursor:pointer;backdrop-filter:blur(8px)}
+#help{bottom:calc(74px + env(safe-area-inset-bottom))}
+.hs{margin:12px 0 4px;font-size:13px;color:#9b97bd}
+#people{display:flex;flex-wrap:wrap;gap:5px}#people span{padding:5px 9px;border-radius:99px;background:#2a2750;font-size:12px;cursor:pointer}
+.floorlab{font-size:16px;background:#17142cdd;padding:4px 10px;border-radius:10px;border:1px solid #2e2a56}
+.pause{display:inline-block;background:#ffcf5a;color:#2b1d00;border-radius:99px;padding:1px 8px;font-size:11px;font-weight:700;margin-left:4px}
+@media(max-width:700px){
+ #top{display:flex;align-items:center;gap:10px;position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));padding:8px 12px;z-index:6}
+ #top b{font-size:17px}#top b span{color:#ff5fa2}#top small{margin-left:auto;text-align:right}
+ .ib{border:0;background:#2a2750;color:#fff;font-size:20px;width:40px;height:40px;border-radius:12px;cursor:pointer;flex:none}
+ #hud{display:none;left:8px;right:8px;width:auto;top:calc(66px + env(safe-area-inset-top));max-height:62%;z-index:6}
+ #hud.open{display:block}#hud h1,#hud .sl{display:none}
+ #card{left:8px;right:8px;width:auto;bottom:calc(74px + env(safe-area-inset-bottom));z-index:7}
+ .lab{font-size:10px}.team{font-size:12px}
+ #help{left:8px;transform:none;max-width:calc(100% - 80px);text-align:left;transition:opacity .6s}
+ #floors button{padding:10px 12px;font-size:13px}
+}
 </style>
-<div id="hud" class="panel"><h1>Le <span>Plateau</span> 🎬</h1><p class="sl" id="sl"></p><div id="decs"></div>
+<div id="top" class="panel"><button class="ib" id="menuB">☰</button><b>Le <span>Plateau</span> 🎬</b><small id="flab"></small></div>
+<div id="hud" class="panel"><h1>Le <span>Plateau</span> 🎬</h1><p class="sl" id="sl"></p><div id="fhead"></div><div id="decs"></div><div id="eps"></div>
 <button class="btn y" id="tb">📋 Tableau du Patron</button><br><button class="btn" id="bureau">Aller à mon bureau</button><button class="btn y" id="rep">✍️ Répondre au Plateau</button><a class="btn g" href="dashboard.html">Détails</a>
+<h3 class="hs">👥 Aller voir quelqu'un</h3><div id="people"></div>
 <p><small id="maj"></small></p></div>
+<div id="floors" class="panel"><button data-f="rdc">RDC</button><button data-f="e2">2e étage</button><button data-f="all">🏢 Immeuble</button></div>
+<div id="zoom"><button id="zin" title="Zoomer">＋</button><button id="zout" title="Dézoomer">－</button><button id="zc" title="Recentrer">🎯</button></div>
 <div id="card" class="panel"></div>
-<div id="help" class="panel">Clique le sol pour marcher · clique un collègue, une planche ou le tableau · glisse pour tourner · molette pour zoomer</div>
+<div id="help" class="panel"></div>
 <div class="modal" id="modal"><div class="in panel" id="min"></div></div>
 <script type="application/json" id="state">__STATE__</script>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
@@ -50,7 +75,12 @@ const scene=new THREE.Scene();scene.background=new THREE.Color(0x0d0b16);scene.f
 const cam=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.1,200);cam.position.set(1,19,21);
 const ren=new THREE.WebGLRenderer({antialias:true});ren.setSize(innerWidth,innerHeight);ren.setPixelRatio(Math.min(devicePixelRatio,2));
 ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;document.body.prepend(ren.domElement);
-const ctl=new OrbitControls(cam,ren.domElement);ctl.target.set(-1.5,0,.5);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*.46;ctl.minDistance=7;ctl.maxDistance=40;
+const ctl=new OrbitControls(cam,ren.domElement);ctl.target.set(-1.5,0,.5);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*.46;ctl.minDistance=4;ctl.maxDistance=110;
+const mob=matchMedia('(max-width:700px)').matches||matchMedia('(pointer:coarse)').matches;
+ctl.screenSpacePanning=false;ctl.panSpeed=1.3;ctl.touches={ONE:THREE.TOUCH.PAN,TWO:THREE.TOUCH.DOLLY_ROTATE};
+if(mob)ren.setPixelRatio(Math.min(devicePixelRatio,1.5));
+$('help').textContent=mob?'1 doigt : se déplacer · 2 doigts : zoomer et tourner · touche quelqu\'un pour le voir':'Glisse pour tourner · clic droit pour te déplacer · molette pour zoomer · clique un collègue ou un tableau';
+if(mob)setTimeout(()=>$('help').style.opacity=0,6000);
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight)});
 
 scene.add(new THREE.HemisphereLight(0xb3a6ff,0x2a1f30,.85));
@@ -175,27 +205,84 @@ const bulbs=[];for(let i=0;i<14;i++){const z=-3.3+i*.64,y=3.4-Math.sin(i/13*Math
 const tl2=new THREE.PointLight(0xffb86b,5,10);tl2.position.set(17,3,1);scene.add(tl2);
 const spots={smoke:[[16,.2],[16.6,2.4],[15.6,1.2],[18.2,2.4],[16.2,-1.4],[17.9,-.4]],coffee:[[18.6,-1.8],[19.6,-1.8],[18.2,-1.2]]};
 
+// --- immeuble : 1er étage (libre) et 2e étage (La Rédaction saif.book)
+const E2=S.etage2||{membres:[],episodes:[],chantiers:[],etat:{rdc:'actif',etage2:'pause'}};
+const ET=E2.etat||{},RDC_PAUSE=ET.rdc==='pause',E2_PAUSE=ET.etage2==='pause';
+const Y1=4.4,Y2=8.8,RED='#ff3b4f';
+function grp(fn,y){const n0=scene.children.length;fn();const g=new THREE.Group();scene.children.slice(n0).forEach(o=>g.add(o));g.position.y=y;scene.add(g);return g}
+const shell=grp(()=>{for(const[x,z]of[[-14.2,-9.2],[14.2,-9.2],[-14.2,9],[14.2,9]])box(.5,Y2+.1,.5,0x2a2448,x,(Y2+.1)/2,z)},0);
+const f1=grp(()=>{box(28,.3,18,0x2c2838,0,-.15,0,scene,false);box(28,3.6,.4,0x2f2950,0,1.8,-9.2);box(.4,3.6,18,0x2f2950,-14.2,1.8,0);
+ const t=new THREE.Mesh(new THREE.PlaneGeometry(7,1.3),new THREE.MeshBasicMaterial({map:tex('1er étage · bientôt','#9b97bd',768,150,62),transparent:true}));t.position.set(0,2.2,-8.97);scene.add(t);
+ [[-8,-3],[-6.6,-3.4],[-2,2],[4,-1],[9,3],[10.2,2.6]].forEach(([x,z],i)=>box(1.1,1.1,1.1,0x9a7a52,x,.55+(i%2)*0,z));box(1.1,1.1,1.1,0x9a7a52,-7.3,1.65,-3.2)},Y1);
+const all2=[];const spots2=[];let board2;
+const f2=grp(()=>{
+ const fl=box(28,.3,18,0x3a2c2c,0,-.15,0,scene,false);fl.name='floor2';
+ for(let i=-13;i<14;i+=1.4)box(.03,.01,18,0x2e2222,i,.005,0,scene,false);
+ box(28,3.6,.4,0x2b2440,0,1.8,-9.2);box(.4,3.6,18,0x2b2440,-14.2,1.8,0);
+ for(const z of[-5,-1,3,6.5])box(.08,1.6,2.2,M(0x89b6ff,.3,0x1d3a66),-13.98,2,z,scene,false);
+ const bk=[0xff3b4f,0xe8e1d0,0x7c5cff,0x22d3a6,0xffcf5a,0x1b1830];
+ for(let k=0;k<9;k++){const x=-12.6+k*1.25;box(1.15,3.1,.45,0x5a3d2a,x,1.55,-8.75);for(let r=0;r<3;r++)for(let i=0;i<5;i++)box(.17,.45+((i*3+r)%3)*.07,.3,bk[(k+r*2+i)%6],x-.4+i*.2,.45+r*.95,-8.6)}
+ const sn=new THREE.Mesh(new THREE.PlaneGeometry(4.2,1),new THREE.MeshBasicMaterial({map:tex('saif.book',RED,640,150,92),transparent:true}));sn.position.set(6,2.5,-8.97);scene.add(sn);
+ const sl=new THREE.PointLight(0xff3b4f,4,9);sl.position.set(6,2.4,-8);scene.add(sl);
+ const ms=E2.membres,cx=-3,cz=-1.6,front=Math.ceil(ms.length/2),w=Math.max(front,ms.length-front)*2.15;
+ rug(cx,cz,w+2.2,5.4,0x5a1f2a);const lp=new THREE.PointLight(0xffc98a,7,9);lp.position.set(cx,3.2,cz);scene.add(lp);
+ cyl(.25,.6,.4,0xffcf5a,cx,3.1,cz).material.emissive=new THREE.Color(0x8a5a10);
+ const suits=[0x1f2a5a,0x3b1f2b,0x2a2a2a,0x5a1f2a,0x1f3b3b,0x3b2f1f];
+ ms.forEach((m,i)=>{const face=i<front?1:-1,j=i<front?i:i-front,n=i<front?front:ms.length-front,x=cx+(j-(n-1)/2)*2.15;desk(x,cz,face,RED,i+1);
+  const p=person(suits[i%6],skins[(i*2+1)%5],hairs[(i+1)%4],m.modele==='opus'?0xffcf5a:null);
+  const seat=new THREE.Vector3(x,0,cz+face*1.55);p.position.copy(seat);p.rotation.y=face>0?Math.PI:0;scene.add(p);
+  const a={m,t:{couleur:RED},g:p,seat,face,rot:p.rotation.y,st:'work',timer:4+Math.random()*20,path:[],ph:Math.random()*6,fl:2,cz};
+  p.traverse(o=>o.userData.agent=a);all2.push(a)});
+ // coin lecture
+ rug(-8,4.6,6,3.4,0x3a2a4a);for(const x of[-9.6,-6.4]){box(1.3,.5,1.2,0x7a2a3a,x,.3,4.8);box(1.3,1,.3,0x7a2a3a,x,.8,5.35);box(.25,.7,1.2,0x7a2a3a,x-.65,.55,4.8);box(.25,.7,1.2,0x7a2a3a,x+.65,.55,4.8)}
+ box(1.2,.08,.8,0xd9b98c,-8,.5,3.4);box(.5,.08,.35,0xff3b4f,-8,.58,3.4);
+ const rl=new THREE.PointLight(0xffc070,4,7);rl.position.set(-8,2.2,4.5);scene.add(rl);
+ spots2.push([-9.6,4.75,Math.PI,'read'],[-6.4,4.75,Math.PI,'read'],[-11,-7.7,Math.PI,'books'],[-7,-7.7,Math.PI,'books'],[-3,-7.7,Math.PI,'books'],[11.4,-6.9,Math.PI,'coffee']);
+ // café
+ box(1,1,.7,0x2b2b2b,11.4,.5,-8.2);box(.7,.8,.5,0x9a9aa3,11.4,1.4,-8.2);box(.5,.12,.12,M(0x222,.5,0x22d3a6),11.4,1.7,-7.95);
+ // coin tournage (le décor de Noë)
+ rug(8,4.2,6,4,0x1b1830);box(2,.08,1,0x1a1a1a,8,1,3.6);box(.08,1,.8,0x111,7.1,.5,3.6);box(.08,1,.8,0x111,8.9,.5,3.6);
+ box(.45,.06,.62,0x0d0d0d,8.2,1.07,3.6);box(.5,.5,.1,0x2a2648,8,.85,4.95);box(.55,.1,.55,0x2a2648,8,.55,4.6);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.5,.06,10,32),M(0xffffff,.3,0xffffff));ring.position.set(8,2,2.2);scene.add(ring);cyl(.03,.03,1.8,0x222,8,.9,2.2,6);
+ cyl(.03,.03,1.4,0x222,9.6,.7,2.6,6);box(.4,.28,.3,0x111,9.6,1.55,2.6);
+ const tg=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.5),new THREE.MeshBasicMaterial({map:tex('🎥 Coin tournage','#ffcf5a',640,120,56),transparent:true}));tg.position.set(8,2.9,6.2);tg.rotation.y=Math.PI;tg.rotation.y=0;scene.add(tg);
+ // tableau de la Rédaction
+ const c2=document.createElement('canvas');c2.width=768;c2.height=512;const g2=c2.getContext('2d');g2.fillStyle='#fbfaf5';g2.fillRect(0,0,768,512);
+ g2.fillStyle='#222';g2.font='bold 44px system-ui';g2.fillText('📚 Tableau de la Rédaction',24,66);g2.font='28px system-ui';
+ E2.episodes.forEach((e,i)=>{g2.fillStyle='#c2185b';g2.fillText(e.nom+' : '+e.lab,36,130+i*52)});
+ const nd=E2.chantiers.filter(c=>c.ok).length;g2.fillStyle='#1565c0';g2.fillText('Chantiers : '+nd+'/'+E2.chantiers.length+' faits',36,130+E2.episodes.length*52+20);
+ g2.fillStyle='#888';g2.font='24px system-ui';g2.fillText('touche pour ouvrir',36,480);
+ box(.08,2.2,.08,0x555,11.9,1.1,2.6);box(.08,2.2,.08,0x555,13.3,1.1,2.6);box(2.6,1.8,.06,0xdddddd,12.6,1.9,2.6);
+ board2=new THREE.Mesh(new THREE.PlaneGeometry(2.4,1.6),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c2)}));board2.position.set(12.6,1.9,2.65);board2.userData.board2=true;scene.add(board2);
+ [[-13.2,8.3],[13.3,-8.2],[13.3,8.3],[2,8.4]].forEach(p=>bigplant(...p));[[2.5,-7.6],[5,1],[-12.5,1]].forEach(p=>plant(...p,.9));
+},Y2);
+
 // --- fumée & vapeur
 const smokes=[];const sg=new THREE.SphereGeometry(.09,8,6);
 function puff(pos,col=0xd6d0ff){const m=new THREE.Mesh(sg,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.5}));m.position.copy(pos);m.userData={v:new THREE.Vector3((Math.random()-.5)*.15,.5+Math.random()*.3,(Math.random()-.5)*.15),life:0};scene.add(m);smokes.push(m)}
 
 // --- étiquettes
 const labs=new Map();for(const a of all){const d=document.createElement('div');d.className='lab';d.style.color=a.t.couleur;d.textContent=a.m.nom;document.body.append(d);labs.set(a,d)}
+const labs2=new Map();for(const a of all2){const d=document.createElement('div');d.className='lab';d.style.color=RED;d.textContent=a.m.nom;document.body.append(d);labs2.set(a,d)}
+const t2l=document.createElement('div');t2l.className='lab team';t2l.style.color=RED;t2l.textContent=E2.nom||'La Rédaction';document.body.append(t2l);
+const floorLabs=[[`RDC · Le Plateau${RDC_PAUSE?' <span class="pause">⏸ en pause</span>':''}`,new THREE.Vector3(0,4.3,9.3),'#ff5fa2'],['1er étage · libre',new THREE.Vector3(0,Y1+3.9,9.3),'#9b97bd'],[`2e étage · saif.book${E2_PAUSE?' <span class="pause">⏸ en pause</span>':''}`,new THREE.Vector3(0,Y2+3.9,9.3),RED]].map(([h,p,c])=>{const d=document.createElement('div');d.className='lab floorlab';d.style.color=c;d.innerHTML=h;document.body.append(d);return[d,p]});
 const nlb=document.createElement('div');nlb.className='lab';nlb.style.color='#ffcf5a';nlb.textContent='Noë · Le Patron';document.body.append(nlb);
 const bub=document.createElement('div');bub.className='bub';bub.style.display='none';document.body.append(bub);
 const card=$('card');
-const where=a=>({work:a.m.activite,smoke:'est en pause clope 🚬 sur la terrasse',coffee:'se sert un café ☕',sofa:'souffle un peu dans le canapé 🛋️'}[a.st]||'se balade dans l\'open space');
-function showCard(a){card.style.display='block';card.innerHTML=`<span class="x" onclick="this.parentNode.style.display='none'">✕</span><b>${a.m.nom}</b> <small>${a.m.modele==='opus'?'· OPUS ⭐':''}</small><span class="r" style="color:${a.t.couleur}">${a.m.role}</span><i>« ${a.m.devise} »</i><p>Là, ${where(a)}.</p>`}
+const where=a=>({read:'lit un classique dans le fauteuil 📖',books:'cherche une référence dans la bibliothèque 📚',work:a.m.activite,smoke:'est en pause clope 🚬 sur la terrasse',coffee:'se sert un café ☕',sofa:'souffle un peu dans le canapé 🛋️'}[a.st]||'se balade dans l\'open space');
+function showCard(a){card.style.display='block';card.innerHTML=`<span class="x" onclick="this.parentNode.style.display='none'">✕</span><b>${a.m.nom}</b> <small>${a.m.modele==='opus'?'· OPUS ⭐':''}</small><span class="r" style="color:${a.t.couleur}">${a.m.role}</span><i>« ${a.m.devise} »</i><p>Là, ${where(a)}.</p>${(a.fl===2?E2_PAUSE:RDC_PAUSE&&a!==claude)?'<p><span class="pause">⏸ étage en pause</span> l\'équipe ne lance plus de passages pour l\'instant.</p>':''}`}
 
 // --- interactions
 const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();let down=null;
 ren.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
-ren.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;
+const shown=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true};
+ren.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>8)return;
  mouse.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(mouse,cam);
- for(const h of ray.intersectObjects(scene.children,true)){let o=h.object;
-  if(o.userData.decor){showDecor(o.userData.decor);return} if(o.userData.board){showBoard();return}
+ for(const h of ray.intersectObjects(scene.children,true)){let o=h.object;if(!shown(o))continue;
+  if(o.userData.decor){showDecor(o.userData.decor);return} if(o.userData.board){showBoard();return} if(o.userData.board2){showBoard2();return}
   while(o&&!o.userData.agent)o=o.parent;
-  if(o){const a=o.userData.agent;showCard(a);noeTo=a.g.position.clone().add(new THREE.Vector3(.9,0,.9));noeSit=false;return}
+  if(o){const a=o.userData.agent;showCard(a);if(a.fl!==2){noeTo=a.g.position.clone().add(new THREE.Vector3(.9,0,.9));noeSit=false}return}
+  if(etage!=='rdc')return;
   if(h.object.name==='floor'||h.object.geometry?.parameters?.height===.03){noeTo=new THREE.Vector3(Math.max(-13,Math.min(19.4,h.point.x)),0,Math.max(-8,Math.min(8.5,h.point.z)));noeSit=false;return}}});
 $('bureau').onclick=()=>{noeTo=noeSeat.clone();noeSit=true;setTimeout(showDesk,600)};
 const REPO='https://github.com/1blazeleplufor/systeme-farm-tiktok';
@@ -212,6 +299,45 @@ function showDesk(){
     window.open(`${REPO}/new/main?filename=${encodeURIComponent('plateau/reponses/'+id+'.md')}&value=${encodeURIComponent('# Réponse de Noë ('+id+')\n\n'+t+'\n')}`,'_blank')}}
 $('rep').onclick=showDesk;
 
+
+// --- 2e étage : tableau de la Rédaction
+const GH=REPO+'/blob/main/';
+function showBoard2(){
+ const eps=E2.episodes.map(e=>`<li><b>${e.nom}</b> : ${e.lab}<br><small>${e.files.map(f=>`<a style="color:#ffcf5a" target="_blank" href="${GH}etage2/episodes/${e.nom.replace(' · ','_')}/${f}">${f}</a>`).join(' · ')}</small></li>`).join('');
+ const ch=E2.chantiers.map(c=>`<li>${c.ok?'✅':'⬜'} ${c.t}</li>`).join('');
+ const fs=['PHRASES.md','BIBLE.md','MISSION.md','PASSATION.md'].map(f=>`<a class="btn g" target="_blank" href="${GH}etage2/${f}">${f}</a>`).join('');
+ openModal(`<b style="font-size:18px">📚 Tableau de la Rédaction saif.book</b>${E2_PAUSE?' <span class="pause">⏸ en pause</span>':''}<h3>Épisodes</h3><ul>${eps}</ul><h3>Chantiers</h3><ul>${ch}</ul><p>${fs}</p>
+ <h3>✍️ Une phrase du livre ou une consigne pour la Rédaction</h3>
+ <textarea id="r2" rows="5" style="width:100%;box-sizing:border-box;border-radius:10px;padding:10px;background:#1c1a38;color:#fff;border:1px solid #2a2750" placeholder="Recopie la phrase exactement comme dans le livre (page si tu l'as)…"></textarea>
+ <button class="btn y" id="r2s">Envoyer à la Rédaction</button><p><small>Ça ouvre GitHub avec ton texte : appuie sur « Commit changes », le prochain passage du 2e étage le lira.</small></p>`);
+ $('r2s').onclick=()=>{const t=$('r2').value.trim();if(!t){$('r2').focus();return}const d=new Date(),z=n=>String(n).padStart(2,'0'),id=`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}_${z(d.getHours())}h${z(d.getMinutes())}`;
+  window.open(`${REPO}/new/main?filename=${encodeURIComponent('plateau/reponses/'+id+'_saifbook.md')}&value=${encodeURIComponent('# Réponse de Noë pour le 2e étage (saif.book) ('+id+')\n\n'+t+'\n')}`,'_blank')}}
+$('eps').innerHTML=E2.episodes.map((e,i)=>`<div class="dec" data-e="${i}"><span class="ph">🎬</span><div class="t"><b>${e.nom}</b><div class="bar"><div style="width:${e.s}%;background:linear-gradient(90deg,#ff3b4f,#ffcf5a)"></div></div><small>${e.lab}</small></div></div>`).join('');
+document.querySelectorAll('[data-e]').forEach(el=>el.onclick=()=>showBoard2());
+
+// --- étages et navigation
+let etage='rdc',camGoal=null;const goalT=new THREE.Vector3(),goalP=new THREE.Vector3();
+const VIEW={rdc:{t:[-1.5,0,.5],o:[2.5,18,20]},e2:{t:[0,Y2,0],o:[2.5,16,18]},all:{t:[1,5,0],o:[26,10,32]}};
+const hud=$('hud');$('menuB').onclick=()=>hud.classList.toggle('open');
+function fly(t,o,big){const k=mob&&innerWidth<innerHeight?(big?1.85:1.3):1;goalT.set(...t);goalP.set(t[0]+o[0]*k,t[1]+o[1]*k,t[2]+o[2]*k);camGoal=true}
+function setFloor(f){etage=f;f1.visible=shell.visible=f==='all';f2.visible=f!=='rdc';
+ ctl.maxPolarAngle=Math.PI*(f==='all'?.49:.46);scene.fog.near=f==='all'?90:40;scene.fog.far=f==='all'?170:75;
+ document.querySelectorAll('#floors button').forEach(b=>b.classList.toggle('on',b.dataset.f===f));
+ const e2=f==='e2';$('decs').style.display=e2?'none':'block';$('eps').style.display=e2?'block':'none';
+ $('tb').textContent=e2?'📚 Tableau de la Rédaction':'📋 Tableau du Patron';$('bureau').style.display=$('rep').style.display=e2?'none':'';
+ $('flab').innerHTML={rdc:'RDC'+(RDC_PAUSE?' <span class="pause">⏸</span>':''),e2:'2e étage · saif.book',all:'Immeuble'}[f];
+ $('fhead').innerHTML=f==='e2'?`<p><b style="color:${RED}">${E2.nom}</b><br><small>${E2.slogan||''}</small></p>`:f==='rdc'&&RDC_PAUSE?'<p><span class="pause">⏸ RDC en pause</span> <small>le 2e étage travaille à sa place</small></p>':'';
+ const list=f==='e2'?all2:f==='rdc'?all:[];$('people').innerHTML=list.map((a,i)=>`<span data-p="${i}" style="color:${a.t.couleur}">${a.m.nom}</span>`).join('')||'<small>Choisis un étage.</small>';
+ document.querySelectorAll('[data-p]').forEach(el=>el.onclick=()=>{const a=list[+el.dataset.p],p=a.g.getWorldPosition(new THREE.Vector3());fly([p.x,p.y,p.z],[2.5,6,7]);showCard(a);hud.classList.remove('open')});
+ fly(VIEW[f].t,VIEW[f].o,f==='all')}
+$('tb').onclick=()=>etage==='e2'?showBoard2():showBoard();
+document.querySelectorAll('#floors button').forEach(b=>b.onclick=()=>{setFloor(b.dataset.f);hud.classList.remove('open')});
+function zoomBy(k){camGoal=null;const d=cam.position.clone().sub(ctl.target);const L=Math.max(ctl.minDistance,Math.min(ctl.maxDistance,d.length()*k));goalT.copy(ctl.target);goalP.copy(ctl.target).add(d.setLength(L));camGoal=true}
+$('zin').onclick=()=>zoomBy(.7);$('zout').onclick=()=>zoomBy(1.4);$('zc').onclick=()=>setFloor(etage);
+ctl.addEventListener('start',()=>{camGoal=null;if(mob)hud.classList.remove('open')});
+const startF=RDC_PAUSE&&!E2_PAUSE?'e2':'rdc';
+setFloor('all');cam.position.copy(goalP);ctl.target.copy(goalT);camGoal=null;setTimeout(()=>{if(etage==='all'&&!touched)setFloor(startF)},2200);
+let touched=false;ren.domElement.addEventListener('pointerdown',()=>touched=true);
 
 // --- vie de bureau
 const V=(x,z)=>new THREE.Vector3(x,0,z);
@@ -236,15 +362,29 @@ function tick(){const dt=Math.min(.05,clock.getDelta()),t=clock.elapsedTime;
   else{pose(a,t,a.st==='sofa'?'lounge':a.st==='coffee'?'drink':'smoke');
    if(a.st!=='sofa'){a.puff-=dt;if(a.puff<=0){a.puff=a.st==='smoke'?.45:.9;const p=a.g.position.clone();p.y=a.st==='smoke'?1.95:1.7;p.x+=.25;puff(p,a.st==='smoke'?0xd6d0ff:0xffffff)}}
    a.timer-=dt;if(a.timer<=0){a.st='back';a.path=leave(a).reverse();a.path.shift();a.path.push(a.seat.clone())}}}
+ for(const a of all2){
+  if(a.st==='work'){pose(a,t,'sit');a.g.rotation.y=a.rot;a.timer-=dt;if(a.timer<=0){const s=spots2[Math.random()*spots2.length|0];a.dest=s[3];a.tr=s[2];a.path=[V(a.seat.x,a.cz+a.face*3.3),V(s[0],a.cz+a.face*3.3),V(s[0],s[1])];a.st='walk'}}
+  else if(a.st==='walk'||a.st==='back'){if(a.path.length){if(walk(a.g,a.path[0],dt,2.2))a.path.shift();pose(a,t,'walk')}
+   else if(a.st==='walk'){a.st=a.dest;a.g.rotation.y=a.tr;a.timer=6+Math.random()*10}else{a.st='work';a.g.position.copy(a.seat);a.timer=(E2_PAUSE?6:18)+Math.random()*30}}
+  else{pose(a,t,a.st==='read'?'lounge':a.st==='coffee'?'drink':'stand');a.timer-=dt;if(a.timer<=0){a.st='back';const p=a.g.position;a.path=[V(p.x,a.cz+a.face*3.3),V(a.seat.x,a.cz+a.face*3.3),a.seat.clone()]}}}
  if(noeTo){if(walk(noe,noeTo,dt,4)){noeTo=null;if(noeSit)noe.rotation.y=Math.PI}pose({g:noe,ph:0},t,noeTo?'walk':noeSit?'sit':'stand')}else pose({g:noe,ph:0},t,noeSit?'sit':'stand');
  for(let i=smokes.length-1;i>=0;i--){const s=smokes[i];s.userData.life+=dt;s.position.addScaledVector(s.userData.v,dt);s.scale.setScalar(1+s.userData.life*1.6);s.material.opacity=Math.max(0,.5-s.userData.life*.25);if(s.userData.life>2){scene.remove(s);smokes.splice(i,1)}}
  bulbs.forEach((b,i)=>b.material.emissiveIntensity=.7+.3*Math.sin(t*2+i));nl.intensity=3.5+Math.sin(t*3)*.6;
  const v=new THREE.Vector3();
  const place=(el,p)=>{v.copy(p).project(cam);el.style.left=((v.x*.5+.5)*innerWidth)+'px';el.style.top=((-v.y*.5+.5)*innerHeight)+'px';el.style.display=v.z<1?'block':'none'};
- for(const[a,el]of labs)place(el,a.g.position.clone().setY(2.6+a.g.position.y));place(nlb,noe.position.clone().setY(2.6));
- for(const[el,p]of teamLabels)place(el,p);
+ const D=cam.position.distanceTo(ctl.target),names=D<(mob?42:55),teams=!mob||D>13;
+ const hide=el=>el.style.display='none',w=new THREE.Vector3();
+ for(const[a,el]of labs)etage==='rdc'&&names?place(el,a.g.position.clone().setY(2.6+a.g.position.y)):hide(el);
+ etage==='rdc'?place(nlb,noe.position.clone().setY(2.6)):hide(nlb);
+ for(const[el,p]of teamLabels)etage==='rdc'&&teams?place(el,p):hide(el);
+ for(const[a,el]of labs2){if(etage==='e2'&&names){a.g.getWorldPosition(w);w.y+=2.6;place(el,w)}else hide(el)}
+ etage==='e2'&&teams?place(t2l,new THREE.Vector3(-3,Y2+3.9,-1.6)):hide(t2l);
+ for(const[el,p]of floorLabs)etage==='all'?place(el,p):hide(el);
  let near=null,best=2.4;for(const a of all){const d=a.g.position.distanceTo(noe.position);if(d<best){best=d;near=a}}
- if(near){bub.style.display='block';bub.textContent={smoke:`Une pause avec nous, patron ? 🚬`,coffee:`Je te sers un café ? ☕`,sofa:`Viens t'asseoir, on parle des planches 🛋️`}[near.st]||`${near.m.nom} : « ${near.m.devise} »`;place(bub,near.g.position.clone().setY(3.4))}else bub.style.display='none';
- ctl.update();ren.render(scene,cam);requestAnimationFrame(tick)}
+ if(near&&etage==='rdc'){bub.style.display='block';bub.textContent={smoke:`Une pause avec nous, patron ? 🚬`,coffee:`Je te sers un café ? ☕`,sofa:`Viens t'asseoir, on parle des planches 🛋️`}[near.st]||`${near.m.nom} : « ${near.m.devise} »`;place(bub,near.g.position.clone().setY(3.4))}else bub.style.display='none';
+ if(camGoal){ctl.target.lerp(goalT,.1);cam.position.lerp(goalP,.1);if(cam.position.distanceTo(goalP)<.05&&ctl.target.distanceTo(goalT)<.05)camGoal=null}
+ ctl.update();
+ if(etage!=='all'&&!camGoal){const y=etage==='e2'?Y2:0,T=ctl.target,c=T.clone();T.x=Math.max(-14,Math.min(20,T.x));T.z=Math.max(-9.5,Math.min(9.5,T.z));T.y=y;cam.position.add(T.clone().sub(c))}
+ ren.render(scene,cam);requestAnimationFrame(tick)}
 tick();
 </script></html>

@@ -80,7 +80,33 @@ for t in eqs:
     for m in t["membres"]:
         m["activite"] = ACT.get(m["nom"], "au travail")
         m["etat"] = "attente" if t["id"] in ("C","E") else "actif"
-state = {"slogan": E["slogan"], "equipes": eqs, "decors": [dict(nom=x["nom"], s=x["s"], lab=x["lab"], img=x["img"]) for x in D], "todo": json.load(open(f"{R}/plateau/todo.json"))["sections"], "maj": now}
+# --- immeuble : 2e étage (saif.book)
+def _e2():
+    try: E2 = json.load(open(f"{R}/etage2/equipe.json", encoding="utf-8"))
+    except Exception: return None
+    A2 = {"Augustin":"orchestre le passage et choisit le travail du jour","Clémence":"écrit les analyses littéraires (très) sérieuses",
+     "Hortense":"vérifie chaque figure de style et chaque date","Kenza":"note le rire en 2 secondes chrono","Diane":"veille au ton : on rit de la critique, pas des gens",
+     "Gaspard":"prépare le montage, la légende et les hashtags"}
+    for m in E2["membres"]: m["activite"] = A2.get(m["nom"], "au travail")
+    eps = []
+    for d in sorted(glob.glob(f"{R}/etage2/episodes/*/")):
+        n = os.path.basename(d.rstrip("/")); f = set(os.listdir(d))
+        if "pret.md" in f: lab, sc = "Prêt à montrer", 95
+        elif "fiche.md" in f and "script.md" not in f: lab, sc = "Tournée", 100
+        elif {"script.md","montage.md","legende.md"} <= f: lab, sc = "Script + montage + légende", 85
+        elif "script.md" in f: lab, sc = "Script écrit", 55
+        else: lab, sc = "En préparation", 20
+        eps.append(dict(nom=n.replace("_", " · "), lab=lab, s=sc, files=sorted(f)))
+    ch = []
+    try:
+        for l in open(f"{R}/etage2/MISSION.md", encoding="utf-8"):
+            m = re.match(r"- \[( |x)\] (.+)", l.strip())
+            if m: ch.append(dict(ok=m.group(1) == "x", t=re.sub(r" \(.*$", "", m.group(2))))
+    except Exception: pass
+    try: et = json.load(open(f"{R}/immeuble/etat.json", encoding="utf-8"))
+    except Exception: et = {"rdc": "actif", "etage2": "pause"}
+    return dict(nom=E2["nom"], slogan=E2["slogan"], membres=E2["membres"], episodes=eps, chantiers=ch, etat=et)
+state = {"slogan": E["slogan"], "equipes": eqs, "decors": [dict(nom=x["nom"], s=x["s"], lab=x["lab"], img=x["img"]) for x in D], "todo": json.load(open(f"{R}/plateau/todo.json"))["sections"], "maj": now, "etage2": _e2()}
 tpl = open(f"{R}/plateau/openspace.html").read().replace("__STATE__", json.dumps(state, ensure_ascii=False))
 open(f"{R}/docs/index.html", "w").write(tpl)
 print("OK docs/index.html —", [(x["nom"], x["lab"]) for x in D])
