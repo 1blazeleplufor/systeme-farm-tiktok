@@ -1329,7 +1329,7 @@ def make_cast():
         mk("clope", -4.7, 8.0, view="profil", facing=1, outfit="doudoune", shoes=SHOE_N, hat=None, beard="courte", skin=K.SKINS["mate"]),
         mk("clope", -4.12, 7.85, view="profil", facing=-1, outfit="doudoune", shoes=SHOE_N, hat="casquette", hatcol="noir", skin=K.SKINS["ebene"]),
     ]
-    for p_, l_ in zip(cast[1:], (0.035, -0.045, 0.05)):                        # v19 : chacun sa façon de se tenir (plus de figurines au garde-à-vous)
+    for p_, l_ in zip(cast[1:], (0.05, -0.06, 0.065)):                        # v19 : chacun sa façon de se tenir (plus de figurines au garde-à-vous)
         p_["lean0"] = l_
     return hero, cast
 
@@ -1361,7 +1361,7 @@ def _prop(role, x, z, k, seed=1):
     OTHERS.append(dict(kind="prop", x=px, y=py, s=ss * k, wx=x, wz=z, seed=seed, role=role))
 
 
-_prop("bag", -5.25, 6.45, 0.55, 2)          # son sac, posé contre le pied du banc, à côté de ses baskets
+# v20 : petit sac sous le banc retiré (Nora : confus à la lecture)          # son sac, posé contre le pied du banc, à côté de ses baskets
 _prop("sign", -5.2, 15.0, 0.95)
 _prop("bin", -3.15, 5.3, 1.0)              # poubelle à sac transparent sur pied, au premier plan du quai
 
@@ -1609,15 +1609,15 @@ def draw_member(c, p, t):
         seated_bench(c, p, t, sh)
         c.restore()
     else:
-        ln_ = p.get("lean0", 0.0) + 0.014 * math.sin(t * 0.8 + 3.1 * p["wz"])      # v19 : figurants moins raides : appui sur une jambe, léger balancement (pivot aux pieds)
+        ln_ = p.get("lean0", 0.0) + 0.022 * math.sin(t * 0.8 + 3.1 * p["wz"]) + 0.008 * math.sin(t * 2.3 + p["wz"])     # v20 : balancement plus vivant      # v19 : figurants moins raides : appui sur une jambe, léger balancement (pivot aux pieds)
         c.save(); c.translate(p["x"], p["y"]); c.rotate(ln_); c.translate(-p["x"], -p["y"])
         PS.person(c, p, t, sh)
         c.restore()
     pat = c.pop_group()
     s_ = p["s"]                                                                    # v15 : papier découpé : bord clair de découpe + ombre portée décalée
     c.save(); c.translate(4 * s_, 6 * s_); c.set_source_rgba(0.02, 0.01, 0.05, 0.32); c.mask(pat); c.restore()     # v18 : ombre portée plus courte (moins de contour doublé)
-    for (dx_, dy_) in ((-3, 0), (3, 0), (0, -3), (0, 3)):
-        c.save(); c.translate(dx_ * s_ * 0.6, dy_ * s_ * 0.6); c.set_source_rgba(0.93, 0.9, 0.84, 0.09); c.mask(pat); c.restore()
+    for (dx_, dy_) in ((-3, 0), (0, -3)):                                           # v20 : bord de découpe réduit (halo de contour visible en zoom)
+        c.save(); c.translate(dx_ * s_ * 0.4, dy_ * s_ * 0.4); c.set_source_rgba(0.93, 0.9, 0.84, 0.05); c.mask(pat); c.restore()
     c.set_source(pat); c.paint()
     if p.get("role") == "clope":                                                   # v18 : fumeurs lisibles même petits : braise vive + liseré froid sur la silhouette
         s0 = p["s"]
@@ -1886,10 +1886,14 @@ def fx_back(c, t, zf):
         c.restore()
 
 
-def shot(cx, cy, z0, z1, blur=0, pan=0.0, bag=True, hide=()):
+def shot(cx, cy, z0, z1, blur=0, pan=0.0, bag=True, hide=(), roll=0.0):
+    """v20 : roll = inclinaison de caméra (degrés) qui se redresse pendant le plan : moins de plans « posés »."""
     def f(c, t, u):
-        z = z0 + (z1 - z0) * u
-        world(c, t, cx + pan * (u - 0.5), cy, z, blur, bag, hide)
+        z = z0 + (z1 - z0) * ease(u)
+        if roll:
+            a = math.radians(roll) * (1.0 - 0.6 * ease(u))
+            c.translate(W / 2, H / 2); c.rotate(a); c.scale(1.0 + abs(a) * 2.0, 1.0 + abs(a) * 2.0); c.translate(-W / 2, -H / 2)
+        world(c, t, cx + pan * (ease(u) - 0.5), cy, z, blur, bag, hide)
     return f
 
 
@@ -1929,18 +1933,18 @@ def shot_noir(c, t, u):
 
 
 NOIR_C = (515, 950)
-N_SHOT = shot(528, 1050, 3.2, 3.5, 2, 0, hide=("phone",))     # v19 : comme C, mais on garde au fond le gars du banc d'à côté, téléphone à l'oreille (c'est lui qui appelle)
+N_SHOT = shot(528, 1050, 3.05, 3.6, 2, 0, hide=("phone",), roll=-1.2)     # v19 : comme C, mais on garde au fond le gars du banc d'à côté, téléphone à l'oreille (c'est lui qui appelle)
 
 SHOTS = {
     "N": shot_noir,
     "T": shot_train,
     "O": shot(555, 1077, 6.2, 3.6, 2, 0, hide=("appel", "phone")),         # v16 : recadré, la main ne frôle plus le bord         # v12 : ouverture, très gros plan, les yeux s'ouvrent sur le temps puis on recule
-    "W": shot(800, 1000, 1.22, 1.3, 0, 30),
-    "M": shot(640, 1150, 1.85, 1.95, 1, 20, hide=("clope", "listen2", "sign", "train")),       # v13 : plus de bout de rame coupé net
-    "L": shot(1170, 1000, 2.15, 2.25, 0, -30, False, hide=("talker", "clope", "bin")),
+    "W": shot(800, 1000, 1.18, 1.42, 0, 60, roll=1.6),                     # v20 : travellings plus amples + inclinaison qui se redresse
+    "M": shot(640, 1150, 1.8, 2.1, 1, 40, hide=("clope", "listen2", "sign", "train"), roll=-1.4),       # v13 : plus de bout de rame coupé net
+    "L": shot(1170, 1000, 2.1, 2.45, 0, -60, False, hide=("talker", "clope", "bin"), roll=2.0),
     "C": shot(528, 1050, 3.2, 3.5, 2, 0, hide=("appel", "phone")),
-    "R": shot(688, 1068, 3.2, 3.4, 0.5, 16, False, hide=("hero", "clope", "listen2", "sign", "train")),
-    "F": shot(965, 1000, 2.15, 2.25, 1, 20, False, hide=("bin", "appel", "phone")),
+    "R": shot(688, 1068, 3.1, 3.6, 0.5, 30, False, hide=("hero", "clope", "listen2", "sign", "train"), roll=-1.8),
+    "F": shot(965, 1000, 2.05, 2.45, 1, 40, False, hide=("bin", "appel", "phone"), roll=1.4),
 }
 _CYC = ["W", "M", "L", "C", "R", "F", "W", "C", "L", "M", "R", "C"]
 PATTERN = ["N", "T", "O"] + _CYC * 6                     # v16 : ouverture sur le gros plan du héros dans le noir (N), une seule fois
