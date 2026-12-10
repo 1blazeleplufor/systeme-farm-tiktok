@@ -22,3 +22,18 @@ Mesuré sur les mp3 de Noë (dossier Music\titkok son, versions clip). Pas d'aud
 | Ninho - La vie quon mène (Clip Vidéo) | 196 s | -12.1 dB | 158.2 s (8.0) · 101.8 s (6.1) · 72.1 s (5.7) |
 
 Étalons : Menace et Tchiki Tchiki (les deux qui ont marché). Les 14 sons sont mesurés (6 déc. 01h05).
+
+## Sons neufs mesurés (10 déc. 2026, 18h25) — même script mesure.py
+Mp3 copiés dans les fichiers du projet (`sons/`). Accroche retenue = départ de l'extrait (DECISION.md). Rien d'écouté à l'oreille.
+
+| Son | Durée | Début brut (0-2 s) | Accroches (seconde · score) | Départ retenu |
+|---|---|---|---|---|
+| PNL – Au DD | 290 s | -16.9 dB | 194.0 (18.6) · 123.8 (15.0) · 211.1 (8.3) | **194.0 s** |
+| PNL – À l'ammoniaque | 347 s | -23.8 dB | 4.0 (19.4) · 262.9 (19.1) · 130.6 (15.3) | **4.0 s** (secours 262.9) |
+| PNL – Onizuka | 252 s | -14.5 dB | 155.3 (11.7) · 59.7 (11.6) · 49.6 (11.1) | **155.3 s** |
+| Tiakola – Mélo décalé | 255 s | -9.1 dB | 99.0 (9.9) · 112.2 (9.6) · 146.2 (9.6) | **112.2 s** (99.0 trop faible : -8.1 dB) |
+| Graya – Pas satisfait | 167 s | -13.7 dB | 23.6 (7.7) · 15.6 (6.0) · 65.2 (5.5) | non proposé |
+| Graya – Qui voilà | 147 s | -11.8 dB | 80.6 (12.7) · 70.7 (11.6) · 92.6 (10.3) | non proposé |
+
+Ouverture 0-2 s : l'extrait démarre à la seconde retenue, la 1re image forte tombe sur 0,0 s. Aucune parole à l'écran.
+Manquent encore : PLK Tu dors ?, Laylow, Melodrama, Nouméa, Elle voulait, Dedans, YOLO.
