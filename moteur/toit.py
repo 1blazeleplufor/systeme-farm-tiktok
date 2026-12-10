@@ -629,7 +629,7 @@ def _vape_obj(c):
     circle(c, 0, -L / 2 + 44, 3.2); c.set_source_rgb(0.7, 1, 1); c.fill()                             # LED
 
 
-VAPE_ANG, TEND_DANG = -2.15, -0.4
+VAPE_ANG, TEND_DANG = -2.15, 1.9                      # 10 déc. : main tendue OUVERTE vers la vape, par en dessous (plus de paume levée en moufle)
 
 
 def vape_main(c, hd, ang, skin, size=84, mirror=False):
@@ -1080,8 +1080,8 @@ def person_t(c, p, t, shade=1.0, legs=True):
         else:                                                                   # 9 déc. : clope entre index et majeur, qui dépasse du dos de la main
             clope_main(c, h, _ang(elbows[1], h) - 0.5, skin, t, mirror=False, drift=1.0, soft=False)
     elif pr == "tel_oreille" and 1 in hands:                                    # 9 déc. : tél plaqué contre l'oreille, main derrière, doigts sur le dos
+        MN.main_relax(c, (hands[1][0] + 2, hands[1][1] + 58), -math.pi / 2 - 0.08, 74, skin, _mir(-math.pi / 2 - 0.08, (-1, 0)), curl=0.1)   # 10 déc. : main DERRIÈRE le tél
         piece(c, lambda: rrect(c, hands[1][0] - 20, hands[1][1] - 46, 40, 86, 9), (0.12, 0.12, 0.15), lw=2.5, shadow=False)
-        MN.main_relax(c, (hands[1][0] + 2, hands[1][1] + 58), -math.pi / 2 - 0.08, 74, skin, _mir(-math.pi / 2 - 0.08, (-1, 0)), curl=0.1)
     # ---------- tête
     R, hx, hy = 64, 0, -566
     hk_ = p.get("head_k", 0.9)                                                 # v21 : tête un peu plus petite (Jade : grosse tête / torse)
@@ -1234,11 +1234,15 @@ def person_profile_t(c, p, t, shade=1.0, legs=True):
     def tp():
         c.new_sub_path()
         c.move_to(-26, -492); c.curve_to(-50 - bulk, -486, -62 - bulk, -456, -60 - bulk, -420)
-        c.curve_to(-58 - bulk, -370, -56 - bulk * 0.6, -310, -54, -262)
-        if p.get("prof_far"):                                            # v20 : assis : le bas de veste fait partie du buste (une seule forme opaque)
-            c.curve_to(-62, -250, -64, -240, -60, -236); c.curve_to(-26, -228, 14, -226, 44, -230)
-            c.curve_to(62, -236, 64, -250, 58 + bulk * 0.3, -262)
+        if p.get("prof_far"):                                            # 10 déc. (Noë : « bloc rectangulaire » au bassin) : assis, la veste
+            # s'évase sur le haut de la fesse, son bas arrondi remonte en biais et se pose SUR le haut de la cuisse ;
+            # sous l'ourlet on voit le bassin (pantalon) rond posé sur l'assise. Plus de boîte jusqu'au siège.
+            c.curve_to(-58 - bulk, -370, -60 - bulk * 0.6, -322, -66 - bulk * 0.3, -288)
+            c.curve_to(-71 - bulk * 0.3, -276, -72 - bulk * 0.3, -264, -64, -260)
+            c.curve_to(-34, -254, 6, -262, 34, -278)
+            c.curve_to(48, -286, 58, -292, 58 + bulk * 0.3, -302)
         else:
+            c.curve_to(-58 - bulk, -370, -56 - bulk * 0.6, -310, -54, -262)
             c.line_to(58 + bulk * 0.3, -262)
         c.curve_to(62 + bulk, -320, 66 + bulk, -400, 56 + bulk, -452); c.curve_to(48, -476, 34, -490, 22, -494); c.close_path()
     piece(c, lambda: rrect(c, -18, -536, 40, 60, 12), lit(skin, 0.86), lw=3, shadow=False)
@@ -1410,6 +1414,9 @@ def camping_chair_t(c, back, col=(0.14, 0.3, 0.26)):
 PS_camping_chair = PS.camping_chair
 
 
+PHONE_EAR_SLEEVE = (18, 20)                                              # prof_arm (-6, -528) - prof_hand_late (-24, -548) de « appel »
+
+
 def phone_ear(c, hd, q, skin):
     """v19 / 9 déc. : téléphone plaqué contre l'oreille (profil) : on voit le dos du tél sur l'oreille, la main derrière
     (paume contre le dos du tél), doigts posés en biais sur la coque vers le haut, poignet sous la mâchoire."""
@@ -1418,15 +1425,32 @@ def phone_ear(c, hd, q, skin):
     ctr = (hd[0] + 16 * math.cos(ax), hd[1] + 16 * math.sin(ax))
     c.save(); c.set_operator(cairo.OPERATOR_ADD); glow(c, ctr[0], ctr[1], 52, (0.45, 0.7, 1.0), 0.35); c.restore()   # v23 : lueur de l'écran (le téléphone se lit sur le fond)
     c.save(); c.translate(*ctr); c.rotate(ax - math.pi / 2)              # repère du tél : y = axe long (bas vers +y)
+    # 10 déc. (Noë, capture 5 : doigts en travers de la joue) : la main est DERRIÈRE le tél. Repère du tél : -x = côté nuque,
+    # +x = côté visage. On ne voit que la tranche de la main / les bouts des doigts qui dépassent de la coque côté nuque
+    # (sur les cheveux) et le poignet sous le bas du tél, qui rejoint la manche. Rien sur la joue.
+    sw = (hd[0] + PHONE_EAR_SLEEVE[0] - ctr[0], hd[1] + PHONE_EAR_SLEEVE[1] - ctr[1])   # bout de manche (prof_arm) dans le repère du tél
+    ra = -(ax - math.pi / 2)
+    sx_, sy_ = sw[0] * math.cos(ra) - sw[1] * math.sin(ra), sw[0] * math.sin(ra) + sw[1] * math.cos(ra)
+    sy_ = max(sy_, L / 2 + 6)
+    hs = lit(skin, 1.12, 0.02)                                           # dos de main un peu plus clair que la tête (se détache de l'oreille)
+    def hand_sil():
+        MN._smooth(c, [(-6, -L / 2 + 6), (-Wd / 2 - 10, -L / 2 + 8), (-Wd / 2 - 20, -L / 2 + 26), (-Wd / 2 - 21, -2),
+                       (-Wd / 2 - 17, L / 2 - 16), (-Wd / 2 - 8, L / 2 + 6), (min(sx_ - 14, -4), sy_ + 8), (sx_ + 10, sy_ + 8),
+                       (Wd / 2 - 2, L / 2 - 4), (Wd / 2 - 8, 0)])
+    hand_sil(); c.set_source_rgb(*INK); c.set_line_width(6.0); c.set_line_join(cairo.LINE_JOIN_ROUND); c.stroke_preserve()
+    c.set_source_rgb(*hs); c.fill()
+    c.save(); hand_sil(); c.clip()
+    g = cairo.LinearGradient(-Wd / 2 - 22, 0, Wd / 2, 0); g.add_color_stop_rgba(0, *lit(skin, 1.3, 0.03), 0.55); g.add_color_stop_rgba(1, *lit(skin, 0.7), 0.8)
+    c.set_source(g); c.paint(); c.restore()
+    for fy in (-L / 2 + 30, -L / 2 + 50):                                # bouts des doigts : 2 plis doux, courts, sur la partie qui dépasse
+        MN._crease(c, [(-Wd / 2 - 20, fy), (-Wd / 2 - 8, fy + 2)], hs, 3.4, 0.85, 0.58)
+    MN._crease(c, [(-Wd / 2 - 12, L / 2 - 2), (-Wd / 2 + 2, L / 2 + 4)], hs, 3.2, 0.5, 0.64)   # tranche de la main sous le tél
     rrect(c, -Wd / 2 - 3, -L / 2 - 3, Wd + 6, L + 6, 11); c.set_source_rgba(0.55, 0.78, 1.0, 0.85); c.set_line_width(3); c.stroke()   # lumière de l'écran qui déborde sur la tranche
     piece(c, lambda: rrect(c, -Wd / 2, -L / 2, Wd, L, 9), (0.2, 0.21, 0.27), lw=2.8, shadow=False)                                   # dos (coque)
     for ly in (-L / 2 + 11, -L / 2 + 24):                                                                                          # bloc photo, en haut
         circle(c, -Wd / 2 + 11, ly, 5); c.set_source_rgb(0.05, 0.05, 0.08); c.fill()
     c.move_to(Wd / 2 - 6, -L / 2 + 8); c.line_to(Wd / 2 - 6, L / 2 - 30); c.set_source_rgba(1, 1, 1, 0.45); c.set_line_width(2.5); c.stroke()   # reflet
     c.restore()
-    ha = ax + math.pi - 0.12                                             # main : du bas du tél vers le haut, doigts sur la coque (pas sur la joue)
-    wr = (ctr[0] + (L / 2 + 10) * math.cos(ax) - 8, ctr[1] + (L / 2 + 10) * math.sin(ax))
-    MN.main_relax(c, wr, ha, 74, skin, _mir(ha, (1, 0.4)), curl=0.1)
 
 
 def cast():
@@ -1787,11 +1811,14 @@ def sit_profile(c, p, t, sh, foot_y, lean=0.06, tilt=0.0, arm=None, far=None, fa
     nh, nk, nm = (0, -44), (KX, -36), (KX - 6, foot_y - 24)
     side_shoe(c, nm[0] - 4, foot_y, p["shoes"], 0.8, False)
     def pelvis():
+        # 10 déc. (Noë : « bloc rectangulaire à la place des fesses ») : le bassin était tracé dans le sens INVERSE de la
+        # jambe ; rempli avec elle (règle non nulle), leur zone commune s'annulait et laissait un trou rectangulaire
+        # où l'on voyait la jambe arrière, sombre. Même sens que leg_path désormais : bassin et cuisse = une seule masse.
         c.new_sub_path()
-        c.move_to(36, -104); c.line_to(-36, -108)
-        c.curve_to(-36 - 34 * butt, -104, -36 - 52 * butt, -66, -36 - 48 * butt, -30)   # dos -> fesse (butt < 1 : moins de « boule »)
-        c.curve_to(-36 - 46 * butt, -8, -36 - 36 * butt, 0, -54, 0)                        # fesse écrasée sur l'assise (dessous plat)
-        c.line_to(60, 0); c.line_to(60, -90); c.close_path()
+        c.move_to(36, -104); c.curve_to(50, -100, 60, -92, 60, -80); c.line_to(60, 0); c.line_to(-54, 0)
+        c.curve_to(-36 - 36 * butt, 0, -36 - 46 * butt, -8, -36 - 48 * butt, -30)            # fesse écrasée sur l'assise
+        c.curve_to(-36 - 52 * butt, -66, -36 - 34 * butt, -104, -36, -108)                   # fesse -> dos (butt < 1 : moins de « boule »)
+        c.close_path()
     nl = lambda: leg_path(c, nh, nk, nm, SIT_W)
     pelvis(); nl(); c.set_source_rgb(*INK); c.set_line_width(6.4); c.set_line_join(cairo.LINE_JOIN_ROUND); c.stroke()
     pelvis(); nl(); c.set_source_rgb(*pants); c.fill()
@@ -1802,6 +1829,16 @@ def sit_profile(c, p, t, sh, foot_y, lean=0.06, tilt=0.0, arm=None, far=None, fa
     c.set_source(g); c.paint()
     c.move_to(-60, -2); c.curve_to(0, -6, 60, -6, KX - 34, -4)      # ombre du dessous de la cuisse sur l'assise
     c.set_source_rgba(0, 0, 0, 0.35); c.set_line_width(10); c.stroke()
+    # 10 déc. (charte : cuisses avec du VOLUME, fesse ronde posée) : rondeur claire sur le dessus de la cuisse,
+    # reflet arrondi sur la fesse, ombre de l'ourlet de la veste sur le bassin
+    c.set_line_cap(cairo.LINE_CAP_ROUND)
+    c.move_to(-6, -70); c.curve_to(30, -78, 80, -76, KX - 14, -66)
+    c.set_source_rgba(1, 0.88, 0.74, 0.07); c.set_line_width(20); c.stroke()
+    bx = -36 - 48 * butt
+    c.move_to(bx + 14, -74); c.curve_to(bx + 2, -58, bx + 2, -34, bx + 14, -18)
+    c.set_source_rgba(1, 0.88, 0.74, 0.08); c.set_line_width(12); c.stroke()
+    c.move_to(bx - 10, -44); c.curve_to(-30, -36, 10, -44, 60, -62)
+    c.set_source_rgba(0, 0, 0.03, 0.3); c.set_line_width(9); c.stroke()
     c.restore()
     if rim and not legs_rim:                                        # v24 (héros) : liseré chaud cuisse / genou / tibia : jambes détachées des caisses et du muret
         edge_light(c, lambda: (pelvis(), nl()), a=0.6, w=6, y_top=-110, y_bot=foot_y, sx=1)
@@ -1824,7 +1861,47 @@ def sit_phone(c, hd, skin, flash=0.0, ang=-0.5):
     c.save(); c.set_operator(cairo.OPERATOR_ADD)
     glow(c, hd[0] - 10, hd[1] - 50, 70 + 60 * flash, (0.5, 0.62, 1.0), 0.16 + 0.4 * flash)
     c.restore()
-    MN.main_tel_dos(c, hd, ang, SIT_PHONE_SIZE, skin, False, lueur=False)
+    tel_dos_t(c, hd, ang, SIT_PHONE_SIZE, skin)
+
+
+def tel_dos_t(c, wrist, ang, size, skin, coque=(0.15, 0.15, 0.19), ink=INK):
+    """10 déc. (Noë, capture 4 : « gant à barres, pouce vertical ») : tél vu de DOS tenu par le bas, dans le repère de
+    mains.main_poing. Les doigts s'enroulent sur la coque (côté nous) en UNE forme pleine, lus par 3 plis courts ; le pouce
+    est côté écran, donc DERRIÈRE le tél : on ne voit que sa base qui part du haut du poing et passe sous la coque.
+    Plus de pouce en boudin posé en travers devant les doigts."""
+    lw = MN._lw(size)
+    MN._frame(c, wrist, ang, size, False)
+    pw, ph = 36, 76
+    xe = 78
+    def fist():
+        MN._smooth(c, [(0, -15), (22, -19), (xe - 10, -21), (xe + 1, -16), (xe + 4, 0), (xe + 1, 17), (xe - 10, 21), (22, 19), (0, 15)])
+    thumb = [(12, -14), (28, -22), (46, -30)]
+    # 1. silhouette commune poing + base du pouce (un seul contour)
+    MN._hand(c, [('cap', thumb, 13.0, MN.lit(skin, 0.95)), ('path', fist, skin)], skin, ink, lw)
+    # 2. le tél passe DEVANT le pouce mais DERRIÈRE les doigts (clip : tout sauf le poing)
+    def phone_path():
+        c.new_sub_path(); x, y, w, h, r = 58 - pw / 2, -24 - ph / 2 - 8, pw, ph, 6
+        c.arc(x + w - r, y + r, r, -math.pi / 2, 0); c.arc(x + w - r, y + h - r, r, 0, math.pi / 2)
+        c.arc(x + r, y + h - r, r, math.pi / 2, math.pi); c.arc(x + r, y + r, r, math.pi, 1.5 * math.pi); c.close_path()
+    c.save()
+    c.rectangle(-400, -400, 800, 800); fist(); c.set_fill_rule(cairo.FILL_RULE_EVEN_ODD); c.clip(); c.set_fill_rule(cairo.FILL_RULE_WINDING)
+    phone_path(); c.set_source_rgb(*coque); c.fill_preserve(); c.set_source_rgb(*ink); c.set_line_width(lw * 0.9); c.stroke()
+    y0 = -24 - ph / 2 - 8
+    for dy in (9, 20):                                                    # bloc photo
+        c.new_sub_path(); c.arc(58 - pw / 2 + 9, y0 + dy, 5.2, 0, 2 * math.pi); c.set_source_rgb(0.05, 0.05, 0.08); c.fill()
+    c.move_to(58 + pw / 2 - 5, y0 + 6); c.line_to(58 + pw / 2 - 5, y0 + ph - 14); c.set_source_rgba(1, 1, 1, 0.18); c.set_line_width(lw * 0.8); c.stroke()
+    c.move_to(58 - pw / 2 + 3, y0 - 0.5); c.line_to(58 + pw / 2 - 3, y0 - 0.5)          # lumière de l'écran sur la tranche
+    c.set_source_rgba(0.6, 0.75, 1, 0.8); c.set_line_width(lw * 0.9); c.stroke()
+    c.restore()
+    c.save(); phone_path(); c.clip(); fist(); c.set_source_rgb(*ink); c.set_line_width(2 * lw); c.stroke(); c.restore()   # contour du poing repassé sur la coque
+    # 3. modelé et plis doux du poing
+    c.save(); fist(); c.clip(); g = cairo.LinearGradient(0, -21, 0, 21)
+    g.add_color_stop_rgba(0, *MN.lit(skin, 1.1), 0.45); g.add_color_stop_rgba(1, *MN.lit(skin, 0.84), 0.85); c.set_source(g); c.paint(); c.restore()
+    for y in (-9.5, 0.5, 10.5):
+        MN._crease(c, [(xe + 3, y), (xe - 8, y + 0.8)], skin, lw, 0.8, 0.58)
+    MN._crease(c, [(xe - 16, -15), (xe - 18, 0), (xe - 16, 15)], skin, lw, 0.3, 0.7)
+    MN._crease(c, [(14, -12), (30, -16)], skin, lw, 0.45, 0.66)          # pli à la base du pouce
+    c.restore()
 
 
 SIT_PHONE_SIZE = 80

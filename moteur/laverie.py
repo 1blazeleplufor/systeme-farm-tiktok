@@ -1267,32 +1267,42 @@ def _fore_dir(x, y, sx):
     return dx / n, dy / n, math.atan2(dy, dx)
 
 
-def _poing(c, wrist, ang, size, skin, mirror=False, objet=None, ow=28, part="all", thumb=True, ink=MN.INK):
-    """COPIE LOCALE de mains.main_poing, découpée en deux passes (part="back" : pouce + paume ; "front" : les quatre doigts ;
-    "all" : tout, avec l'objet entre les deux). Sert quand l'objet est dessiné à part (tél à deux mains, serviette)."""
+# 10 déc. (Noë : « les mains encore elles vont pas ») : la COPIE LOCALE de main_poing (doigts en 4 barres = gant, interdit par la charte)
+# est supprimée. Toutes les prises passent par la bibliothèque : mains.main_poing (UNE silhouette, 3 plis courts), pouce=False
+# quand le pouce est derrière l'objet (côté écran du tél, derrière l'ourlet de la serviette).
+
+
+def _prise_tel(c, wrist, ang, size, skin, mirror=False, ow=56, objet=None, wrap=34):
+    """10 déc. (Noë : « les mains encore elles vont pas » ; charte : jamais de gant à 4 barres). Main qui tient un tél VU DE DOS,
+    écrite sur le principe de mains.py (mains._hand : UNE silhouette, mains._crease : plis doux, jamais de contour par doigt).
+    Repère mains.py : poignet en (0, 0), +x vers les doigts ; l'objet est centré en x = 58 (comme main_poing), largeur ow.
+    Le dos de la main couvre la tranche proche, les quatre doigts serrés passent à plat sur la coque et s'arrêtent avant
+    l'autre tranche ; le pouce est côté écran (caché). La main se lit par : poignet plus fin, bosse des jointures,
+    bouts de doigts en biais (majeur le plus long), 3 plis courts au bout seulement."""
     lw = MN._lw(size)
     MN._frame(c, wrist, ang, size, mirror)
-    shade = MN.lit(skin, 0.82)
-    left, right = 58 - ow / 2, 58 + ow / 2
-    if part in ("all", "back"):
-        if thumb:
-            MN._capsule(c, [(14, -14), (34, -24), (58, -25)], 13, shade, ink, lw)
-        def palm():
-            MN._smooth(c, [(0, -15), (24, -19), (left + 6, -20), (left + 8, 0), (left + 6, 20), (24, 20), (0, 15)])
-        palm(); c.set_source_rgb(*ink); c.set_line_width(2 * lw); c.stroke_preserve(); c.set_source_rgb(*skin); c.fill()
-        c.save(); palm(); c.clip(); g = cairo.LinearGradient(0, -20, 0, 20)
-        g.add_color_stop_rgba(0, *MN.lit(skin, 1.12), 0.5); g.add_color_stop_rgba(1, *shade, 0.9); c.set_source(g); c.paint(); c.restore()
-    if part == "all" and objet is not None:
+    if objet is not None:
         c.save(); objet(c); c.restore()
-    if part in ("all", "front"):
-        rows = ((-14.0, 11.2, 0.0), (-4.2, 11.8, 1.5), (5.6, 11.2, 1.0), (14.4, 9.8, -2.0))
-        for i, (y, w, dx) in enumerate(reversed(rows)):
-            x0 = left - 7
-            x1 = right - 3 + dx - (3 if i == 0 else 0)
-            mid = ((x0 + x1) / 2, y + 2.2)
-            MN._capsule(c, [(x0, y), mid, (x1, y)], w, MN.lit(skin, 0.95 + 0.03 * i), ink, lw * 0.75)
-            c.move_to(mid[0] - 2, y - w * 0.2); c.line_to(mid[0] + 1.5, y + w * 0.25)
-            c.set_source_rgba(*MN.lit(skin, 0.6), 0.6); c.set_line_width(lw * 0.55); c.stroke()
+    near, far = 58 - ow / 2, 58 + ow / 2
+    tip = max(far - 6, near + wrap)                     # wrap : longueur mini des doigts posés sur la coque
+    kn = _clamp(near + 12, 34, tip - 22)                 # ligne des jointures
+    fm = (kn + tip) / 2
+    def shape():
+        MN._smooth(c, [(0, -12.5), (kn * 0.55, -17.5), (kn - 2, -20.5), (kn + 6, -21), (fm, -18.5), (tip - 4, -15.5),
+                       (tip + 2, -8), (tip + 3, 2), (tip - 1, 10), (tip - 7, 15.5), (fm, 17.5), (kn, 18.5), (kn * 0.5, 16), (0, 12.5)])
+    c.save(); c.translate(1.5, 4); shape(); c.set_source_rgba(0, 0, 0.02, 0.3); c.fill(); c.restore()   # ombre portée sur la coque
+    MN._hand(c, [('path', shape, skin)], skin, MN.INK, lw)
+    shade = MN.lit(skin, 0.8)
+    c.save(); shape(); c.clip()
+    g = cairo.LinearGradient(0, -21, 0, 19)
+    g.add_color_stop_rgba(0, *MN.lit(skin, 1.12), 0.5); g.add_color_stop_rgba(0.45, *skin, 0.0); g.add_color_stop_rgba(1, *shade, 0.9)
+    c.set_source(g); c.paint()
+    g = cairo.LinearGradient(0, 0, 14, 0)                                  # poignet un peu dans l'ombre de la manche
+    g.add_color_stop_rgba(0, *shade, 0.7); g.add_color_stop_rgba(1, *shade, 0.0); c.set_source(g); c.paint()
+    c.restore()
+    MN._crease(c, [(kn + 3, -15), (kn + 1, -4), (kn + 3, 8)], skin, lw, 0.35, 0.7)      # jointures, très doux
+    for y, L in ((-7.5, 9), (1.5, 10), (9.5, 8)):                                         # 3 plis courts au bout des doigts
+        MN._crease(c, [(tip + 2 - (1.5 if y > 5 else 0), y), (tip + 2 - L, y + 0.6)], skin, lw, 0.75, 0.6)
     c.restore()
 
 
@@ -1326,7 +1336,7 @@ def _draw_hand(c, x, y, skin, sx=1, r=24):
             for kk in range(2):
                 c.move_to(-w - 10 + 5 * kk, y0 + 34 + kk * 34); c.curve_to(-w * 0.3, y0 + 42 + kk * 34, w * 0.3, y0 + 28 + kk * 34, w + 10 - 5 * kk, y0 + 36 + kk * 34)
                 c.set_source_rgba(0.3, 0.45, 0.7, 0.8); c.set_line_width(7); c.stroke()
-        _poing(c, wrist, a, HS * 0.92, skin, mirror=(sx == 1), ow=16 / k, thumb=False)
+        MN.main_poing(c, wrist, a, HS * 0.92, skin, mirror=(sx == 1), ow=16 / k, pouce=False)
         return
     if role == "scroll" and "py" in _FOLD and abs(abs(x) - SCROLL_X) < 2:
         if sx == -1:                                                # tél + les deux mains dessinés après les DEUX avant-bras
@@ -1354,8 +1364,8 @@ def _draw_hand(c, x, y, skin, sx=1, r=24):
     if role in ("rit", "listener") and y > -300:
         # main posée sur le genou : dos de la main, doigts qui retombent sur l'avant du genou, pouce côté intérieur
         ang = 0.35 * a + 0.65 * (math.pi / 2)
-        c.save(); c.translate(*wrist); c.scale(1, 0.78); c.translate(-wrist[0], -wrist[1])   # raccourci : la main est couchée sur le genou
-        MN.main_relax(c, wrist, ang, HS * 0.95, skin, mirror=(sx == 1), curl=0.45)
+        c.save(); c.translate(*wrist); c.scale(1, 0.86); c.translate(-wrist[0], -wrist[1])   # raccourci : la main est couchée sur le genou
+        MN.main_relax(c, wrist, ang, HS * 0.95, skin, mirror=(sx == 1), curl=0.22)        # 10 déc. : plus ouverte (elle se lisait comme un poing)
         c.restore()
         return
     if role == "talker":                                            # main qui ponctue la discussion : ouverte, pouce en haut
@@ -1366,26 +1376,28 @@ def _draw_hand(c, x, y, skin, sx=1, r=24):
 
 
 def _scroll_phone(c, skin):
-    """Pote qui scrolle : tél tenu à deux mains, dos vers nous. Chaque paume est sur une tranche, les doigts couchés sur la coque
-    se rejoignent au milieu, les pouces sont côté écran (cachés). Ordre : paumes, tél, doigts."""
+    """Pote qui scrolle : tél vu de dos. 10 déc. (charte : plus de « gant à barres », tél tenu d'UNE main par le bas) :
+    la main droite tient le bas du tél (_prise_tel : une silhouette pleine, 3 plis courts, pouce côté écran donc caché) ;
+    la main gauche, plus haut, ne fait que caler la tranche gauche (bouts des doigts à peine posés sur la coque).
+    Ordre : tél, main droite, main gauche."""
     hw = 25
-    k = HS * 0.88 / 100
-    hands = []
-    for sx in (-1, 1):
-        hx, hy = sx * SCROLL_X, _FOLD["py"]
-        dx, dy, a = _fore_dir(hx, hy, sx)
-        base = 0.0 if sx == -1 else math.pi
-        ang = base + _clamp(_wrap(a - base), -0.35, 0.35) * 0.4
-        wr = (hx + dx * 2, hy + dy * 2 + (10 if sx == -1 else -10))   # mains décalées en hauteur : les doigts des deux mains ne s'empilent pas
-        L = (abs(wr[0]) - hw) / (k * abs(math.cos(ang)))             # distance poignet -> tranche, en unités main
-        ow = max(16.0, 2 * (58 - L)) * 0.9                          # bouts des doigts un peu avant l'autre tranche
-        hands.append((wr, ang, sx == 1, ow))
-    cy = (hands[0][0][1] + hands[1][0][1]) / 2 - 14
-    for (wr, ang, mi, ow) in hands:
-        _poing(c, wr, ang, HS * 0.88, skin, mi, ow=ow, part="back", thumb=False)
-    _tel_dos(c, -hw, cy - 44, 2 * hw, 88)
-    for (wr, ang, mi, ow) in hands:
-        _poing(c, wr, ang, HS * 0.88, skin, mi, ow=ow, part="front")
+    py = _FOLD["py"]
+    # main droite (sx = 1) : poignet au bout de l'avant-bras, main un peu inclinée vers le bas : elle tient le BAS du tél
+    wr = (SCROLL_X, py + 8)
+    ang = math.pi - 0.28
+    size = HS * 0.8; k = size / 100
+    cx = wr[0] + math.cos(ang) * 58 * k                 # centre de la prise = axe du tél
+    cy = wr[1] + math.sin(ang) * 58 * k - 34            # la main tient le bas du tél
+    # main gauche : poignet au bout de l'autre avant-bras, main inclinée vers le haut : elle cale la tranche gauche,
+    # plus haut que la main droite (les deux mains ne se chevauchent pas)
+    wl = (-SCROLL_X, py - 8)
+    angl = -0.28
+    kl = HS * 0.8 / 100
+    dl = ((cx - hw) - wl[0]) / (kl * math.cos(angl))     # poignet -> tranche gauche, en unités main
+    _tel_dos(c, cx - hw, cy - 44, 2 * hw, 88)
+    _prise_tel(c, wr, ang, size, skin, mirror=True, ow=2 * hw / k)
+    # main gauche, plus haut : elle ne fait que caler le tél, le bout des doigts à peine posé sur la coque (pas de 2e poing)
+    _prise_tel(c, wl, angl, HS * 0.8, skin, mirror=False, ow=max(10.0, 2 * (58 - dl - 4)), wrap=22)
 
 
 def _phone_grip(c, skin, s, hw, ytop, ybot, ox, oy, rot, sh, el, sleeve, wsl, phone=None):
@@ -1407,7 +1419,7 @@ def _phone_grip(c, skin, s, hw, ytop, ybot, ox, oy, rot, sh, el, sleeve, wsl, ph
     def obj(c):
         if phone is not None:
             c.set_matrix(Mp); phone(c)
-    _poing(c, wl, th, size, skin, mirror=(s == 1), objet=obj, ow=2 * hw / k)
+    _prise_tel(c, wl, th, size, skin, mirror=(s == 1), objet=obj, ow=2 * hw / k)
     c.restore()
     bp = (ox + wl[0] * ca - wl[1] * sa, oy + wl[0] * sa + wl[1] * ca)    # poignet (repère du perso)
     dx, dy = el[0] - bp[0], el[1] - bp[1]
@@ -2004,7 +2016,7 @@ def seated_thighs(c, p, shade):
     for sx in (-1, 1):                                                          # v11 : ombre de contact douce sur le bord de l'assise, sous le genou
         kx = sx * sp
         gshadow(c, kx + sx * 4, SEAT_KNEE_Y + 4, 52, 13, 0.55)
-        gshadow(c, kx + sx * 30, 16, 34, 10, 0.35)                               # côté extérieur de la cuisse, sur l'assise
+        gshadow(c, kx + sx * 34, 18, 38, 11, 0.5)                                # côté extérieur de la cuisse, sur l'assise (10 déc. : plus marquée)
     floor = BENCH_FLOOR / p["s"] + SEAT_FLOOR_DY
     feet = {"affale": {-1: (22, -10), 1: (4, 6)}, "adosse": {-1: (-10, 0), 1: (16, 6)}, "pose": {-1: (6, 0), 1: (-4, 4)}}.get(p.get("legs"), {-1: (0, 0), 1: (0, 0)})
     for sx in (-1, 1):
@@ -2020,7 +2032,7 @@ def seated_thighs(c, p, shade):
         xk = kx + tdx * (ky + 16 - SEAT_KNEE_Y - 6)
         o = sx                                                                  # côté extérieur
         def side(e, kx=kx, ax=ax, xk=xk, xb=xb):                                # un bord, de la hanche au bas (e = +1 / -1)
-            bulge = 5 if e == o else -2
+            bulge = 9 if e == o else 2                                  # 10 déc. (Noë : « cuisses plates ») : contour qui gonfle un peu
             c.line_to(ax + e * 34, y0 - 10)
             c.curve_to(ax + e * (34 + bulge), y0 + 14, kx + e * (32 + bulge), ky - 18, kx + e * 32, ky - 2)
             c.curve_to(kx + e * 32, ky + 10, xk + e * 29, ky + 12, xk + e * 29, ky + 22)
@@ -2030,7 +2042,7 @@ def seated_thighs(c, p, shade):
             c.line_to(xb + 29, yb)
             # remonte par l'autre bord (même tracé, à l'envers)
             c.line_to(xk + 29, ky + 22); c.curve_to(xk + 29, ky + 12, kx + 32, ky + 10, kx + 32, ky - 2)
-            bulge = 5 if o == 1 else -2
+            bulge = 9 if o == 1 else 2
             c.curve_to(kx + (32 + bulge), ky - 18, ax + (34 + bulge), y0 + 14, ax + 34, y0 - 10)
             c.close_path()
         def top(kx=kx, ax=ax):                                           # dessus de la cuisse (éclairé), bord avant = rotule arrondie
@@ -2045,10 +2057,34 @@ def seated_thighs(c, p, shade):
         leg_front(); c.set_source_rgb(*tib); c.fill()
         top()
         c.save(); leg_front(); c.clip()
-        c.move_to(kx - 24, ky + 6); c.curve_to(kx - 10, ky + 13, kx + 10, ky + 13, kx + 24, ky + 6)          # dessous de rotule, très doux
-        c.set_source_rgba(0, 0, 0, 0.16); c.set_line_width(5); c.stroke()
-        c.move_to(kx - 14, ky - 8); c.curve_to(kx - 5, ky - 12, kx + 5, ky - 12, kx + 14, ky - 8)
-        c.set_source_rgba(0.75, 0.86, 1, 0.14); c.set_line_width(3); c.stroke()                                   # reflet du néon, discret
+        # 10 déc. (Noë : « les cuisses sont plates ») : VOLUME. La cuisse est un cylindre couché qui vient vers nous :
+        # 1) modelé en travers (bords sombres, dessus clair), le bord extérieur (dessous de la cuisse) plus sombre ;
+        mx = (ax + kx) / 2
+        c.save(); c.rectangle(-400, y0 - 20, 800, ky + 12 - (y0 - 20)); c.clip()
+        g = cairo.LinearGradient(mx - sx * 40, 0, mx + sx * 44, 0)              # de l'intérieur vers l'extérieur
+        g.add_color_stop_rgba(0, 0, 0, 0.02, 0.42); g.add_color_stop_rgba(0.22, 0, 0, 0.02, 0.0)
+        g.add_color_stop_rgba(0.6, 0, 0, 0.02, 0.0); g.add_color_stop_rgba(1, 0, 0, 0.02, 0.62)
+        c.set_source(g); c.paint(); c.restore()
+        # 2) reflet léger du néon sur le dessus arrondi, le long de l'axe hanche -> genou (dégradé doux, pas un trait)
+        c.save(); c.translate((ax + kx) / 2 - sx * 4, (y0 + ky) / 2 - 8); c.rotate(math.atan2(ky - y0, kx - ax) - math.pi / 2)
+        c.scale(13, 30); g = cairo.RadialGradient(0, 0, 0, 0, 0, 1)
+        g.add_color_stop_rgba(0, 0.72, 0.82, 1, 0.16); g.add_color_stop_rgba(1, 0.72, 0.82, 1, 0)
+        c.set_source(g); c.arc(0, 0, 1, 0, 2 * math.pi); c.fill(); c.restore()
+        # 3) genou qui fait une forme : rotule bombée (lumière) et ombre portée dessous, creux de chaque côté
+        g = cairo.RadialGradient(kx - sx * 3, ky - 6, 0, kx - sx * 3, ky - 6, 22)
+        g.add_color_stop_rgba(0, 0.72, 0.82, 1, 0.2); g.add_color_stop_rgba(1, 0.72, 0.82, 1, 0)
+        c.set_source(g); c.arc(kx - sx * 3, ky - 6, 22, 0, 2 * math.pi); c.fill()
+        c.move_to(kx - 27, ky + 5); c.curve_to(kx - 12, ky + 15, kx + 12, ky + 15, kx + 27, ky + 5)              # dessous de rotule
+        c.set_source_rgba(0, 0, 0.02, 0.38); c.set_line_width(7); c.stroke()
+        g = cairo.LinearGradient(0, ky + 6, 0, ky + 34)                                                        # ombre sous le genou, sur le tibia
+        g.add_color_stop_rgba(0, 0, 0, 0.02, 0.45); g.add_color_stop_rgba(1, 0, 0, 0.02, 0.0)
+        c.set_source(g); c.rectangle(-400, ky + 6, 800, 28); c.fill()
+        # 4) pli de l'aine : la cuisse sort du bassin, ombre en haut côté intérieur
+        g = cairo.RadialGradient(ax - sx * 30, y0 - 6, 0, ax - sx * 30, y0 - 6, 34)
+        g.add_color_stop_rgba(0, 0, 0, 0.02, 0.55); g.add_color_stop_rgba(1, 0, 0, 0.02, 0)
+        c.set_source(g); c.arc(ax - sx * 30, y0 - 6, 34, 0, 2 * math.pi); c.fill()
+        c.move_to(ax - sx * 30, y0 + 8); c.curve_to(ax - sx * 16, y0 + 2, ax + sx * 6, y0 - 4, ax + sx * 24, y0 - 10)   # pli de l'aine
+        c.set_source_rgba(0, 0, 0.02, 0.4); c.set_line_width(3.5); c.stroke()
         c.move_to(ax - sx * 8, y0 + 2); c.curve_to(ax + sx * 4, y0 + 14, kx - sx * 6, ky - 22, kx - sx * 12, ky - 10)   # pli du tissu (cuisse qui tourne)
         c.set_source_rgba(0, 0, 0, 0.2); c.set_line_width(3); c.stroke()
         c.restore()

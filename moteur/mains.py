@@ -159,8 +159,9 @@ def main_relax(c, wrist, ang, size, skin, mirror=False, curl=0.25, ink=INK):
 
 
 # ---------------------------------------------------------------- poing autour d'un objet vertical
-def main_poing(c, wrist, ang, size, skin, mirror=False, objet=None, ow=28, ink=INK, thumb_tip=True):
-    """Main qui serre un objet dont l'axe est l'axe local y. objet(c) dessine l'objet en coordonnées locales,
+def main_poing(c, wrist, ang, size, skin, mirror=False, objet=None, ow=28, ink=INK, thumb_tip=True, pouce=True):
+    """(10 déc.) pouce=False : pouce caché derrière l'objet (tél vu de dos : le pouce est côté écran ; ourlet d'une serviette).
+    Main qui serre un objet dont l'axe est l'axe local y. objet(c) dessine l'objet en coordonnées locales,
     centré sur (58, 0) ; le poing passe DEVANT l'objet (on voit l'objet dépasser au-dessus et au-dessous).
     Le poing est UNE forme pleine ; les doigts ne se lisent que par 3 petits plis au bout ; le pouce passe par-dessus."""
     lw = _lw(size)
@@ -181,8 +182,9 @@ def main_poing(c, wrist, ang, size, skin, mirror=False, objet=None, ow=28, ink=I
     # pli de la paume (là où les doigts se replient), doux
     _crease(c, [(xe - 14, -15), (xe - 16, 0), (xe - 14, 15)], skin, lw, 0.35, 0.7)
     # pouce : par-dessus le haut du poing, bout vers les doigts
-    thumb = [(14, -15), (32, -22), (xe - 12, -19)]
-    _capsule(c, thumb, 12.5, lit(skin, 1.03), ink, lw * 0.85)
+    if pouce:
+        thumb = [(14, -15), (32, -22), (xe - 12, -19)]
+        _capsule(c, thumb, 12.5, lit(skin, 1.03), ink, lw * 0.85)
     c.restore()
 
 # ---------------------------------------------------------------- téléphone vu de dos dans la main
