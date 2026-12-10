@@ -89,7 +89,11 @@ def _nail(c, tip, d, w, skin, a=0.55):
     c.set_source_rgba(*lit(skin, 1.28, 0.06), a); c.fill()
 
 
-# ---------------------------------------------------------------- main détendue (vue de dos)
+
+# ---------------------------------------------------------------- 10 déc. : UNE silhouette par main (charte de Noë)
+# Noë : « doigts en pilules », « effet peigne », « poing posé sur la cuisse » = INTERDIT.
+# Cause : chaque doigt avait son propre contour noir. Désormais : 1) contour noir commun de toute la main,
+# 2) remplissage peau de toutes les parties, 3) plis courts et doux (couleur peau foncée, jamais du noir).
 FINGERS = (  # (base y, longueur, largeur, éventail)
     (-14.5, 38, 11.6, -0.07),   # index
     (-4.6, 43, 12.2, -0.01),    # majeur
@@ -102,77 +106,84 @@ def _palm_path(c, w0=15.5, w1=21.5, x1=50):
     _smooth(c, [(0, -w0), (x1 * 0.55, -w1 - 1), (x1, -w1 + 2), (x1 + 3, 0), (x1, w1 - 1), (x1 * 0.55, w1 + 1), (0, w0)])
 
 
+def _crease(c, pts, skin, lw, a=0.7, f=0.62):
+    c.set_line_cap(cairo.LINE_CAP_ROUND); _poly(c, pts)
+    c.set_source_rgba(*lit(skin, f), a); c.set_line_width(lw * 0.55); c.stroke()
+
+
+def _hand(c, parts, skin, ink, lw):
+    """parts : ('cap', pts, largeur, couleur) ou ('path', fonction_qui_trace, couleur). Silhouette commune."""
+    c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_line_join(cairo.LINE_JOIN_ROUND)
+    for p in parts:
+        if p[0] == 'cap':
+            _poly(c, p[1]); c.set_source_rgb(*ink); c.set_line_width(p[2] + 2 * lw); c.stroke()
+        else:
+            p[1](); c.set_source_rgb(*ink); c.set_line_width(2 * lw); c.stroke()
+    for p in parts:
+        if p[0] == 'cap':
+            _poly(c, p[1]); c.set_source_rgb(*p[3]); c.set_line_width(p[2]); c.stroke()
+        else:
+            p[1](); c.set_source_rgb(*p[2]); c.fill()
+
+
+# ---------------------------------------------------------------- main détendue (vue de dos)
 def main_relax(c, wrist, ang, size, skin, mirror=False, curl=0.25, ink=INK):
-    """Main détendue vue de dos. curl 0 = doigts tendus, 1 = presque poing."""
+    """Main OUVERTE détendue vue de dos (posée sur genou/cuisse, bras qui pend). Doigts serrés, d'un seul bloc,
+    qui retombent ; séparés seulement par 3 plis courts vers le bout ; pouce à part. Jamais un poing."""
     lw = _lw(size)
     _frame(c, wrist, ang, size, mirror)
-    shade = lit(skin, 0.84)
+    shade = lit(skin, 0.86)
+    curl = min(curl, 0.6)
     fingers = []
     for (by, L, w, fan) in FINGERS:
-        L2 = L * (1 - 0.5 * curl)
-        a1 = fan + 0.1 * curl
-        k = (44 + L2 * 0.55 * math.cos(a1), by + L2 * 0.55 * math.sin(a1))
-        a2 = a1 + 0.45 * curl
-        tip = (k[0] + L2 * 0.45 * math.cos(a2), k[1] + L2 * 0.45 * math.sin(a2))
-        fingers.append(([(40, by * 0.92), k, tip], w, (math.cos(a2), math.sin(a2))))
-    thumb = [(10, -14), (24, -27), (40, -33)]
-    # 1. silhouette (gros contour commun)
-    c.set_source_rgb(*ink); c.set_line_width(2 * lw)
-    _palm_path(c); c.stroke()
-    for pts, w, _ in fingers:
-        _capsule(c, pts, w, skin, ink, lw, ink_only=True)
-    _capsule(c, thumb, 13.5, skin, ink, lw, ink_only=True)
-    # 2. pouce, doigts (chacun son contour fin : on voit la séparation), paume par-dessus les bases
-    _capsule(c, thumb, 13.5, lit(skin, 0.94), ink, lw * 0.7)
-    for i, (pts, w, d) in enumerate(reversed(fingers)):
-        _capsule(c, pts, w, skin if i % 2 else lit(skin, 0.97), ink, lw * 0.7)
-    _palm_path(c); c.set_source_rgb(*skin); c.fill()
+        by *= 0.86
+        a1 = fan * 0.5 + 0.12 * curl
+        k = (42 + L * 0.5 * math.cos(a1), by + L * 0.5 * math.sin(a1))
+        a2 = a1 + 0.7 * curl
+        tip = (k[0] + L * 0.42 * math.cos(a2), k[1] + L * 0.42 * math.sin(a2))
+        fingers.append(([(38, by), k, tip], w + 1.0, (math.cos(a2), math.sin(a2))))
+    thumb = [(12, -13), (26, -24), (38, -27)]
+    parts = [('cap', pts, w, skin) for pts, w, _ in fingers] + [('path', lambda: _palm_path(c), skin)]
+    _hand(c, parts, skin, ink, lw)
     c.save(); _palm_path(c); c.clip()
-    g = cairo.LinearGradient(0, -22, 0, 22); g.add_color_stop_rgba(0, *shade, 0); g.add_color_stop_rgba(1, *shade, 0.8)
+    g = cairo.LinearGradient(0, -22, 0, 22); g.add_color_stop_rgba(0, *shade, 0); g.add_color_stop_rgba(1, *shade, 0.7)
     c.set_source(g); c.paint(); c.restore()
-    # 3. articulations : petits traits clairs + plis
-    c.set_line_cap(cairo.LINE_CAP_ROUND)
-    for (by, *_ ) in FINGERS[:3]:
-        c.move_to(44, by - 3); c.line_to(46, by + 3)
-        c.set_source_rgba(*lit(skin, 0.6), 0.55); c.set_line_width(lw * 0.6); c.stroke()
-    if size >= 90:
-        for pts, w, d in fingers:
-            _nail(c, pts[-1], d, w, skin)
+    # plis entre les doigts : du bout vers la base, sur ~45 % de la longueur seulement
+    for a, b in zip(fingers[:-1], fingers[1:]):
+        (p0, p1, p2), (q0, q1, q2) = a[0], b[0]
+        m2 = ((p2[0] + q2[0]) / 2, (p2[1] + q2[1]) / 2); m1 = ((p1[0] + q1[0]) / 2, (p1[1] + q1[1]) / 2)
+        _crease(c, [m1, m2], skin, lw, 0.75, 0.6)
+    # pouce : seule partie avec son propre contour (il se détache de la main)
+    _capsule(c, thumb, 13.5, lit(skin, 0.97), ink, lw * 0.85)
     c.restore()
 
 
 # ---------------------------------------------------------------- poing autour d'un objet vertical
 def main_poing(c, wrist, ang, size, skin, mirror=False, objet=None, ow=28, ink=INK, thumb_tip=True):
-    """Main qui serre un objet dont l'axe est l'axe local y (vertical quand la main est horizontale).
-    objet(c) dessine l'objet en coordonnées locales, centré sur (58, 0).
-    Ordre : pouce et paume derrière, objet, puis les quatre doigts enroulés devant (index en haut)."""
+    """Main qui serre un objet dont l'axe est l'axe local y. objet(c) dessine l'objet en coordonnées locales,
+    centré sur (58, 0) ; le poing passe DEVANT l'objet (on voit l'objet dépasser au-dessus et au-dessous).
+    Le poing est UNE forme pleine ; les doigts ne se lisent que par 3 petits plis au bout ; le pouce passe par-dessus."""
     lw = _lw(size)
     _frame(c, wrist, ang, size, mirror)
-    shade = lit(skin, 0.82)
-    left, right = 58 - ow / 2, 58 + ow / 2
-    # pouce derrière l'objet (on en voit le bout qui dépasse en haut)
-    thumb = [(14, -14), (34, -24), (58, -25)]
-    _capsule(c, thumb, 13, shade, ink, lw)
-    # paume / tranche de la main
-    def palm():
-        _smooth(c, [(0, -15), (24, -19), (left + 6, -20), (left + 8, 0), (left + 6, 20), (24, 20), (0, 15)])
-    palm(); c.set_source_rgb(*ink); c.set_line_width(2 * lw); c.stroke_preserve(); c.set_source_rgb(*skin); c.fill()
-    c.save(); palm(); c.clip(); g = cairo.LinearGradient(0, -20, 0, 20)
-    g.add_color_stop_rgba(0, *lit(skin, 1.12), 0.5); g.add_color_stop_rgba(1, *shade, 0.9); c.set_source(g); c.paint(); c.restore()
+    shade = lit(skin, 0.84)
+    right = 58 + ow / 2
     if objet is not None:
         c.save(); objet(c); c.restore()
-    # doigts enroulés devant : phalanges qui traversent l'objet, du haut (index) au bas (auriculaire)
-    rows = ((-14.0, 11.2, 0.0), (-4.2, 11.8, 1.5), (5.6, 11.2, 1.0), (14.4, 9.8, -2.0))
-    for i, (y, w, dx) in enumerate(reversed(rows)):
-        x0 = left - 7
-        x1 = right - 3 + dx - (3 if i == 0 else 0)
-        mid = ((x0 + x1) / 2, y + 2.2)                    # légère courbe : le doigt fait le tour de l'objet
-        col = lit(skin, 0.95 + 0.03 * i)
-        _capsule(c, [(x0, y), mid, (x1, y)], w, col, ink, lw * 0.75)
-        c.move_to(mid[0] - 2, y - w * 0.2); c.line_to(mid[0] + 1.5, y + w * 0.25)   # pli de la phalange
-        c.set_source_rgba(*lit(skin, 0.6), 0.6); c.set_line_width(lw * 0.55); c.stroke()
+    xe = max(right + 2, 66)
+    def fist():
+        _smooth(c, [(0, -15), (22, -19), (xe - 10, -21), (xe + 1, -16), (xe + 4, 0), (xe + 1, 17), (xe - 10, 21), (22, 19), (0, 15)])
+    _hand(c, [('path', fist, skin)], skin, ink, lw)
+    c.save(); fist(); c.clip(); g = cairo.LinearGradient(0, -21, 0, 21)
+    g.add_color_stop_rgba(0, *lit(skin, 1.1), 0.45); g.add_color_stop_rgba(1, *shade, 0.85); c.set_source(g); c.paint(); c.restore()
+    # plis des doigts repliés : courts, au bout du poing
+    for y in (-9.5, 0.5, 10.5):
+        _crease(c, [(xe + 3, y), (xe - 8, y + 0.8)], skin, lw, 0.8, 0.58)
+    # pli de la paume (là où les doigts se replient), doux
+    _crease(c, [(xe - 14, -15), (xe - 16, 0), (xe - 14, 15)], skin, lw, 0.35, 0.7)
+    # pouce : par-dessus le haut du poing, bout vers les doigts
+    thumb = [(14, -15), (32, -22), (xe - 12, -19)]
+    _capsule(c, thumb, 12.5, lit(skin, 1.03), ink, lw * 0.85)
     c.restore()
-
 
 # ---------------------------------------------------------------- téléphone vu de dos dans la main
 def main_tel_dos(c, wrist, ang, size, skin, mirror=False, coque=(0.15, 0.15, 0.19), lueur=True, ink=INK):
@@ -182,7 +193,7 @@ def main_tel_dos(c, wrist, ang, size, skin, mirror=False, coque=(0.15, 0.15, 0.1
     pw, ph = 36, 76
 
     def phone(c):
-        c.translate(58, -10)
+        c.translate(58, -24)
         if lueur:
             c.save(); c.set_operator(cairo.OPERATOR_ADD)
             g = cairo.RadialGradient(0, -ph * 0.45, 0, 0, -ph * 0.45, ph)
@@ -212,18 +223,14 @@ def main_clope(c, wrist, ang, size, skin, mirror=False, t=0.0, ink=INK, longueur
     lw = _lw(size)
     _frame(c, wrist, ang, size, mirror)
     shade = lit(skin, 0.8)
-    # annulaire + auriculaire repliés dans la paume (on voit leurs phalanges en dessous)
-    _capsule(c, [(42, 9), (56, 12), (52, 19)], 10, shade, ink, lw * 0.8)
-    _capsule(c, [(40, 3), (58, 6), (55, 13)], 10.5, lit(skin, 0.86), ink, lw * 0.8)
-    # majeur (derrière), légèrement plus long
+    # annulaire + auriculaire repliés, majeur et paume : UNE silhouette (charte : pas de doigts en pilules)
     mid = [(44, -2), (70, -3), (88, 1)]
-    _capsule(c, mid, 11, lit(skin, 0.88), ink, lw * 0.8)
-    # paume vue de profil
     def palm():
-        _smooth(c, [(0, -13), (26, -15), (46, -13), (50, 0), (46, 12), (24, 14), (0, 12)])
-    palm(); c.set_source_rgb(*ink); c.set_line_width(2 * lw); c.stroke_preserve(); c.set_source_rgb(*skin); c.fill()
+        _smooth(c, [(0, -13), (26, -15), (46, -13), (58, 2), (54, 15), (24, 14), (0, 12)])
+    _hand(c, [('cap', mid, 11, lit(skin, 0.9)), ('path', palm, skin)], skin, ink, lw)
     c.save(); palm(); c.clip(); g = cairo.LinearGradient(0, -14, 0, 14)
     g.add_color_stop_rgba(0, *lit(skin, 1.1), 0.5); g.add_color_stop_rgba(1, *shade, 0.8); c.set_source(g); c.paint(); c.restore()
+    _crease(c, [(56, 6), (46, 7)], skin, lw, 0.8, 0.58); _crease(c, [(53, 11.5), (44, 12)], skin, lw, 0.7, 0.6)
     # clope : entre les deux doigts, filtre côté paume, le reste dépasse du dos de la main
     cx0, cy0 = 70, 7
     ca, sa = math.sin(pente), -math.cos(pente)          # direction vers -y, un peu penchée vers l'avant
@@ -297,7 +304,7 @@ def main_tel_pov(c, cx, cy, w, h, skin, gauche=True, rot=0.0, ecran=None, coque=
     # séparations des doigts sur la masse (côté doigts)
     for fy in (0.06, 0.2):
         c.move_to(-sg * (E + w * 0.1), fy * h + w * 0.02); c.curve_to(-sg * (E + w * 0.05), fy * h + w * 0.03, -sg * E, fy * h + w * 0.02, -sg * E, fy * h + w * 0.02)
-        c.set_source_rgb(*ink); c.set_line_width(lw * 0.8); c.stroke()
+        c.set_source_rgba(*lit(skin, 0.6), 0.8); c.set_line_width(lw * 0.6); c.stroke()
     # manche : le bord-côte serre l'avant-bras juste sous le poignet, la manche s'élargit en descendant (hors champ)
     if manche is not None:
         y0, y1 = h * manche_y, h * 1.6
@@ -329,15 +336,8 @@ def main_tel_pov(c, cx, cy, w, h, skin, gauche=True, rot=0.0, ecran=None, coque=
     if ecran is not None:
         ecran(c, x + m, y + m, w - 2 * m, h - 2 * m)
     c.restore()
-    # 3. devant : les bouts des doigts s'enroulent sur la tranche (on ne voit que la pulpe, à cheval sur le bord)
-    fw = w * 0.13
-    for k, fy in enumerate((-0.02, 0.12, 0.26)):
-        cyk = fy * h + w * 0.05
-        cxk = -sg * (E - fw * 0.18)
-        c.save(); c.translate(cxk, cyk); c.scale(fw * 0.62, fw * 0.78)
-        c.arc(0, 0, 1, 0, 2 * math.pi); c.restore()
-        c.set_source_rgb(*lit(skin, 1.0 - 0.04 * k)); c.fill_preserve(); c.set_source_rgb(*ink); c.set_line_width(lw * 0.85); c.stroke()
-        _nail(c, (cxk + sg * fw * 0.5, cyk), (sg, 0.0), fw * 0.9, skin, 0.55)
+    # 3. devant : 10 déc. (charte de Noë) — plus de bouts de doigts en pastilles posés sur la tranche :
+    #    on ne voit que la masse des doigts qui dépasse derrière le tél (étape 1), avec ses plis doux.
     # pouce : sort de l'éminence côté pouce et se pose en diagonale sur le bas de l'écran
     # 10 déc. (Nora/Jade : « boudin détaché de la paume ») : pouce effilé (large à la base, fin au bout), plus court,
     # et sa base se FOND dans l'éminence (pas de contour entre les deux, hors du tél)
@@ -385,15 +385,16 @@ def main_posee(c, wrist, ang, size, skin, mirror=False, ink=INK, chute=1.0):
     _frame(c, wrist, ang, size, mirror)
     shade = lit(skin, 0.8)
     d = 14 * chute
-    # auriculaire, annulaire, majeur (derrière, de plus en plus clairs) : couchés puis bouts qui retombent
+    # auriculaire, annulaire, majeur + paume : UNE silhouette, doigts couchés dont les bouts retombent
+    parts = []
     for k, (dy, L, wd) in enumerate(((-1.5, 74, 9.5), (-3.5, 80, 10.5), (-5.5, 84, 11))):
         x0 = 44 + 2 * k
-        _capsule(c, [(x0, dy + 2), (x0 + L * 0.42, dy + 1), (x0 + L * 0.55, dy + 3 + d * 0.5), (x0 + L * 0.6, dy + 8 + d)],
-                 wd, lit(skin, 0.78 + 0.06 * k), ink, lw * 0.8)
-    # paume / dos de la main vue de profil, posée (dessous plat sur la surface)
+        parts.append(('cap', [(x0, dy + 2), (x0 + L * 0.42, dy + 1), (x0 + L * 0.55, dy + 3 + d * 0.5), (x0 + L * 0.6, dy + 8 + d)],
+                      wd, lit(skin, 0.84 + 0.04 * k)))
     def palm():
         _smooth(c, [(0, -12), (24, -15), (46, -12), (54, -3), (52, 10), (26, 12), (0, 11)])
-    palm(); c.set_source_rgb(*ink); c.set_line_width(2 * lw); c.stroke_preserve(); c.set_source_rgb(*skin); c.fill()
+    parts.append(('path', palm, skin))
+    _hand(c, parts, skin, ink, lw)
     c.save(); palm(); c.clip(); g = cairo.LinearGradient(0, -14, 0, 14)
     g.add_color_stop_rgba(0, *lit(skin, 1.12), 0.55); g.add_color_stop_rgba(1, *shade, 0.85); c.set_source(g); c.paint(); c.restore()
     # index (devant), le plus visible, avec ses articulations
@@ -428,7 +429,7 @@ def main_pince(c, wrist, ang, size, skin, mirror=False, objet=None, ink=INK):
     g.add_color_stop_rgba(0, *lit(skin, 1.1), 0.5); g.add_color_stop_rgba(1, *shade, 0.85); c.set_source(g); c.paint(); c.restore()
     for (x_, y_) in ((48, 4), (46, 10.5), (43, 16)):            # phalanges repliées : petits traits sur la tranche du poing
         c.move_to(x_, y_); c.line_to(x_ + 11, y_ + 1)
-        c.set_source_rgba(*lit(skin, 0.55), 0.7); c.set_line_width(lw * 0.6); c.stroke()
+        c.set_source_rgba(*lit(skin, 0.62), 0.6); c.set_line_width(lw * 0.5); c.stroke()
     # index : part du haut du poing, tendu, son bout se pose sous la pince
     _capsule(c, [(46, 2), (70, 5), (90, 4)], 11, skin, ink, lw * 0.85)
     c.move_to(68, 0); c.line_to(69, 10); c.set_source_rgba(*lit(skin, 0.6), 0.6); c.set_line_width(lw * 0.55); c.stroke()
@@ -463,11 +464,9 @@ def main_clope_dos(c, wrist, ang, size, skin, mirror=False, ink=INK, longueur=56
     for pts, wd in ((idx, 12), (mid, 12.5), (th, 13)):
         _capsule(c, pts, wd, skin, ink, lw, ink_only=True)
     # majeur (derrière la clope)
-    _capsule(c, mid, 12.5, lit(skin, 0.95), ink, lw * 0.75)
-    # annulaire et auriculaire repliés : deux bosses au bord de la main
-    _capsule(c, [(46, 8), (56, 10)], 11.5, lit(skin, 0.9), ink, lw * 0.75)
-    _capsule(c, [(44, 15.5), (52, 16.5)], 10, lit(skin, 0.86), ink, lw * 0.75)
+    _capsule(c, mid, 12.5, lit(skin, 0.95), ink, lw, fill_only=True)
     palm(); c.set_source_rgb(*skin); c.fill()
+    _crease(c, [(52, 7), (44, 8)], skin, lw, 0.75, 0.6); _crease(c, [(50, 13.5), (43, 14)], skin, lw, 0.7, 0.6)
     c.save(); palm(); c.clip(); g = cairo.LinearGradient(0, -22, 0, 22)
     g.add_color_stop_rgba(0, *shade, 0); g.add_color_stop_rgba(1, *shade, 0.8); c.set_source(g); c.paint(); c.restore()
     for (x_, y_) in ((44, -13), (46, -3)):              # jointures
