@@ -28,3 +28,9 @@ Absents de DEJA_UTILISES.md. Rien n'a été écouté ni mesuré.
 
 Priorité de dépôt : Au DD, À l'ammoniaque, PLK Tu dors ?, Laylow, puis le reste.
 Les ouvertures de fiches_2026-12-06.md portent toutes sur des sons déjà utilisés : elles sont caduques.
+
+## Passage du 10 déc. (10h, Éclaireur tendances)
+Aucune idée ajoutée. Aucun nouveau son mesuré : les 14 sons de MESURES.md sont tous dans DEJA_UTILISES.md.
+Pages lues (relevé du 9 déc.) : [Tokchart](https://tokchart.com/fr/sons-tiktok) et [Nthg](https://nthg.fr/tendances-musique-tiktok/).
+Les titres français identifiés qui nous vont sont déjà dans la liste (YOLO, Nouméa) ; les autres n'ont ni genre ni ambiance indiqués.
+Dépôt toujours attendu, même priorité : Au DD, À l'ammoniaque, PLK Tu dors ?, Laylow.
