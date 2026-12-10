@@ -171,16 +171,33 @@ def main_poing(c, wrist, ang, size, skin, mirror=False, objet=None, ow=28, ink=I
     if objet is not None:
         c.save(); objet(c); c.restore()
     xe = max(right + 2, 66)
+    # 10 déc. soir (Jade : poings « moufle » au tél / à la canette ; décision de Noë : retoucher ici, pour tous les décors).
+    # Toujours UNE silhouette ; le bout du poing (doigts repliés) a 4 jointures à peine bombées (pas de pilules) ;
+    # les doigts repliés se lisent par 3 plis qui vont jusqu'aux BOUTS des doigts, rentrés contre la paume (petits arcs
+    # d'ongle), et la bande des doigts est un peu plus claire que la paume.
+    kx = xe - 20                                  # là où les bouts des doigts rentrent contre la paume
     def fist():
-        _smooth(c, [(0, -15), (22, -19), (xe - 10, -21), (xe + 1, -16), (xe + 4, 0), (xe + 1, 17), (xe - 10, 21), (22, 19), (0, 15)])
+        c.move_to(0, -15); c.curve_to(8, -18, 16, -19, 22, -19); c.line_to(xe - 10, -21)
+        c.curve_to(xe - 2, -21, xe + 2, -18, xe + 2, -14.5)
+        for y0, y1 in ((-14.5, -4.5), (-4.5, 5.5), (5.5, 15.5)):                   # jointures : bombé très léger
+            c.curve_to(xe + 4.6, y0 + 2, xe + 4.6, y1 - 2, xe + 2.4, y1)
+        c.curve_to(xe + 1, 19, xe - 4, 21, xe - 10, 21); c.line_to(22, 19); c.curve_to(14, 19, 6, 17, 0, 15); c.close_path()
     _hand(c, [('path', fist, skin)], skin, ink, lw)
     c.save(); fist(); c.clip(); g = cairo.LinearGradient(0, -21, 0, 21)
-    g.add_color_stop_rgba(0, *lit(skin, 1.1), 0.45); g.add_color_stop_rgba(1, *shade, 0.85); c.set_source(g); c.paint(); c.restore()
-    # plis des doigts repliés : courts, au bout du poing
-    for y in (-9.5, 0.5, 10.5):
-        _crease(c, [(xe + 3, y), (xe - 8, y + 0.8)], skin, lw, 0.8, 0.58)
-    # pli de la paume (là où les doigts se replient), doux
-    _crease(c, [(xe - 14, -15), (xe - 16, 0), (xe - 14, 15)], skin, lw, 0.35, 0.7)
+    g.add_color_stop_rgba(0, *lit(skin, 1.1), 0.45); g.add_color_stop_rgba(1, *shade, 0.85); c.set_source(g); c.paint()
+    g = cairo.LinearGradient(kx - 4, 0, xe + 4, 0); g.add_color_stop_rgba(0, *lit(skin, 1.12), 0); g.add_color_stop_rgba(0.3, *lit(skin, 1.12), 0.28)
+    g.add_color_stop_rgba(1, *lit(skin, 1.12), 0.1); c.set_source(g); c.paint(); c.restore()
+    # plis entre les doigts repliés : de la jointure jusqu'au bout du doigt
+    for y in (-4.5, 5.5):
+        _crease(c, [(xe + 2.4, y), (xe - 6, y + 0.5), (kx + 3, y + 1)], skin, lw, 0.8, 0.58)
+    _crease(c, [(xe + 2.2, 15.5), (xe - 5, 15.8)], skin, lw, 0.7, 0.6)            # auriculaire : pli court (il est plus petit)
+    # bouts des doigts rentrés contre la paume : petits arcs (ongle vu de bout), pas de contour fermé
+    for y0, y1 in ((-14.5, -4.5), (-4.5, 5.5), (5.5, 15.5)):
+        ym = (y0 + y1) / 2
+        c.move_to(kx + 1, y0 + 2); c.curve_to(kx - 3.5, ym - 2, kx - 3.5, ym + 2, kx + 1, y1 - 1.5)
+        c.set_source_rgba(*lit(skin, 0.55), 0.75); c.set_line_width(lw * 0.6); c.set_line_cap(cairo.LINE_CAP_ROUND); c.stroke()
+    # pli de la paume, doux, derrière les bouts des doigts
+    _crease(c, [(kx - 6, -15), (kx - 8, 0), (kx - 6, 15)], skin, lw, 0.3, 0.7)
     # pouce : par-dessus le haut du poing, bout vers les doigts
     if pouce:
         thumb = [(14, -15), (32, -22), (xe - 12, -19)]

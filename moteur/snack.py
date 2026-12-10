@@ -873,19 +873,6 @@ def main_tient(c, el, hd, skin, fn, ow=29, size=HAND, lim=0.45, mirror=None):
     mirror = math.cos(a) < 0 if mirror is None else mirror       # pouce en haut, des deux côtés
     k = size / 100.0
     MN.main_poing(c, w, a, size, skin, mirror, objet=_upright(size, a, mirror, fn), ow=ow / k)
-    _plis_doigts(c, w, a, size, skin, mirror, ow / k)
-
-
-def _plis_doigts(c, w, a, size, skin, mirror, ow_local):
-    """10 déc. (Jade : poings « moufle » au tél et à la canette). Prolonge vers la paume les 3 plis courts du poing de
-    mains.py : les doigts repliés se lisent (charte : 2-3 plis doux, jamais un contour par doigt). mains.py n'est pas modifié."""
-    xe = max(58 + ow_local / 2 + 2, 66)
-    lw = MN._lw(size)
-    MN._frame(c, w, a, size, mirror)
-    for y in (-9.5, 0.5, 10.5):
-        MN._crease(c, [(xe - 7, y + 0.8), (xe - 19, y + 1.6)], skin, lw, 0.55, 0.62)
-    MN._crease(c, [(xe - 1, -14), (xe - 5, -12)], skin, lw, 0.5, 0.62)      # jointure de l'index sous le pouce
-    c.restore()
 
 
 def main_libre(c, el, hd, skin, size=HAND, curl=0.4):
@@ -1367,7 +1354,6 @@ def person_s(c, p, t, shade=1.0, legs=True):
                     c.move_to(xx, Pc[1] - 32 + 6 * k); c.curve_to(xx + sx * 8, Pc[1] - 16, xx + sx * 8, Pc[1] + 8, xx, Pc[1] + 20 - 6 * k)
             c.set_source_rgba(0.85, 0.9, 1, 0.9); c.set_line_width(4); c.set_line_cap(cairo.LINE_CAP_ROUND); c.stroke()
         MN.main_poing(c, w_, ah_, HAND, skin, mir_, objet=_upright(HAND, ah_, mir_, phone_cb), ow=44 / (HAND / 100.0))
-        _plis_doigts(c, w_, ah_, HAND, skin, mir_, 44 / (HAND / 100.0))
     if ball and not ball[2]:
         PS._ball(c, ball[0], ball[1], t)
     c.restore(); c.restore()
@@ -1524,7 +1510,6 @@ def phone_overlay(c, p):
     c.restore()
     MN.main_poing(c, w_, ah_, HAND, p["skin"], mir_, ow=44 / (HAND / 100.0),
                   objet=_upright(HAND, ah_, mir_, lambda cc: phone_back(cc, Pc[0] - G_[0], Pc[1] - G_[1], rot)))
-    _plis_doigts(c, w_, ah_, HAND, p["skin"], mir_, 44 / (HAND / 100.0))
     c.restore()
 
 
