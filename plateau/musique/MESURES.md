@@ -22,3 +22,17 @@ Mesuré sur les mp3 de Noë (dossier Music\titkok son, versions clip). Pas d'aud
 | Ninho - La vie quon mène (Clip Vidéo) | 196 s | -12.1 dB | 158.2 s (8.0) · 101.8 s (6.1) · 72.1 s (5.7) |
 
 Étalons : Menace et Tchiki Tchiki (les deux qui ont marché). Les 14 sons sont mesurés (6 déc. 01h05).
+
+## Ajout du 10 déc. 2026 (19h20) — sons neufs + campagne Graya
+Copie de tous les mp3 de Noë dans les fichiers privés du projet Claude (`/mnt/project-files/sons/`), dispo PC éteint. Toujours rien dans le dépôt (public).
+
+| Son | Durée | Début brut (0-2 s) | Meilleures accroches (seconde · score) |
+|---|---|---|---|
+| PNL - A lAmmoniaque [Clip Officiel] | 347 s | -23.8 dB | 4.0 s (19.4) · 262.9 s (19.1) · 130.6 s (15.3) |
+| PNL - Au DD [Clip Officiel] | 290 s | -16.9 dB | 194.0 s (18.6) · 123.8 s (15.0) · 211.1 s (8.3) |
+| Graya - Qui voilà (Clip Officiel) | 147 s | -11.8 dB | 80.6 s (12.7) · 70.7 s (11.6) · 92.6 s (10.3) |
+| Onizuka | 252 s | -14.5 dB | 155.3 s (11.7) · 59.7 s (11.6) · 49.6 s (11.1) |
+| Tiakola - Mélo Décalé | 255 s | -9.1 dB | 99.0 s (9.9) · 112.2 s (9.6) · 146.2 s (9.6) |
+| Graya - Pas Satisfait (Clip Officiel) | 167 s | -13.7 dB | 23.6 s (7.7) · 15.6 s (6.0) · 65.2 s (5.5) |
+
+Graya = campagne rémunérée Naiart (0,75 €/1000 vues). Test choisi : snack sur « Qui voilà » à partir de 80.6 s.
