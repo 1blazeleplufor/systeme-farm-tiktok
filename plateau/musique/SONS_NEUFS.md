@@ -16,3 +16,15 @@ soit un titre chaud en ce moment (classements France fin nov. 2026, tendances Ti
 
 À faire par Noë : déposer les mp3 dans Music\titkok son. Claude les mesure (début qui claque), puis l'équipe musique
 associe chaque son à un décor et écrit l'ouverture 0-2 s.
+
+## Ajouts du 10 déc. (07h, Éclaireur tendances)
+Absents de DEJA_UTILISES.md. Rien n'a été écouté ni mesuré.
+
+| # | Son | Pourquoi | Source (limite) |
+|---|---|---|---|
+| 9 | PLK – Tu dors ? | Même phrase que le « tu dors ? » du balcon : accord son/image évident. | [Chartsinfrance](https://www.chartsinfrance.net/charts/titres-streaming.php), rang 21, semaine du 15 au 21 avril 2026 (pas une tendance actuelle) |
+| 10 | RnBoi – Elle voulait | Mélodique, haut du streaming France ce printemps. | même page, rang 3 (avril 2026) |
+| 11 | 63OG & Ateyaba – YOLO | Son récent présent dans les tendances TikTok France ; montée faible. | [Tokchart](https://tokchart.com/fr/sons-tiktok), rang 6 au 9 déc. 2026 |
+
+Priorité de dépôt : Au DD, À l'ammoniaque, PLK Tu dors ?, Laylow, puis le reste.
+Les ouvertures de fiches_2026-12-06.md portent toutes sur des sons déjà utilisés : elles sont caduques.
