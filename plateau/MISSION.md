@@ -109,3 +109,4 @@ Lire plateau/RETOURS_NOE.md AVANT tout : ses retours priment sur ceux de Nora et
 - reprise 09/12 21h30 : Noë relance le RDC. Questions toutes validées (plateau/reponses/2026-12-09_21h21.md). Priorité : mains, tél, clopes dans tous les décors ; sons NEUFS jamais utilisés.
 - décor 09/12 22h : mains/tél/clopes refaits dans les 5 décors via moteur/mains.py (Sami x5 en Opus + Claude) : toit v25, métro v21, laverie v21, snack v8, balcon v17. Détails : projets/_planches/<décor>/mains_09dec.md.
 - musique 10/12 07h : pas de nouveau mp3 ; 3 idées de sons neufs ajoutées (PLK Tu dors ?, RnBoi Elle voulait, 63OG & Ateyaba YOLO), mp3 à déposer. Détails : plateau/musique/SONS_NEUFS.md.
+- décor 10/12 09h : balcon seul, 2 tours (v18) : mains, poignets, clope, écouteur. v18 non validée (Nora : 7 bloquants, mains ; Jade 7/6/6/8), v18 gardée. Détails : projets/_planches/balcon/journal_passage_10dec_09h.md.

@@ -1003,7 +1003,7 @@ _OLD_FORE = "        fore = (el, hd, sw[1], sw[2])\n"
 assert _src.count(_OLD_FORE) == 1
 _src = _src.replace(_OLD_FORE, "        fore = (el, hd, sw[1], sw[2])\n"
     "        if p.get(\"poignets\") and mode in (\"fixe\", \"tient\"):\n"
-    "            _f = 0.45 if mode == \"fixe\" else 0.32; _m = (el[0] + (hd[0] - el[0]) * _f, el[1] + (hd[1] - el[1]) * _f)\n"
+    "            _f = p.get(\"manche_f\") or (0.45 if mode == \"fixe\" else 0.32); _m = (el[0] + (hd[0] - el[0]) * _f, el[1] + (hd[1] - el[1]) * _f)\n"
     "            fore = (el, _m, sw[1], sw[2] - 6); _WR[sx] = (el, _m, hd)\n")
 _OLD_INIT = "    front_fore, hands, outer_segs, uppers = [], {}, [], []\n"
 assert _src.count(_OLD_INIT) == 1
@@ -1087,15 +1087,24 @@ def pinch_hand(c, x, y, skin):
 
 
 def wrist_balcon(c, wr, skin, sleeve, prop):
-    """Tour 16 (Nora G1/G5) : bord-côte au bout de la manche raccourcie, puis poignet nu jusqu'à la main (paume pour la clope)."""
+    """Tour 16 (Nora G1/G5) : bord-côte au bout de la manche raccourcie, puis poignet nu jusqu'à la main.
+    10 déc., tour 2 (Nora : « tube/prothèse à bout net », « disque ») : le poignet nu part de l'INTÉRIEUR de la manche et
+    s'évase vers la main (qui le recouvre) ; le bord-côte est une bande à bouts plats (plus de disque au bout de la manche)."""
     el, m, hd = wr
     dx, dy = hd[0] - el[0], hd[1] - el[1]; L = math.hypot(dx, dy) or 1; ux, uy = dx / L, dy / L
-    end = (hd[0] - ux * 6, hd[1] - uy * 6)                     # 9 déc. : la main (mains.py) part d'ici, dans l'axe, clope comprise
-    chain(c, [(m, end, 28, 23)], lit(skin, 0.92))                                          # poignet nu
+    end = (hd[0] - ux * 2, hd[1] - uy * 2)                     # la main (mains.py) part de hd - 6 : elle recouvre le bout
     a = (m[0] - ux * 14, m[1] - uy * 14)
-    chain(c, [(a, m, 44, 40)], lit(sleeve, 1.25))              # bord-côte (élastique)
+    s0 = (m[0] - ux * 2, m[1] - uy * 2)                        # départ caché sous le bord-côte (le bout rond n'en dépasse pas)
+    chain(c, [(s0, end, 24, 30)], lit(skin, 0.92))                                         # poignet nu (s'évase vers la main)
+    nx, ny = -uy, ux
+    def cuff():
+        w0, w1 = 22, 21
+        c.move_to(a[0] + nx * w0, a[1] + ny * w0); c.line_to(m[0] + nx * w1, m[1] + ny * w1)
+        c.line_to(m[0] - nx * w1, m[1] - ny * w1); c.line_to(a[0] - nx * w0, a[1] - ny * w0); c.close_path()
+    cuff(); c.set_source_rgb(*INK); c.set_line_width(5); c.set_line_join(cairo.LINE_JOIN_ROUND); c.stroke_preserve()
+    c.set_source_rgb(*lit(sleeve, 1.25)); c.fill()
     for k in (-1, 0, 1):
-        c.move_to(a[0] + ux * (8 + 4 * k) - uy * 20, a[1] + uy * (8 + 4 * k) + ux * 20); c.line_to(a[0] + ux * (8 + 4 * k) + uy * 20, a[1] + uy * (8 + 4 * k) - ux * 20)
+        c.move_to(a[0] + ux * (7 + 3 * k) - uy * 19, a[1] + uy * (7 + 3 * k) + ux * 19); c.line_to(a[0] + ux * (7 + 3 * k) + uy * 19, a[1] + uy * (7 + 3 * k) - ux * 19)
     c.set_source_rgba(0, 0, 0, 0.3); c.set_line_width(1.6); c.stroke()
 
 
@@ -1152,10 +1161,18 @@ def hand_balcon(c, p, q, sx, mode, el, hd, skin):
         el = (hd[0], hd[1] - 60)
     ux, uy = _dir(el, hd)
     if mode == "pend":                                                 # bras le long du corps : main détendue, pouce vers l'avant
-        MN.main_relax(c, (hd[0] - ux * 16, hd[1] - uy * 16), math.pi / 2 - sx * 0.1, HAND, skin, mirror=(sx > 0), curl=0.3)
-    elif mode == "fixe" and p["role"] == "listener":                   # héros : main posée sur la main courante, doigts qui
-        ang = math.atan2(uy, ux) + 0.8                                 # retombent par-dessus la barre (côté nous)
-        MN.main_relax(c, (hd[0] - ux * 14, hd[1] - uy * 14), ang, HAND, skin, mirror=False, curl=0.55)
+        a_ = max(math.pi / 2 - 0.3, min(math.pi / 2 + 0.3, math.atan2(uy, ux)))   # 10 déc. : dans l'axe de l'avant-bras
+        MN.main_relax(c, (hd[0] - ux * 22, hd[1] - uy * 22), a_, HAND, skin, mirror=(sx > 0), curl=0.3)
+    elif mode == "fixe" and p["role"] == "listener":                   # héros : main POSÉE à plat sur la main courante
+        # 10 déc. : main_posee (vue côté pouce) : dessous de la main sur le haut de la barre, dans l'axe de l'avant-bras
+        # couché sur la barre, bouts des doigts qui retombent par-dessus l'arête, pouce contre la face avant de la barre
+        # 10 déc., tour 2 (Nora : « moignon en crochet ») : prise simple vue de dos (main_poing) : le dos de la main passe
+        # par-dessus la barre, les quatre doigts s'enroulent DEVANT la main courante (axe de la barre = axe y local)
+        bar_y = RAIL_TOP_REL + 1                                       # milieu de la main courante (repère du perso)
+        a_ = math.pi / 2 - 0.22                                        # main qui plonge vers la barre, un peu vers l'avant
+        k_ = 58 * HAND / 100
+        w_ = (hd[0] + 6 - k_ * math.cos(a_), bar_y - k_ * math.sin(a_))
+        MN.main_poing(c, w_, a_, HAND, skin, mirror=False, objet=None, ow=24)
     else:
         ang = math.atan2(uy, ux)
         MN.main_relax(c, (hd[0] - ux * 14, hd[1] - uy * 14), ang, HAND, skin, mirror=(math.cos(ang) < 0), curl=0.35)
@@ -1178,7 +1195,9 @@ def prop_hand_balcon(c, p, pr, hd, el, wr, skin, t):
         ang = _horiz(math.atan2(uy, ux), 0.12)
         MN.main_poing(c, w0, ang, HAND, skin, math.cos(ang) < 0, objet=_canette_locale, ow=38)
     else:                                                              # clope : la main continue l'avant-bras, dos de la main
-        b = MN.main_clope(c, w0, math.atan2(uy, ux), HAND, skin, mirror=(hd[0] > 0), t=t)   # vers l'extérieur
+        # 10 déc., tour 2 (Nora : doigts en colonne) : main vue de DOS, index + majeur en V, clope dans le creux du V,
+        # braise vers l'extérieur
+        b = MN.main_clope_dos(c, w0, math.atan2(uy, ux), HAND, skin, mirror=(hd[0] < 0))
         _fumee(c, b, t)
 
 
@@ -1202,26 +1221,8 @@ def _jack_balcon(ph_, el):
 
 
 def main_pince_balcon(c, wrist, ang, size, skin, mirror=False, ink=MN.INK):
-    """Variante locale (pas dans mains.py) : main vue côté pouce qui PINCE un petit objet (écouteur) entre le bout du pouce
-    et le bout de l'index ; majeur, annulaire, auriculaire repliés. Renvoie le point de pince (repère monde)."""
-    lw = MN._lw(size)
-    MN._frame(c, wrist, ang, size, mirror)
-    shade = lit(skin, 0.8)
-    MN._capsule(c, [(42, 9), (56, 12), (52, 19)], 10, shade, ink, lw * 0.8)              # auriculaire replié
-    MN._capsule(c, [(40, 3), (58, 6), (55, 13)], 10.5, lit(skin, 0.86), ink, lw * 0.8)   # annulaire replié
-    MN._capsule(c, [(44, -2), (64, -1), (66, 9)], 11, lit(skin, 0.9), ink, lw * 0.8)     # majeur à demi replié
-    def palm():
-        MN._smooth(c, [(0, -13), (26, -15), (46, -13), (50, 0), (46, 12), (24, 14), (0, 12)])
-    palm(); c.set_source_rgb(*ink); c.set_line_width(2 * lw); c.stroke_preserve(); c.set_source_rgb(*skin); c.fill()
-    c.save(); palm(); c.clip(); g = cairo.LinearGradient(0, -14, 0, 14)
-    g.add_color_stop_rgba(0, *lit(skin, 1.1), 0.5); g.add_color_stop_rgba(1, *shade, 0.8); c.set_source(g); c.paint(); c.restore()
-    MN._capsule(c, [(44, -9), (66, -13), (80, -7)], 11, skin, ink, lw * 0.8)             # index, bout recourbé vers le pouce
-    c.move_to(64, -18); c.line_to(66, -8); c.set_source_rgba(*lit(skin, 0.6), 0.6); c.set_line_width(lw * 0.55); c.stroke()
-    MN._capsule(c, [(8, -8), (32, -17), (56, -14), (74, -3)], 12.5, lit(skin, 0.97), ink, lw * 0.8)   # pouce, vers l'index
-    if size >= 90:
-        MN._nail(c, (74, -3), (0.83, 0.55), 12.5, skin)
-    c.restore()
-    return MN._to_world(wrist, ang, size, mirror, (80, -4))
+    """Conservée pour mémoire (9 déc.) : remplacée le 10 déc. par mains.main_pince (tige de l'écouteur visible entre les doigts)."""
+    return MN.main_pince(c, wrist, ang, size, skin, mirror, ink=ink)[0]
 
 
 _ns["hand_balcon"] = hand_balcon
@@ -1275,7 +1276,7 @@ def mk(role, x, y, s, skin, outfit, fit, pants, shoes, hair, hc, hat=None, hatco
 # Différenciation (avis Jade, décision de Noë « varier, si c'est joli ») : A = bonnet rouge assorti à ses baskets rouges + clope ;
 # B = veste de survêtement SANS bandes (brief), vape ; le héros = écouteurs blancs, baskets blanches.
 HERO = mk("listener", 585, FLOOR, 1.0, "foncee", "sweat", 2, 0, "blanc", "boucles", "noir", beard=None, barbe_douce=True, armrest=True, phone_hand=True, seed=2.3, sans_capuche=True)
-POTE_A = mk("listen2", 160, FLOOR, 0.92, "ebene", "doudoune", 0, 3, "rouge", "buzz", "noir", hat="bonnet", hatcol="noir", seed=5.8, bras_g_local=True, poignets=True)   # tour 10 : tout en noir (bonnet rouge non validé par Noë)
+POTE_A = mk("listen2", 160, FLOOR, 0.92, "ebene", "doudoune", 0, 3, "rouge", "buzz", "noir", hat="bonnet", hatcol="noir", seed=5.8, bras_g_local=True, poignets=True, manche_f=0.7)   # 10 déc. : manche_f = poignet nu court (clope) ; tour 10 : tout en noir (bonnet rouge non validé par Noë)
 # tour 16 (Jade, lisibilité) : B = casquette à l'envers ORANGE assortie à ses baskets (couvre-chef coloré autorisé), A = bonnet noir + baskets rouges
 POTE_B = mk("balcon", 978, FLOOR, 0.93, "metisse", "coupevent", 4, 2, "orange", "taper", "brun", hat="casquette_dos", hatcol="orange", seed=0.705, sans_bandes=True, sans_capuche=True, poche_veste=True, poignets=True)
 
@@ -1506,19 +1507,26 @@ def shared_wire(c, t, b_):
     ey = FLOOR + s_ * (px * math.sin(L) + py * math.cos(L) - 262)
     # tour 9 (Jade : « montrer clairement le partage d'écouteur ») : fil plus épais et lumineux, B tient l'écouteur à son oreille
     # (doigts sur l'écouteur), deux petites notes sortent de l'écouteur
-    c.move_to(*ys); c.curve_to(ys[0] + 60, ys[1] + 60, ex - 70, ey + 120, ex, ey + 6)
-    c.save(); c.set_operator(cairo.OPERATOR_ADD); c.set_source_rgba(0.75, 0.8, 1, 0.22); c.set_line_width(14); c.stroke_preserve(); c.restore()
-    c.set_source_rgba(*INK, 0.85); c.set_line_width(7); c.stroke_preserve(); c.set_source_rgb(0.97, 0.97, 1); c.set_line_width(3.8); c.stroke()
     px2, py2 = -96, -506 + 262                                   # main de B (cible du bras « tient » dans pose_balcon)
     hx_ = b_["x"] + s_ * (px2 * math.cos(L) - py2 * math.sin(L))
     hy_ = FLOOR + s_ * (px2 * math.sin(L) + py2 * math.cos(L) - 262)
-    # 9 déc. : main qui PINCE l'écouteur entre pouce et index (main_pince_balcon), le point de pince sur l'oreille
+    # 10 déc. (pince peu lisible) : mains.main_pince, un peu plus grande ; l'écouteur est DANS l'oreille (bout de la tige),
+    # B en pince la tige blanche entre le bout du pouce et le bout de l'index (on la voit dépasser des deux côtés),
+    # le fil sort du bas de la tige ; halo plus discret, dessiné SOUS la main pour ne plus noyer les doigts
     a_ = math.atan2(ey - hy_, ex - hx_)
-    sz_ = HAND * s_
-    off_ = MN._to_world((0, 0), a_, sz_, False, (80, -4))
-    main_pince_balcon(c, (ex - off_[0], ey - off_[1]), a_, sz_, b_["skin"], mirror=False)
-    piece(c, lambda: ell(c, ex, ey, 7 * s_, 9 * s_), (0.98, 0.98, 1), lw=2.5, shadow=False)                  # l'écouteur, par-dessus les doigts
-    c.save(); c.set_operator(cairo.OPERATOR_ADD); glow(c, ex, ey, 26, (0.8, 0.85, 1), 0.35); c.restore()
+    sz_ = HAND * s_ * 1.12
+    off_ = MN._to_world((0, 0), a_, sz_, False, (108, -1))
+    w_ = (ex - off_[0], ey - off_[1])
+    st_ = MN._to_world(w_, a_, sz_, False, (88, -1))             # bas de la tige (dans la pince) : départ du fil
+    c.move_to(*ys); c.curve_to(ys[0] + 60, ys[1] + 60, st_[0] - 70, st_[1] + 110, *st_)
+    c.save(); c.set_operator(cairo.OPERATOR_ADD); c.set_source_rgba(0.75, 0.8, 1, 0.22); c.set_line_width(14); c.stroke_preserve(); c.restore()
+    c.set_source_rgba(*INK, 0.85); c.set_line_width(7); c.stroke_preserve(); c.set_source_rgb(0.97, 0.97, 1); c.set_line_width(3.8); c.stroke()
+    c.save(); c.set_operator(cairo.OPERATOR_ADD); glow(c, ex, ey, 22, (0.8, 0.85, 1), 0.2); c.restore()
+
+    def tige(c):                                                  # tige de l'écouteur (repère de la main), entre les doigts
+        MN._capsule(c, [(86, -1), (104, -1)], 8, (0.97, 0.97, 1), MN.INK, MN._lw(sz_) * 0.7)
+    MN.main_pince(c, w_, a_, sz_, b_["skin"], mirror=False, objet=tige)
+    piece(c, lambda: ell(c, ex, ey, 9 * s_, 10 * s_), (0.98, 0.98, 1), lw=2.5, shadow=False)                 # tête de l'écouteur, dans l'oreille
     for k, (dx, dy, sc_) in enumerate(((-40, -60, 1.0), (-78, -100, 0.8))):                                # notes de musique
         nx, ny = ex + dx + 4 * math.sin(t * 3 + k), ey + dy - 6 * math.sin(t * 2 + k)
         c.save(); c.translate(nx, ny); c.scale(sc_, sc_)
@@ -1935,8 +1943,8 @@ def phone_in_hand(c, t, u, mode="notif"):
     # l'écran, bouts de l'index, du majeur et de l'annulaire qui dépassent à peine de la tranche droite, auriculaire sous
     # le coin. Plus de doigts « saucisses » qui sortent du tél vers l'extérieur. Contenu de l'écran inchangé.
     skin = SKINS["foncee"]
-    piece(c, lambda: (c.move_to(-170, 1150), c.line_to(-128, 800), c.curve_to(-50, 780, 80, 780, 140, 800), c.line_to(200, 1150), c.close_path()), BLACKS[2], lw=3.5, shadow=False)
-    c.move_to(-128, 812); c.curve_to(-50, 794, 80, 794, 140, 812); c.set_source_rgba(1, 0.86, 0.7, 0.12); c.set_line_width(4); c.stroke()   # bord de manche
+    # 10 déc. (Noë : poignet en « pagaie » sous le tél) : la manche est dessinée par main_tel_pov (manche=...), bord-côte juste
+    # sous le poignet, avant-bras en biais : le poignet se raccorde à la manche au lieu d'une longue colonne de peau
     c.move_to(174, -PH / 2 - 30)                               # tour 15 (Nora G1) : prise à droite, le fil passe à droite de la pastille
     if mode == "reponse":                                     # tour 11 : bras levé vers la lune, le fil retombe vers lui (hors champ, en bas)
         c.curve_to(150, -PH / 2 - 70, 330, -PH / 2 - 40, 330, 700)
@@ -1992,7 +2000,8 @@ def phone_in_hand(c, t, u, mode="notif"):
         rrect(c, -PW / 2 + 18, -PH / 2 + 18, PW - 36, PH - 36, 46); c.set_source(g3); c.fill(); c.restore()
     # plan final (reponse) : il lève le tél de la main droite -> le pouce se pose à droite, dans le vide à côté du selfie
     # de la voisine (avec le pouce à gauche, il cachait son visage)
-    MN.main_tel_pov(c, 0, 0, PW, PH, skin, gauche=(mode != "reponse"), ecran=ecran, lw=3.6, r=60)
+    MN.main_tel_pov(c, 0, 0, PW, PH, skin, gauche=(mode != "reponse"), ecran=ecran, lw=3.6, r=60, manche=BLACKS[2], bras=0.14,
+                    manche_y=0.6 if mode == "reponse" else 0.68)   # fin (N) : bord-côte remonté pour rester dans le cadre
     piece(c, lambda: rrect(c, 160, -PH / 2 - 44, 28, 46, 6), (0.95, 0.95, 0.97), lw=3, shadow=False)          # prise jack, en haut
 
 

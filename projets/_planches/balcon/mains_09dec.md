@@ -33,3 +33,15 @@ Aucun autre changement : décor, persos, tenues, « tu dors ? » seul 1 s, cadra
 - Héros, main sur la rambarde : elle se lit « posée, doigts par-dessus la barre ». Ce n'est pas une vraie prise, parce que la barre est parallèle à l'avant-bras.
 - Fumeur d'en face : minuscule et flou dans W, je n'ai pas pu le juger en détail.
 - Seuls les 8 plans des planches ont été vérifiés. C et Y (non rendus en `--shots`) utilisent les mêmes fonctions.
+
+## Mise à jour du 10 déc. (v18, Sami, après le 2e tour de relecture)
+Fichiers modifiés : `moteur/mains.py` (amélioration commune) et `moteur/balcon.py`. Planche : `plans_v18/v18.jpg`.
+
+- **Héros, main sur la rambarde (W)** : prise simple vue de dos (`main_poing`, sans objet). Le dos de la main passe par-dessus la main courante et les quatre doigts s'enroulent devant la barre. Ça remplace la main de profil (« moignon en crochet ») et la main ouverte qui pendait (v17).
+- **Clope de A (W, L)** : nouvelle fonction `mains.main_clope_dos`. Main levée vue de dos, index et majeur tendus en léger V, annulaire et auriculaire repliés, pouce replié sur le côté. La clope est dans le creux du V, devant le majeur et derrière l'index, braise vers l'extérieur. Plus de doigts en colonne.
+- **Poignets de A et de B** (`wrist_balcon`) : le bord-côte est une bande à bouts plats (plus de disque). Le poignet nu part de dessous le bord-côte et s'évase vers la main. A a une manche plus longue (`manche_f=0.7`), donc un poignet court.
+- **Pince de l'écouteur (M)** : `mains.main_pince` simplifiée. On voit un poing net (trois phalanges repliées) avec l'index tendu et le pouce dont les bouts se rejoignent devant la main. La tige de l'écouteur part de la pince vers l'oreille et ne traverse plus la main. Le fil sort de la pince.
+- **Tél P et N** (`main_tel_pov`, utilisée seulement par le balcon) : le pouce est effilé et plus court, et sa base se fond dans l'éminence (plus de « boudin » détouré). En N, il ne cache plus « regarde la lune ». Le poignet sous le tél est moins étranglé, l'avant-bras part en biais et entre dans la manche noire, avec un bord-côte visible en P et en N.
+- **Mains qui pendent de B (W, R)** : la main suit l'axe de l'avant-bras et part de dessous la manche, au lieu d'être posée à côté.
+- Non traité : la voisine du plan F (tête dans le halo de la lampe). Ce n'est pas une main, et ça touche à l'éclairage validé.
+- Non-régression : seule `main_tel_pov` change parmi les anciennes fonctions de mains.py, et seul le balcon l'appelle. `main_posee` (gardée dans la bibliothèque, plus utilisée), `main_pince` et `main_clope_dos` sont nouvelles. Toit, métro, laverie et snack ne bougent pas.
