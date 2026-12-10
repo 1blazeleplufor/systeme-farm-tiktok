@@ -1442,7 +1442,15 @@ def seated_balcon(c, p, t):
             (1 - u_) ** 2 * sh[1] + 2 * u_ * (1 - u_) * ctl[1] + u_ ** 2 * wr[1]) for u_ in [k_ / N_ for k_ in range(N_ + 1)]]
     wd = [68 - (68 - 38) * (k_ / (N_ - 1)) ** 0.75 for k_ in range(N_)]                # tour 16 (Nora G6) : épaule gonflée, manche qui s'affine franchement
     chain(c, [(pts[k_], pts[k_ + 1], wd[k_], wd[k_ + 1]) for k_ in range(N_ - 2)], lit(p["fit"], 1.0))
-    chain(c, [(pts[N_ - 2], pts[N_ - 1], wd[N_ - 2], 34)], lit(p["fit"], 1.2))            # bord-côte de la manche (resserré, plus clair)
+    # 10 déc. (Nora, bloquant : avant-bras nu « en tube » posé sur la doudoune) : la manche descend jusqu'au poignet,
+    # seul un court poignet nu dépasse avant la main ; liseré clair sur le dessus de la manche pour la détacher du buste.
+    cf_ = (pts[N_ - 1][0] + (pts[N_][0] - pts[N_ - 1][0]) * 0.7, pts[N_ - 1][1] + (pts[N_][1] - pts[N_ - 1][1]) * 0.7)
+    chain(c, [(cf_, pts[N_], 23, 22)], p["skin"])                                     # poignet nu, court
+    chain(c, [(pts[N_ - 2], pts[N_ - 1], wd[N_ - 2], 36), (pts[N_ - 1], cf_, 36, 33)], lit(p["fit"], 1.2))   # bord-côte jusqu'au poignet
+    c.move_to(*pts[1])
+    for k_ in range(2, N_):
+        c.line_to(pts[k_][0], pts[k_][1] - wd[min(k_, N_ - 1)] / 2 + 3)
+    c.set_source_rgba(*lit(p["fit"], 1.9), 0.5); c.set_line_width(3); c.stroke()
     for k_ in (1, 3, 5):                                                               # tour 16 (Nora G6) : coutures du matelassage EN TRAVERS de la manche
         (x0_, y0_), (x1_, y1_) = pts[k_], pts[k_ + 1]
         dx_, dy_ = x1_ - x0_, y1_ - y0_; l_ = math.hypot(dx_, dy_) or 1; nx_, ny_ = -dy_ / l_, dx_ / l_
@@ -1450,12 +1458,11 @@ def seated_balcon(c, p, t):
         c.move_to(cx_ - nx_ * hw_, cy_ - ny_ * hw_); c.curve_to(cx_ - nx_ * hw_ * 0.3 + dx_ / l_ * 8, cy_ - ny_ * hw_ * 0.3 + dy_ / l_ * 8,
                                                           cx_ + nx_ * hw_ * 0.3 + dx_ / l_ * 8, cy_ + ny_ * hw_ * 0.3 + dy_ / l_ * 8, cx_ + nx_ * hw_, cy_ + ny_ * hw_)
         c.set_source_rgba(0, 0, 0, 0.45); c.set_line_width(3); c.stroke()
-    chain(c, [(pts[N_ - 1], pts[N_], 24, 22)], p["skin"])                              # poignet nu, fin, avant la main
     c.move_to(el[0] + 20, el[1] - 30); c.curve_to(el[0] + 30, el[1] - 14, el[0] + 30, el[1] - 2, el[0] + 22, el[1] + 8)
     c.set_source_rgba(0, 0, 0, 0.55); c.set_line_width(4); c.stroke()                                         # pli intérieur du coude
     c.move_to(el[0] - 28, el[1] - 2); c.curve_to(el[0] - 24, el[1] + 24, el[0] - 6, el[1] + 32, el[0] + 16, el[1] + 28)
     c.set_source_rgba(*lit(p["fit"], 1.6), 0.45); c.set_line_width(3); c.stroke()                           # arrondi extérieur du coude
-    cw_ = pts[N_ - 1]
+    cw_ = cf_
     c.move_to(cw_[0] - 4, cw_[1] - 20); c.curve_to(cw_[0] + 2, cw_[1] - 7, cw_[0] + 2, cw_[1] + 7, cw_[0] - 4, cw_[1] + 20)
     c.set_source_rgba(*lit(p["fit"], 1.5), 0.5); c.set_line_width(3); c.stroke()                            # bord de manche
     c.restore()

@@ -873,6 +873,19 @@ def main_tient(c, el, hd, skin, fn, ow=29, size=HAND, lim=0.45, mirror=None):
     mirror = math.cos(a) < 0 if mirror is None else mirror       # pouce en haut, des deux côtés
     k = size / 100.0
     MN.main_poing(c, w, a, size, skin, mirror, objet=_upright(size, a, mirror, fn), ow=ow / k)
+    _plis_doigts(c, w, a, size, skin, mirror, ow / k)
+
+
+def _plis_doigts(c, w, a, size, skin, mirror, ow_local):
+    """10 déc. (Jade : poings « moufle » au tél et à la canette). Prolonge vers la paume les 3 plis courts du poing de
+    mains.py : les doigts repliés se lisent (charte : 2-3 plis doux, jamais un contour par doigt). mains.py n'est pas modifié."""
+    xe = max(58 + ow_local / 2 + 2, 66)
+    lw = MN._lw(size)
+    MN._frame(c, w, a, size, mirror)
+    for y in (-9.5, 0.5, 10.5):
+        MN._crease(c, [(xe - 7, y + 0.8), (xe - 19, y + 1.6)], skin, lw, 0.55, 0.62)
+    MN._crease(c, [(xe - 1, -14), (xe - 5, -12)], skin, lw, 0.5, 0.62)      # jointure de l'index sous le pouce
+    c.restore()
 
 
 def main_libre(c, el, hd, skin, size=HAND, curl=0.4):
@@ -913,9 +926,12 @@ def hand_overlay(c, p, hand, sx, prop=None, t=0.0):
     el = _ELBOWS.get(p["role"], {}).get(sx, (hand[0] + sx * 60, hand[1] + 40))
     if prop is frite:                                              # frite pincée entre pouce et index
         w, a = _wrist(el, hand, 2)
-        a = -1.4                                                   # doigts vers le haut : la frite, pincée côté pouce, reste à côté du visage
-        main_pince(c, w, a, HAND * 0.95, p["skin"], False,
-                   objet=_upright(HAND * 0.95, a, False, lambda cc: (cc.rotate(-0.35), frite(cc, 4, 22)), at=(74, -25)))
+        a = -1.95                                                  # 10 déc. : doigts vers le haut et le dehors : la frite reste À CÔTÉ du visage, jamais devant
+        # 10 déc. (Nora : doigts en pilules sur la variante locale) : pince commune de mains.py, la frite part de la pince
+        def _frite_pincee(cc):
+            piece(cc, lambda: rrect(cc, 80, -6, 62, 11, 3), (0.98, 0.8, 0.25), lw=2, shadow=False)
+            cc.rectangle(86, -3, 50, 3); cc.set_source_rgba(1, 1, 1, 0.35); cc.fill()
+        MN.main_pince(c, w, a, HAND * 0.95, p["skin"], False, objet=_frite_pincee)
     elif prop:
         main_tient(c, el, hand, p["skin"], lambda cc: prop(cc, 0, 0))
     else:
@@ -951,7 +967,7 @@ CLOP = person_p("clope", 706, 1782, 0.9, "metisse", "taper", "brun", 4, "survet"
 PH3 = person_p("phone", 1680, 1696, 0.93, "ebene", "tresses", "noir", 2, "doudoune", "rouge", hat=None, snack="phoneback", no_hands=True,
                rim=dict(l=WARM, r=LAMPC, k=0.5))
 LAU4 = person_p("laugher", 1975, 1696, 0.93, "foncee", "boucles_mi", "noir", 3, "survet", "blanc", hat="casquette_dos", hatcol="beige", stripe="noir", snack="laugher4",
-                hand_l=(-40, -462), hand_r=(110, -322), elbow_l=(-118, -384), seated_dir=1, rim=dict(l=WARM, r=LAMPC, k=0.55))
+                hand_l=(-86, -440), hand_r=(110, -322), elbow_l=(-128, -360), seated_dir=1, rim=dict(l=WARM, r=LAMPC, k=0.55))
 
 _pose0 = PS.pose
 
@@ -1351,6 +1367,7 @@ def person_s(c, p, t, shade=1.0, legs=True):
                     c.move_to(xx, Pc[1] - 32 + 6 * k); c.curve_to(xx + sx * 8, Pc[1] - 16, xx + sx * 8, Pc[1] + 8, xx, Pc[1] + 20 - 6 * k)
             c.set_source_rgba(0.85, 0.9, 1, 0.9); c.set_line_width(4); c.set_line_cap(cairo.LINE_CAP_ROUND); c.stroke()
         MN.main_poing(c, w_, ah_, HAND, skin, mir_, objet=_upright(HAND, ah_, mir_, phone_cb), ow=44 / (HAND / 100.0))
+        _plis_doigts(c, w_, ah_, HAND, skin, mir_, 44 / (HAND / 100.0))
     if ball and not ball[2]:
         PS._ball(c, ball[0], ball[1], t)
     c.restore(); c.restore()
@@ -1507,6 +1524,7 @@ def phone_overlay(c, p):
     c.restore()
     MN.main_poing(c, w_, ah_, HAND, p["skin"], mir_, ow=44 / (HAND / 100.0),
                   objet=_upright(HAND, ah_, mir_, lambda cc: phone_back(cc, Pc[0] - G_[0], Pc[1] - G_[1], rot)))
+    _plis_doigts(c, w_, ah_, HAND, p["skin"], mir_, 44 / (HAND / 100.0))
     c.restore()
 
 
