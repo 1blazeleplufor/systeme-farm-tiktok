@@ -35,3 +35,4 @@ Un épisode est « prêt à montrer » si Kenza ≥ 8/10 partout, Hortense sans 
 - rien de nouveau 09/12 19h11 : aucune phrase non cochée, aucun chantier restant. En attente de nouvelles phrases de Noë.
 - rien de nouveau 09/12 20h42 : aucune phrase non cochée, aucun chantier restant. En attente de nouvelles phrases de Noë.
 - rien de nouveau 09/12 23h42 : aucune phrase non cochée, aucun chantier restant. En attente de nouvelles phrases de Noë.
+- rien de nouveau 10/12 01h11 : aucune phrase non cochée, aucun chantier restant. En attente de nouvelles phrases de Noë.
