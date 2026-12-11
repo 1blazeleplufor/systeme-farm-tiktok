@@ -44,6 +44,7 @@ Chaque nouvelle remarque de Noë qui n'est pas propre à une seule planche est a
 - JAMAIS de paroles ni de sous-titres à l'écran (faits dans TikTok). La signalétique (panneau de quai) est permise.
 - Sons : uniquement des sons NEUFS, jamais déjà utilisés sur la chaîne, même pas un autre extrait (plateau/musique/DEJA_UTILISES.md).
 - Rien n'est publié ni programmé sur TikTok sans le go de Noë.
+- Hashtags (remarque répétée, 11 déc.) : dans TikTok Studio, chaque # doit être choisi dans la liste de suggestions qui s'ouvre (cliquer la ligne exacte). Un # tapé puis Échap reste du texte mort qui ne mène nulle part. Vérifier avant d'enregistrer que chaque # est bien un lien (balise « mention » dans la légende, ou lien /tag/ sur la page publique). Une vidéo programmée ne peut plus être modifiée : bien vérifier avant de programmer.
 
 ## Exemples refusés (captures de Noë)
 plateau/charte_interdit/ : toit_10dec_1 (poing en pilules sur la vape), toit_10dec_3 (poing posé sur la cuisse + bassin en bloc),
