@@ -10,6 +10,9 @@ PNL – Tchiki Tchiki · Djadja & Dinaz – Possédé · PNL – Hasta la vista 
 Djadja & Dinaz – Déstabilisé · PNL – Uranus · PNL – Je t'haine · PNL – Menace · Bouss – Pas de rôle
 (+ vidéos Karl / Roblox, hors sujet)
 
+## Publiés / programmés le 11 déc. 2026 (4)
+PNL – Au DD (balcon, publié 9h08) · PNL – Onizuka (balcon, 11 déc. 12h) · Tiakola – Mélo décalé (snack, 11 déc. 16h) · PNL – À l'ammoniaque (snack, 12 déc. 7h)
+
 ## Brouillons (10)
 HVmanyy – TOTAL · Tif – Peace & Love · Ninho – Vrais · Djadja & Dinaz – Distances · Bouss – Après minuit ·
 Tiakola & Jorja Smith – Jet Lag · Djadja & Dinaz – En vrai · Cherry Pie – Bir Hakeim · Bouss – Merci · Bouss – Hypnotisé
