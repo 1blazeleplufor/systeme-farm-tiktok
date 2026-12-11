@@ -1,4 +1,4 @@
-# Voiture HD v1 (11 déc. 2026) — non validée par Noë
+# Voiture HD v1 (11 déc. 2026) — VALIDÉE par Noë le 11 déc. 2026 (« Ok c’est cool »)
 
 Demande : « retravaille le décor de la voiture, on augmente la qualité ».
 Fichier : `moteur/voiture_hd.py` (importe cut.py sans le modifier ; remplace les plans intérieur et rétro).
