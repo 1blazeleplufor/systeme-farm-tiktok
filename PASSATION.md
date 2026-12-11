@@ -105,7 +105,7 @@ Villes disponibles : rotterdam, los_angeles, miami, paris, las_vegas (outils com
 - **Son TikTok en montage** (cas Lagui – Roulette russe) : si `calage_canvas.py` donne < 0,8 avec deux positions concurrentes, tester le calage par morceaux (fenêtres de 150 colonnes) : on a trouvé morceau 65,15–88,15 s puis 96,83–133,83 s. On recoupe le mp3 pareil (ffmpeg atrim+concat) et on cale au début du montage.
 - Idées de scénarios proposées : toit d'une tour, quai de métro désert, laverie automatique, snack ouvert la nuit, balcon de cité.
 
-## Journal 2026-12-11 — bus de nuit, décor v1 (non validé)
+## Journal 2026-12-11 — bus de nuit, décor v1 (VALIDÉ par Noë le 11 déc., 21h22)
 - État avant : `moteur/bus.py` = version du 2 déc. (391 lignes, persos de parking.py, décor simple), jamais retravaillée ni utilisée dans un projet. Pas touchée.
 - Nouveau `moteur/bus_decor.py` : décor seul, en vraie 3D (caméra lacet/tangage, découpe au plan proche) : coque, rampes LED + halo, gorge avec cadres d'affichage, sièges tissu à confettis + poignées, barres jaunes + boutons arrêt, porte du milieu (voyants, seuil jaune, zone UFR), plate-forme moteur, banquette du fond, écran suspendu (N14 · VAL-FLEURI · 02:14, noms fictifs, texte projeté en perspective), rue qui défile derrière les vitres (façades, commerces, lampadaires, voitures, flou de bougé), lunette arrière, balayage des lampadaires, grain papier.
 - Planche : `python moteur/bus_decor.py --planche sortie.png [t]` (plans W M C D R S). Pas encore de persos : à brancher après validation du décor.
