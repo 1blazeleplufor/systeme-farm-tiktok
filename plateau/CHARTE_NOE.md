@@ -18,6 +18,8 @@ Chaque nouvelle remarque de Noë qui n'est pas propre à une seule planche est a
 - Tél à l'oreille : le tél est contre l'oreille, la main DERRIÈRE le tél ; on voit le dos de la main ou les bouts
   des doigts sur la coque, jamais des doigts qui barrent la joue ou la bouche.
 - Clope : entre index et majeur près du filtre, ou pincée pouce-index. Jamais plantée dans un poing.
+- Bras et mains reliés (11 déc., bus) : une main n'est jamais posée seule (sur un sac, une sacoche, un genou) pendant que
+  le bras reste rentré dans le pull. On doit voir l'avant-bras sortir de la manche et aller jusqu'à la main.
 - Vérification obligatoire : chaque main zoomée à 3x, à la taille réelle de la vidéo, avant de passer à Nora.
 
 ## 2. Gens assis (remarque répétée 4, 5, 9 et 10 déc.)
