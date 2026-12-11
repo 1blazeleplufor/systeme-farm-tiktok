@@ -109,3 +109,6 @@ Villes disponibles : rotterdam, los_angeles, miami, paris, las_vegas (outils com
 - État avant : `moteur/bus.py` = version du 2 déc. (391 lignes, persos de parking.py, décor simple), jamais retravaillée ni utilisée dans un projet. Pas touchée.
 - Nouveau `moteur/bus_decor.py` : décor seul, en vraie 3D (caméra lacet/tangage, découpe au plan proche) : coque, rampes LED + halo, gorge avec cadres d'affichage, sièges tissu à confettis + poignées, barres jaunes + boutons arrêt, porte du milieu (voyants, seuil jaune, zone UFR), plate-forme moteur, banquette du fond, écran suspendu (N14 · VAL-FLEURI · 02:14, noms fictifs, texte projeté en perspective), rue qui défile derrière les vitres (façades, commerces, lampadaires, voitures, flou de bougé), lunette arrière, balayage des lampadaires, grain papier.
 - Planche : `python moteur/bus_decor.py --planche sortie.png [t]` (plans W M C D R S). Pas encore de persos : à brancher après validation du décor.
+- Persos v1 (non validé) : `moteur/bus_persos.py` (importe bus_decor + laverie.seated_at sans les modifier). Héros assis côté vitre, rangée 3.2 ;
+  plans M et C de face, caméra « dans » la rangée de devant (rangées masquées par B.SHOT_HIDE). Pas encore d'autres passagers.
+  Planche : `python moteur/bus_persos.py x.mp4 20 --planche out.png [t]` (dossier avec drive.npz).

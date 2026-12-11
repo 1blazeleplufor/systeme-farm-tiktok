@@ -602,7 +602,12 @@ def seat(c, x0, x1, z0, y0, seed, grab=None, single=False):
             seg3(c, pa, pb, col, 0.018)
 
 
+HIDE = set()      # (côté, rangée) masquées pour un plan rapproché (la caméra est « dans » la rangée de devant)
+
+
 def seat_pair(c, side, z0, y0=0.0, seed=0):
+    if (side, z0) in HIDE:
+        return
     xa, xb = (-XW + 0.12, -AISLE - 0.03) if side < 0 else (AISLE + 0.03, XW - 0.12)
     xm = (xa + xb) / 2
     # place côté vitre puis côté allée (la plus proche de l'allée par-dessus si besoin)
@@ -721,6 +726,7 @@ def posters(c):
 
 
 SCREEN_Z = 4.25
+SEATED = {}       # (côté, rangée) -> [fonction(c, t)] : persos assis, dessinés juste après leur siège (bus_persos.py les remplit)
 
 
 def screen(c, t, stop=False):
@@ -791,10 +797,10 @@ def interior(c, t, stop=False):
     items = []
     for z in LEFT_ROWS:
         y0 = YP + 0.2 if z > ZP else 0.0
-        items.append(((-0.75, z + 0.3), lambda z=z, y0=y0: seat_pair(c, -1, z, y0, int(z * 10))))
+        items.append(((-0.75, z + 0.3), lambda z=z, y0=y0: (seat_pair(c, -1, z, y0, int(z * 10)), [f(c, t) for f in SEATED.get((-1, z), [])])))
     for z in RIGHT_ROWS:
         y0 = YP + 0.2 if z > ZP else 0.0
-        items.append(((0.75, z + 0.3), lambda z=z, y0=y0: seat_pair(c, 1, z, y0, int(z * 10) + 3)))
+        items.append(((0.75, z + 0.3), lambda z=z, y0=y0: (seat_pair(c, 1, z, y0, int(z * 10) + 3), [f(c, t) for f in SEATED.get((1, z), [])])))
     for side in (-1, 1):
         items.append(((side * 0.75, ZP + 1.9), lambda side=side: wheel_box(c, side, ZP + 0.1, ZP + 1.85)))
     items.append(((0.0, BENCH_Z + 0.3), lambda: bench(c)))
@@ -876,11 +882,15 @@ SHOTDEF = {
 }
 
 
+SHOT_HIDE = {}
+
+
 def make_shot(name, stop=False):
     a, b = SHOTDEF[name]
 
     def f(c, t, u):
         cam = lerp_cam(a, b, u)
+        HIDE.clear(); HIDE.update(SHOT_HIDE.get(name, ()))
         bump = 0.004 * math.sin(t * 9.1) * math.sin(t * 1.7) + 0.003 * math.sin(t * 23)         # vibration du bus
         c.translate(W / 2, H / 2); c.rotate(0.003 * math.sin(t * 0.8)); c.translate(-W / 2, -H / 2 + bump * 300)
         c.translate(W / 2, H / 2); c.scale(1.03, 1.03); c.translate(-W / 2, -H / 2)
