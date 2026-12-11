@@ -537,6 +537,81 @@ def foreground(c, t):
         c.set_source_rgba(1, 0.82, 0.55, 0.12); rrect(c, x - 36, y - 290, 20, 500, 10); c.fill()
 
 
+
+# ============================================================================ assis : jambes refaites (11 déc., retour Noë « les genoux !!! »)
+# persos.seated (utilisé par parking.py) pose une ellipse sombre sur chaque genou = deux boules noires.
+# Ici (charte §2) : même pose détendue (genoux ouverts, une jambe allongée), mais la cuisse en raccourci a du volume
+# (dessus éclairé, dessous dans l'ombre) et finit en genou d'un seul tenant ; le genou se lit par un reflet doux et
+# deux plis courts ; son ombre tombe sur le haut du tibia ; le tibia s'affine vers la cheville. persos.py intouché.
+import persos as PS
+_seated_orig = PS.seated
+
+
+def _hull(c, A, ra, B, rb):
+    """Contour d'un tronc de cône vu de face : deux cercles reliés par leurs tangentes extérieures."""
+    dx, dy = B[0] - A[0], B[1] - A[1]
+    d = max(1e-3, math.hypot(dx, dy))
+    ang = math.atan2(dy, dx)
+    k = math.acos(max(-1.0, min(1.0, (ra - rb) / d)))
+    c.new_sub_path()
+    c.arc(A[0], A[1], ra, ang + k, ang - k + 2 * math.pi)
+    c.arc(B[0], B[1], rb, ang - k, ang + k)
+    c.close_path()
+
+
+def _leg(c, sx, knee, foot, pants, shoes):
+    """sx = -1 gauche / +1 droite. La cuisse sort de sous le bas de la veste (y=-14) et finit en genou arrondi."""
+    kx, ky = knee
+    # tibia d'abord (le genou passe devant)
+    ankle = (foot[0], foot[1] + 4)
+    def shin():
+        _hull(c, (kx, ky + 6), 28, ankle, 20)
+    g = cairo.LinearGradient(0, ky, 0, ankle[1])
+    g.add_color_stop_rgb(0, *lit(pants, 0.8)); g.add_color_stop_rgb(0.35, *lit(pants, 1.05)); g.add_color_stop_rgb(1, *lit(pants, 0.92))
+    piece(c, shin, g, lw=3.5, shadow=False)
+    c.save(); shin(); c.clip()
+    gs = cairo.LinearGradient(0, ky + 20, 0, ky + 70)
+    gs.add_color_stop_rgba(0, 0, 0, 0, 0.5); gs.add_color_stop_rgba(1, 0, 0, 0, 0)
+    c.set_source(gs); c.rectangle(-300, ky, 600, 90); c.fill(); c.restore()
+    K.sneaker(c, foot[0] + sx * 4, foot[1] + 26, sx, shoes)
+    # cuisse en raccourci, d'un seul tenant avec le genou
+    ox, ix = kx + sx * 36, kx - sx * 34                 # bord extérieur / intérieur du genou
+    def thigh():
+        c.move_to(sx * 4, -16); c.line_to(sx * 90, -16)
+        c.curve_to(sx * 98, 10, ox + sx * 6, ky - 24, ox, ky)
+        c.curve_to(ox - sx * 4, ky + 26, kx + sx * 16, ky + 34, kx, ky + 34)
+        c.curve_to(kx - sx * 18, ky + 34, ix + sx * 2, ky + 22, ix, ky)
+        c.curve_to(ix - sx * 2, ky - 26, sx * 4, 10, sx * 4, -16); c.close_path()
+    g = cairo.LinearGradient(0, -16, 0, ky + 34)
+    g.add_color_stop_rgb(0, *lit(pants, 1.15)); g.add_color_stop_rgb(0.45, *lit(pants, 1.5, 0.03)); g.add_color_stop_rgb(0.8, *lit(pants, 1.2, 0.015)); g.add_color_stop_rgb(1, *lit(pants, 0.75))
+    piece(c, thigh, g, lw=3.5, shadow=False)
+    c.save(); thigh(); c.clip()
+    c.save(); c.translate(kx + sx * 2, ky + 2); c.scale(1, 0.6)                          # reflet doux de la rotule
+    gg = cairo.RadialGradient(0, 0, 0, 0, 0, 30); gg.add_color_stop_rgba(0, 1, 1, 1, 0.14); gg.add_color_stop_rgba(1, 1, 1, 1, 0)
+    c.set_source(gg); c.arc(0, 0, 30, 0, 2 * math.pi); c.fill(); c.restore()
+    gi = cairo.LinearGradient(sx * 4, 0, sx * 30, 0)                                      # intérieur de cuisse dans l'ombre
+    gi.add_color_stop_rgba(0, 0, 0, 0, 0.35); gi.add_color_stop_rgba(1, 0, 0, 0, 0)
+    c.set_source(gi); c.rectangle(-300, -20, 600, 200); c.fill()
+    c.restore()
+    c.set_source_rgba(*INK, 0.6); c.set_line_width(2.4); c.set_line_cap(cairo.LINE_CAP_ROUND)   # 2 plis courts du genou plié
+    c.move_to(ix + sx * 8, ky - 14); c.curve_to(ix + sx * 14, ky - 8, ix + sx * 18, ky - 2, ix + sx * 20, ky + 8); c.stroke()
+    c.move_to(ox - sx * 8, ky - 16); c.curve_to(ox - sx * 12, ky - 8, ox - sx * 14, ky - 2, ox - sx * 14, ky + 6); c.stroke()
+
+
+def seated(c, p, t, shade=1.0, legs="avant", bag=False):
+    if legs != "avant" or p.get("back") or bag:
+        return _seated_orig(c, p, t, shade, legs, bag)
+    c.save(); c.translate(0, 262)
+    PS.person(c, dict(p, x=0, y=0, s=1.0), t, shade, legs=False)
+    c.restore()
+    pants = lit(p["pants"], shade)
+    # même pose que persos.seated : jambe gauche repliée pied écarté, jambe droite allongée vers l'avant
+    _leg(c, -1, (-60, 52), (-104, 168), pants, p["shoes"])
+    _leg(c, 1, (58, 58), (122, 150), pants, p["shoes"])
+
+
+K.seated = seated
+
 # ============================================================================ branchement
 clear(K.FAR); clear(K.BG)
 build_far(); build_near()

@@ -23,6 +23,8 @@ Chaque nouvelle remarque de Noë qui n'est pas propre à une seule planche est a
 ## 2. Gens assis (remarque répétée 4, 5, 9 et 10 déc.)
 - Cuisse posée SUR l'assise, genou au bord, tibia vers le sol, pied à plat. Rien ne traverse le siège.
 - Les cuisses ont du VOLUME (pas de cuisses plates en carton) : rondeur dessus, ombre dessous.
+- Genoux (11 déc., parking : « les genoux !!!!!!! ») : JAMAIS de boule ou d'ellipse sombre posée sur le genou. Vu de face,
+  la cuisse sort de sous la veste et finit en genou arrondi d'un seul tenant (reflet doux + 2 petits plis), son ombre tombe sur le tibia.
 - Les fesses et le bassin reposent sur le siège : pas de bloc rectangulaire à la place du bassin,
   pas de bas de veste qui fait une boîte, pas de perso qui flotte.
 - Profil : se référer à une vraie photo de profil d'une personne assise avant de dessiner.
