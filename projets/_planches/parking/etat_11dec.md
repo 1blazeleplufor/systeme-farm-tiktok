@@ -13,3 +13,5 @@
 
 ## v3 (12 déc. 1h)
 - Noë : genoux arqués + pied tordu du joueur de foot. Pieds remis sous les genoux ; brésilienne refaite (talon derrière, basket pointe en bas), dans parking_nuit.py. Planche v3_genoux_pied.jpg.
+
+## VALIDÉ par Noë (12 déc. 1h02, « good ») : parking_nuit.py v3 (décor + genoux + pied).
