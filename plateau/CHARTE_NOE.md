@@ -25,6 +25,8 @@ Chaque nouvelle remarque de Noë qui n'est pas propre à une seule planche est a
 - Les cuisses ont du VOLUME (pas de cuisses plates en carton) : rondeur dessus, ombre dessous.
 - Genoux (11 déc., parking : « les genoux !!!!!!! ») : JAMAIS de boule ou d'ellipse sombre posée sur le genou. Vu de face,
   la cuisse sort de sous la veste et finit en genou arrondi d'un seul tenant (reflet doux + 2 petits plis), son ombre tombe sur le tibia.
+- Pas de jambes arquées (12 déc.) : assis de face, les pieds sont sous les genoux, tibias quasi droits.
+- Pied jamais tordu (12 déc., le joueur de foot) : un pied levé suit le sens du tibia ; talon vers l'arrière, pointe vers le bas, pas de semelle plantée à l'envers sous la cheville.
 - Les fesses et le bassin reposent sur le siège : pas de bloc rectangulaire à la place du bassin,
   pas de bas de veste qui fait une boîte, pas de perso qui flotte.
 - Profil : se référer à une vraie photo de profil d'une personne assise avant de dessiner.

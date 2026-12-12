@@ -10,3 +10,6 @@
 - Noë : « Les genoux !!!!!!! Le pull c'est ok » → pull violet gardé.
 - Genoux refaits dans parking_nuit.py (persos.seated remplacé localement, persos.py intouché) : cuisse en raccourci d'un seul tenant, genou arrondi, ombre sur le tibia. Même pose.
 - Planche : v2_genoux_avant_apres.jpg. Vérif 3x faite sur le héros.
+
+## v3 (12 déc. 1h)
+- Noë : genoux arqués + pied tordu du joueur de foot. Pieds remis sous les genoux ; brésilienne refaite (talon derrière, basket pointe en bas), dans parking_nuit.py. Planche v3_genoux_pied.jpg.

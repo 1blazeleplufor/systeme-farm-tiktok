@@ -606,11 +606,59 @@ def seated(c, p, t, shade=1.0, legs="avant", bag=False):
     c.restore()
     pants = lit(p["pants"], shade)
     # même pose que persos.seated : jambe gauche repliée pied écarté, jambe droite allongée vers l'avant
-    _leg(c, -1, (-60, 52), (-104, 168), pants, p["shoes"])
-    _leg(c, 1, (58, 58), (122, 150), pants, p["shoes"])
+    # 12 déc. : pieds sous les genoux (avant : pieds écartés en dehors = jambes arquées)
+    _leg(c, -1, (-62, 52), (-70, 170), pants, p["shoes"])
+    _leg(c, 1, (62, 56), (74, 166), pants, p["shoes"])
 
 
 K.seated = seated
+
+
+# ============================================================================ le joueur de foot (12 déc., « le pied du gars qui tient la balle est tordu »)
+# persos.person lève la jambe qui frappe vers le haut et l'extérieur et accroche dessous une semelle verticale :
+# le pied a l'air retourné. Ici : le talon part DERRIÈRE la jambe (tibia replié derrière la cuisse, caché en partie),
+# la basket pointe vers le bas, on n'en voit que l'avant qui dépasse à côté du genou. persos.py intouché.
+_person_orig = PS.person
+
+
+def _foot_kick_legs(c, p, q, shade):
+    k = q["kick"]
+    pants = lit(p["pants"], shade * 1.12, 0.012)
+    st = p.get("stance", 1.0)
+    c.save(); c.scale(1, 0.18); glow(c, 0, 0, 150, (0, 0, 0), 0.55); c.restore()
+    # jambe qui frappe (droite, sx=1) : dessinée d'abord, elle est derrière l'autre
+    hip, knee = (38, -262), (50 + 6 * k, -150 - 12 * k)
+    ank = (knee[0] + 14 + 16 * k, knee[1] - 20 - 70 * k)          # le tibia remonte derrière la cuisse
+    c.save(); c.translate(*ank); c.rotate(math.pi / 2 - 0.25)      # basket pointe vers le bas, talon vers le haut
+    PS.sneaker(c, 36, 0, 1, p["shoes"]); c.restore()
+    PS.chain(c, [(knee, ank, 56, 50)], lit(pants, 0.8))
+    PS.chain(c, [(hip, knee, 66, 58)], pants)
+    PS.folds(c, [((20, -150), (40, -130), (62, -140))], (0, 0, 0), 0.3, 3)
+    # jambe d'appui (gauche), identique à persos
+    sx = -1
+    hip, knee, ank = (sx * 38, -262), (sx * (44 + 6 * st), -140), (sx * (44 + 10 * st), -44)
+    PS.chain(c, [(hip, knee, 66, 58), (knee, ank, 58, 50)], pants)
+    PS.folds(c, [((sx * 20, -150), (sx * 40, -130), (sx * 62, -140)), ((sx * 22, -80), (sx * 44, -64), (sx * 64, -76))], (0, 0, 0), 0.3, 3)
+    PS.chain(c, [((ank[0], ank[1] - 6), (ank[0], ank[1] + 4), 60, 60)], lit(pants, 0.85), 3)
+    PS.sneaker(c, ank[0] + sx * 2, ank[1] + 32, sx, p["shoes"])
+
+
+def person(c, p, t, shade=1.0, legs=True):
+    if p.get("role") != "foot" or not legs or p.get("view") in ("profil",) or p.get("back") or p.get("stripe"):
+        return _person_orig(c, p, t, shade, legs)
+    q = PS.pose(p, t)
+    if q["kick"] <= 0:
+        return _person_orig(c, p, t, shade, legs)
+    s_ = p.get("s", 1.0)
+    c.save(); c.translate(p.get("x", 0), p.get("y", 0)); c.scale(s_, s_)
+    if p.get("view") == "3/4":
+        c.scale(0.87, 1)
+    _foot_kick_legs(c, p, q, shade)
+    c.restore()
+    return _person_orig(c, p, t, shade, False)
+
+
+K.person = person
 
 # ============================================================================ branchement
 clear(K.FAR); clear(K.BG)
