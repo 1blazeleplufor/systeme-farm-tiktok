@@ -338,52 +338,213 @@ def rider_back(c, t, who, cx, base, k, arms=None, legs=None):
     piece(c, shell, g)
     c.move_to(0, hy - 158 * k); c.line_to(0, hy + 90 * k); c.set_source_rgba(1, 1, 1, 0.08); c.set_line_width(6 * k); c.stroke()
     c.move_to(-130 * k, hy + 30 * k); c.curve_to(-60 * k, hy + 55 * k, 60 * k, hy + 55 * k, 130 * k, hy + 30 * k)
-    c.set_source_rgba(*P.AMB2, 0.5); c.set_line_width(5 * k); c.stroke()
+    c.set_source_rgba(*(P.AMB1 if who.kind == "girl" else P.AMB2), 0.6); c.set_line_width(5 * k); c.stroke()
+    # liseré de contre-jour sur le haut du casque
+    c.arc(0, hy - 6 * k, 156 * k, math.pi * 1.08, math.pi * 1.92)
+    c.set_source_rgba(1, 0.82, 0.55, 0.75); c.set_line_width(6 * k); c.stroke()
+    c.arc(0, hy - 6 * k, 156 * k, math.pi * 1.3, math.pi * 1.7)
+    c.set_source_rgba(1, 0.95, 0.85, 0.8); c.set_line_width(3 * k); c.stroke()
     c.restore()
     return p
 
 
+# ---------------------------------------------------------------- plan D : de dos (v2, 12 déc. : la v1 était « super moche »)
+def _rear_tire(c, t, cx, y):
+    def tire():
+        P.rrect(c, cx - 82, y - 255, 164, 262, 64)
+    piece(c, tire, hgrad(cx - 82, cx + 82, [(0, (0.02, 0.02, 0.025)), (0.3, (0.1, 0.1, 0.12)), (0.55, (0.15, 0.15, 0.17)), (1, (0.02, 0.02, 0.025))]))
+    c.save(); P.rrect(c, cx - 82, y - 255, 164, 262, 64); c.clip()
+    for i in range(8):  # rainures qui défilent
+        yy = y - 250 + ((i * 34 + t * 700) % 270)
+        c.move_to(cx - 60, yy); c.line_to(cx - 15, yy + 12); c.move_to(cx + 60, yy); c.line_to(cx + 15, yy + 12)
+        c.set_source_rgba(0, 0, 0, 0.55); c.set_line_width(5); c.stroke()
+    c.restore()
+
+
+def _rear_exhaust(c, cx, y):
+    # bride + silencieux anguleux côté droit, fixé au bras oscillant
+    c.move_to(cx + 70, y - 205); c.line_to(cx + 150, y - 215); c.set_source_rgb(*INK); c.set_line_width(24); c.stroke()
+    c.move_to(cx + 70, y - 205); c.line_to(cx + 150, y - 215); c.set_source_rgb(0.2, 0.2, 0.22); c.set_line_width(15); c.stroke()
+
+    def can():
+        poly(c, [(cx + 128, y - 290), (cx + 238, y - 278), (cx + 250, y - 150), (cx + 222, y - 112), (cx + 140, y - 118), (cx + 118, y - 160)])
+    piece(c, can, hgrad(cx + 118, cx + 250, [(0, (0.14, 0.14, 0.16)), (0.45, (0.5, 0.5, 0.55)), (0.7, (0.3, 0.3, 0.33)), (1, (0.1, 0.1, 0.12))]))
+    for i, (r, col) in enumerate(((30, (0.05, 0.05, 0.06)), (21, (0.02, 0.02, 0.02)))):
+        c.arc(cx + 183, y - 195, r, 0, 2 * math.pi); c.set_source_rgb(*col); c.fill()
+    c.arc(cx + 183, y - 195, 30, 0, 2 * math.pi); c.set_source_rgb(*INK); c.set_line_width(3); c.stroke()
+    c.move_to(cx + 135, y - 270); c.line_to(cx + 230, y - 260); c.set_source_rgba(1, 1, 1, 0.25); c.set_line_width(3); c.stroke()
+
+
+def _rear_cowl(c, t, cx, y):
+    """Coque arrière vue de dos : large sous la selle, pointe effilée, feux LED en T, support de plaque."""
+    # flancs bas (sous la selle, vers le bras oscillant)
+    def flanks():
+        smooth(c, [(cx - 215, y - 540), (cx + 215, y - 540), (cx + 175, y - 400), (cx + 105, y - 300), (cx, y - 285), (cx - 105, y - 300), (cx - 175, y - 400)], tension=0.4)
+    piece(c, flanks, hgrad(cx - 215, cx + 215, [(0, lit(BODY, 0.55)), (0.25, BODY), (0.5, lit(BODY, 0.8)), (0.75, BODY), (1, lit(BODY, 0.5))]))
+    # garde-boue + support de plaque (bras qui sort sous la pointe)
+    def hugger():
+        smooth(c, [(cx - 95, y - 262), (cx, y - 300), (cx + 95, y - 262), (cx + 88, y - 238), (cx, y - 272), (cx - 88, y - 238)], tension=0.4)
+    piece(c, hugger, lit(BODY, 0.8), lw=3)
+    c.move_to(cx, y - 440); c.line_to(cx, y - 352); c.set_source_rgb(*INK); c.set_line_width(26); c.stroke()
+    c.move_to(cx, y - 440); c.line_to(cx, y - 352); c.set_source_rgb(0.12, 0.12, 0.14); c.set_line_width(17); c.stroke()
+    P.rrect(c, cx - 78, y - 365, 156, 60, 7); c.set_source_rgb(0.98, 0.82, 0.1); c.fill_preserve()
+    c.set_source_rgb(*INK); c.set_line_width(3); c.stroke()
+    P.rrect(c, cx - 71, y - 358, 18, 46, 3); c.set_source_rgb(0.15, 0.25, 0.65); c.fill()
+    glow(c, cx, y - 370, 70, (1, 1, 0.9), 0.25)
+    for sx in (-1, 1):  # clignos sur le support
+        c.move_to(cx + sx * 40, y - 405); c.line_to(cx + sx * 110, y - 418); c.set_source_rgb(*INK); c.set_line_width(9); c.stroke()
+        P.rrect(c, cx + sx * 112 - 15, y - 428, 30, 18, 7); c.set_source_rgb(0.95, 0.6, 0.15); c.fill_preserve()
+        c.set_source_rgb(*INK); c.set_line_width(2.5); c.stroke()
+    # pointe arrière (sous la selle passager) : forme en flèche
+    def tail():
+        smooth(c, [(cx - 250, y - 640), (cx, y - 668), (cx + 250, y - 640), (cx + 225, y - 575), (cx + 120, y - 498), (cx, y - 470),
+                   (cx - 120, y - 498), (cx - 225, y - 575)], tension=0.4)
+    piece(c, tail, vgrad(y - 668, y - 470, [(0, BODY_HI), (0.18, lit(BODY, 1.3)), (0.6, BODY), (1, lit(BODY, 0.6))]))
+    # arêtes sculptées
+    for sx in (-1, 1):
+        c.move_to(cx + sx * 240, y - 628); c.curve_to(cx + sx * 190, y - 600, cx + sx * 140, y - 540, cx + sx * 60, y - 500)
+        c.set_source_rgba(1, 1, 1, 0.13); c.set_line_width(3); c.stroke()
+    c.move_to(cx, y - 664); c.line_to(cx, y - 475); c.set_source_rgba(0, 0, 0, 0.3); c.set_line_width(3); c.stroke()
+    # feux arrière LED : deux lames en V + barre centrale (le « T »)
+    on = 0.85 + 0.15 * bass(t)
+    for sx in (-1, 1):
+        poly(c, [(cx + sx * 22, y - 560), (cx + sx * 175, y - 602), (cx + sx * 165, y - 578), (cx + sx * 26, y - 538)])
+        c.set_source_rgb(0.22, 0.02, 0.04); c.fill_preserve(); c.set_source_rgb(*INK); c.set_line_width(2.5); c.stroke()
+        c.move_to(cx + sx * 32, y - 552); c.line_to(cx + sx * 162, y - 588)
+        c.set_source_rgba(*TAIL, on); c.set_line_width(7); c.set_line_cap(cairo.LINE_CAP_ROUND); c.stroke()
+        glow(c, cx + sx * 100, y - 572, 130, TAIL, 0.35 * on)
+    P.rrect(c, cx - 9, y - 560, 18, 72, 6); c.set_source_rgba(*TAIL, 0.95 * on); c.fill()
+    glow(c, cx, y - 525, 90, TAIL, 0.35 * on)
+
+
+def _seat_rear(c, cx, y):
+    # selle passager vue de dos + poignées passager
+    for sx in (-1, 1):
+        c.move_to(cx + sx * 232, y - 650); c.curve_to(cx + sx * 275, y - 670, cx + sx * 280, y - 720, cx + sx * 245, y - 740)
+        c.set_source_rgb(*INK); c.set_line_width(17); c.stroke()
+        c.move_to(cx + sx * 232, y - 650); c.curve_to(cx + sx * 275, y - 670, cx + sx * 280, y - 720, cx + sx * 245, y - 740)
+        c.set_source_rgb(0.28, 0.28, 0.31); c.set_line_width(9); c.stroke()
+
+    def seat():
+        smooth(c, [(cx - 238, y - 655), (cx - 200, y - 700), (cx + 200, y - 700), (cx + 238, y - 655), (cx, y - 640)], tension=0.4)
+    piece(c, seat, vgrad(y - 700, y - 640, [(0, (0.17, 0.16, 0.18)), (1, (0.05, 0.05, 0.06))]), lw=3)
+    c.move_to(cx - 205, y - 680); c.curve_to(cx - 80, y - 692, cx + 80, y - 692, cx + 205, y - 680)
+    c.set_dash([8, 6]); c.set_source_rgba(*BRONZE, 0.7); c.set_line_width(2); c.stroke(); c.set_dash([])
+
+
+def _calf_back(c, cx, y, sx):
+    """Jambe de la passagère vue de dos : genou sur le côté, mollet qui descend, basket sur le repose-pied."""
+    hip = (cx + sx * 140, y - 700)
+    knee = (cx + sx * 238, y - 772)
+    ankle = (cx + sx * 292, y - 545)
+    # repose-pied passager (déplié) sous la basket
+    P.rrect(c, cx + sx * 300 - 48, y - 512, 96, 18, 7); c.set_source_rgb(0.22, 0.22, 0.25); c.fill_preserve()
+    c.set_source_rgb(*INK); c.set_line_width(2.5); c.stroke()
+    taper(c, knee, ankle, 88, 60, JEAN, bulge=0.12)
+    taper(c, hip, knee, 104, 90, JEAN, bulge=0.1)
+    # basket vue de dos : talon arrondi, semelle claire
+    def heel():
+        smooth(c, [(ankle[0] - 40, y - 560), (ankle[0] + 40, y - 560), (ankle[0] + 46, y - 515), (ankle[0] - 46, y - 515)], tension=0.35)
+    piece(c, heel, SHOE_G, lw=3)
+    c.move_to(ankle[0] - 44, y - 519); c.line_to(ankle[0] + 44, y - 519); c.set_source_rgb(0.75, 0.74, 0.78); c.set_line_width(7); c.stroke()
+    P.rrect(c, ankle[0] - 9, y - 556, 18, 22, 4); c.set_source_rgb(0.85, 0.85, 0.9); c.fill()
+
+
+def _bars_back(c, t, y, drv_x):
+    """Guidon, rétros et poings gantés du pilote (vus de dos, derrière lui)."""
+    gl, gr = (215, y - 1050), (865, y - 1050)
+    # rétros sur tiges
+    for (gx, gy_), sx in ((gl, -1), (gr, 1)):
+        bx, by = gx + sx * -40, gy_ - 8
+        mx, my = gx + sx * 40, gy_ - 175
+        c.move_to(bx, by); c.line_to(mx, my); c.set_source_rgb(*INK); c.set_line_width(12); c.stroke()
+        c.move_to(bx, by); c.line_to(mx, my); c.set_source_rgb(0.22, 0.22, 0.25); c.set_line_width(6); c.stroke()
+
+        def mir(mx=mx, my=my):
+            smooth(c, [(mx - 58, my - 5), (mx - 15, my - 34), (mx + 58, my - 28), (mx + 64, my + 8), (mx + 8, my + 24), (mx - 50, my + 18)])
+        c.save(); c.translate(mx, my); c.scale(sx, 1); c.translate(-mx, -my)
+        piece(c, mir, hgrad(mx - 58, mx + 64, [(0, BODY_HI), (1, BODY)]), lw=3)
+        c.restore()
+    # haut de la bulle qui dépasse derrière le pilote
+    def bulle():
+        smooth(c, [(drv_x - 170, y - 1105), (drv_x - 60, y - 1165), (drv_x + 120, y - 1160), (drv_x + 200, y - 1100), (drv_x + 20, y - 1080)], tension=0.4)
+    c.save(); bulle(); c.set_source_rgba(0.45, 0.5, 0.72, 0.3); c.fill_preserve(); c.set_source_rgba(*INK, 0.8); c.set_line_width(3); c.stroke(); c.restore()
+    # guidon
+    for lw_, col in ((22, INK), (13, (0.2, 0.2, 0.23))):
+        c.move_to(gl[0] - 25, gl[1] + 4); c.curve_to(380, y - 1085, 680, y - 1085, gr[0] + 25, gr[1] + 4)
+        c.set_source_rgb(*col); c.set_line_width(lw_); c.set_line_cap(cairo.LINE_CAP_ROUND); c.stroke()
+    return gl, gr
+
+
+def _rim_shoulders(c, who, col=(1, 0.82, 0.55)):
+    p = who.pose(0)
+    pts = who.body_pts(dict(p, lean=0, nod=0))
+    k = who.k
+    (sx0, sy0), (sx1, _) = pts[1], pts[2]
+    for side in (-1, 1):
+        x0 = sx0 - 30 * k if side < 0 else sx1 + 30 * k
+        c.move_to(x0, sy0 + 40 * k); c.curve_to(x0 - side * 10 * k, sy0 + 5 * k, x0 - side * 50 * k, sy0 - 8 * k, x0 - side * 95 * k, sy0 - 8 * k)
+        c.set_source_rgba(*col, 0.6); c.set_line_width(5); c.set_line_cap(cairo.LINE_CAP_ROUND); c.stroke()
+
+
 def shot_back(c, t):
     bob = 5 * bass(t) + 2 * math.sin(t * 9)
-    road_forward(c, t, dy=-260)
-    cx, gy = 540, 1800
-    c.save(); c.translate(cx, gy + 60); c.scale(1.32, 1.32); c.translate(-cx, -gy)
-    tmax_rear(c, t, cx, gy, bob)
+    road_forward(c, t, dy=-330)
+    cx, gy = 540, 1850
     y = gy - bob
-    # pied de la passagère sur les repose-pieds (baskets qui dépassent de chaque côté)
-    for sx in (-1, 1):
-        def foot(sx=sx):
-            smooth(c, [(cx + sx * 175, y - 330), (cx + sx * 238, y - 338), (cx + sx * 250, y - 306), (cx + sx * 180, y - 298)])
-        piece(c, foot, SHOE_G, lw=3)
-        c.move_to(cx + sx * 178, y - 302); c.line_to(cx + sx * 248, y - 308); c.set_source_rgb(0.55, 0.55, 0.6); c.set_line_width(4); c.stroke()
-    # selle passager (dessus)
-    def seat():
-        smooth(c, [(cx - 190, y - 478), (cx - 120, y - 520), (cx + 120, y - 520), (cx + 190, y - 478), (cx, y - 462)])
-    piece(c, seat, (0.07, 0.065, 0.075), lw=3)
-    tmax_rear_front_parts(c, t, cx, gy, bob)
-    # pilote (devant, plus loin : plus petit), bras vers le guidon
+    # ombre au sol + lueur rouge des feux sur le bitume mouillé
+    c.save(); c.translate(cx, gy + 4); c.scale(330, 40); c.arc(0, 0, 1, 0, 2 * math.pi); c.restore()
+    c.set_source_rgba(0, 0, 0, 0.6); c.fill()
+    c.save(); c.set_operator(cairo.OPERATOR_ADD)
+    glow(c, cx, gy + 20, 300, TAIL, 0.16 + 0.08 * bass(t))
+    for i in range(5):
+        c.rectangle(cx - 70 + i * 34, gy + 20, 10, 70 + (i % 2) * 30); c.set_source_rgba(*TAIL, 0.12); c.fill()
+    c.restore()
+    _rear_tire(c, t, cx, gy)
+    _rear_exhaust(c, cx, y)
+    # ---- pilote, devant, décalé à gauche (on le voit à côté de la passagère) ----
+    xd = 410
+    gl, gr = _bars_back(c, t, y, xd)
+
     def drv_arms(p):
-        kd = 0.62
-        nx = cx - 40 + p["lean"] * 0.3
-        for sx in (-1, 1):
-            sh = (nx + sx * 85, y - 905)
-            el = (nx + sx * 175, y - 800)
-            hd = (cx + sx * 220, y - 748)
-            taper(c, sh, el, 46, 40, BLACK_D, lw=3)
-            taper(c, el, hd, 40, 32, BLACK_D, lw=3)
-            glove(c, (hd[0] - sx * 6, hd[1] - 4), math.atan2(hd[1] - el[1], hd[0] - el[0]), 46, mirror=sx < 0)
-    rider_back(c, t, DRV, cx - 40, y - 690, 0.62, arms=drv_arms)
-    # passagère (derrière, plus près), mains autour de la taille du pilote (cachées par son propre buste)
+        nx = xd + p["lean"] * 0.3
+        k = 0.8
+        # bras gauche : épaule -> coude écarté -> poing sur la poignée
+        sh, el = (nx - 100 * k, y - 1235), (nx - 175, y - 1135)
+        taper(c, sh, el, 76, 66, BLACK_D)
+        taper(c, el, (gl[0] + 30, gl[1] + 10), 66, 54, BLACK_D)
+        glove(c, (gl[0] + 30, gl[1] + 8), math.pi + 0.35, 62, mirror=True)
+        # bras droit : part derrière la passagère et ressort vers la poignée droite
+        sh2, el2 = (nx + 100 * k, y - 1235), (nx + 300, y - 1125)
+        taper(c, sh2, el2, 76, 66, BLACK_D)
+        taper(c, el2, (gr[0] - 30, gr[1] + 10), 66, 54, BLACK_D)
+        glove(c, (gr[0] - 30, gr[1] + 8), -0.35, 62)
+    rider_back(c, t, DRV, xd, y - 1000, 0.8, arms=drv_arms)
+
+    # ---- passagère, plus près, centrée ----
+    for sx in (-1, 1):
+        _calf_back(c, cx + 20, y, sx)
+
     def grl_arms(p):
-        for sx in (-1, 1):
-            sh = (cx + 40 + sx * 95, y - 700)
-            el = (cx + 40 + sx * 150, y - 600)
-            taper(c, sh, el, 54, 46, BLACK_G, lw=3)
-    rider_back(c, t, GRL, cx + 40, y - 470, 0.82, arms=grl_arms)
-    # hanches de la passagère sur la selle (le bas de la veste repose sur la selle)
+        for sx in (-1, 1):  # bras qui entourent la taille du pilote : on voit le haut des bras, les mains sont devant lui
+            sh = (cx + 20 + sx * 108, y - 1010)
+            el = (cx + 20 + sx * 150, y - 875)
+            taper(c, sh, el, 70, 62, BLACK_G)
+            taper(c, el, (cx + 20 + sx * 112, y - 845), 60, 54, BLACK_G)
+    rider_back(c, t, GRL, cx + 20, y - 690, 1.0, arms=grl_arms)
+
+    # hanches et cuisses posées sur la selle (le jean déborde un peu de chaque côté)
     def hips():
-        smooth(c, [(cx + 40 - 150, y - 480), (cx + 40, y - 500), (cx + 40 + 150, y - 480), (cx + 40 + 120, y - 455), (cx + 40 - 120, y - 455)])
+        smooth(c, [(cx + 20 - 170, y - 700), (cx + 20, y - 718), (cx + 20 + 170, y - 700), (cx + 20 + 150, y - 668), (cx + 20 - 150, y - 668)], tension=0.4)
     piece(c, hips, JEAN, lw=3, shadow=False)
+    for sx in (-1, 1):  # bas du dos de la veste qui tombe sur la ceinture
+        pass
+    _seat_rear(c, cx, y)
+    _rear_cowl(c, t, cx, y)
+    # contre-jour : lumière de la ville devant eux qui souligne casques et épaules
+    c.save(); c.set_operator(cairo.OPERATOR_ADD)
+    glow(c, 470, y - 1350, 520, (1, 0.8, 0.55), 0.10)
+    glow(c, 540, y - 1150, 420, (0.55, 0.65, 1), 0.06)
     c.restore()
 
 
