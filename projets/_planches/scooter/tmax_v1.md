@@ -1,0 +1,8 @@
+# Scooter T-Max Rotterdam v1 (12 déc. 2026) — EN ATTENTE de validation de Noë
+
+Demande (idée d'un viewer reprise par Noë) : même scène que la voiture à Rotterdam, mais sur un vrai gros scooter type T-Max,
+un gars + une fille dessus. Son : « Bené » de PNL (audio officiel, enregistré depuis YouTube dans le Chrome de Noë).
+Fichier : `moteur/scooter.py` (importe cut.py sans le modifier : persos, look, danse, décors de Rotterdam).
+Plans : D (dos, poursuite, pont Érasme devant), P (profil, Markthal / port / Willemsbrug qui défilent), F (face, phares).
+Choix faits : casques jet noirs visière relevée, gants noirs, chignon remplacé par une queue de cheval (sous le casque).
+Rendu : `python3 moteur/scooter.py sortie.mp4 60` (dossier avec drive.npz + extract.wav).
