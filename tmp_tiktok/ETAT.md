@@ -4,9 +4,9 @@ Go de Noë donné le 15 déc. : poster les 3 vidéos, Claude gère description, 
 
 | # | Fichier (dans ce dossier) | Durée | Son officiel TikTok | Extrait calé (début dans le mp3) | Importée | Programmée |
 |---|---|---|---|---|---|---|
-| 1 | tiktok_1_rotterdam_bene.mp4 | 60 s | PNL – Bené (01:00) | 68.6 s | NON | NON |
-| 2 | tiktok_2_la_pas_satisfait.mp4 | 41 s | Graya – Pas satisfait (00:41) | 121.95 s | NON | NON |
-| 3 | tiktok_3_miami_qui_voila.mp4 | 21 s | Graya – Qui voilà (00:21) | 74.9 s | NON | NON |
+| 1 | tiktok_1_rotterdam_bene.mp4 (+ _10Mo.mp4 pour file_upload) | 60 s | PNL – Bené (01:00) | 68.6 s | NON | NON |
+| 2 | tiktok_2_la_pas_satisfait.mp4 (+ _10Mo.mp4) | 41 s | Graya – Pas satisfait (00:41) | 121.95 s | NON | NON |
+| 3 | tiktok_3_miami_qui_voila.mp4 (+ _10Mo.mp4) | 21 s | Graya – Qui voilà (00:21) | 74.9 s | NON | NON |
 
 Rien n'est importé ni programmé (une 1re version de Bené, non calée, a été importée puis supprimée sans publication).
 
@@ -24,3 +24,9 @@ Rien n'est importé ni programmé (une 1re version de Bené, non calée, a été
 
 Calage : waveform du son TikTok lue dans le canvas de l'éditeur, corrélée au mp3 (/tmp/tt/corr.py, non versionné ; corrélation 0.70 / 0.77 / 0.56 -> Qui voilà le moins sûr).
 Rendu : moteur/scooter_gta.py version 9, MODE=montage, VILLE=rotterdam / los_angeles / miami.
+
+## Import sans fenêtre Windows (méthode de Noë, 15 déc.)
+Depuis l'appli de bureau (onglet Code) sur le PC de Noë, Claude in Chrome a l'outil file_upload (10 Mo max).
+Utiliser les copies *_10Mo.mp4 (720p, < 10 Mo). Ouvrir tiktokstudio/upload, find le champ fichier caché, file_upload.
+Ne PAS cliquer « Sélectionner une vidéo ». Montrer à Noë aperçu + description + date AVANT de programmer.
+La session cloud du 15 déc. n'avait pas file_upload : c'est pour ça que rien n'est importé.
