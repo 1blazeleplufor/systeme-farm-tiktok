@@ -1,5 +1,6 @@
 """Clip « comme les vidéos de base » à partir d'une image fixe vue de dos : le scooter (détouré) roule,
 la route défile en perspective sous lui, la ville avance doucement, feux et secousses sur la basse, pluie.
+v4 (15 déc.) : bitume rapide, pointillés, slalom + inclinaison, roue qui tourne, décor qui glisse, lampadaires.
 Usage : python3 clip_route.py image.png chanson.wav debut_s duree_s sortie.mp4"""
 import sys, math, subprocess, numpy as np, cv2, librosa, cairo
 from PIL import Image
@@ -109,13 +110,13 @@ def rail(c, X, t):
         if zz < 0.7: continue
         a_, b_ = proj(X, GROUND, zz), proj(X, GROUND - 0.9, zz)
         c.move_to(*a_); c.line_to(*b_); c.set_source_rgba(0.35, 0.35, 0.42, 0.9); c.set_line_width(max(1.5, 0.08 * FOC / zz)); c.stroke()
-SPEEDW = 14.0   # vitesse du décor (unités monde / s)
+SPEEDW = 22.0   # vitesse du décor (unités monde / s)
 def side_props(c, t):
     for X in (-3.4, 3.4):
         rail(c, X, t)
     items = []
     for i in range(12):
-        per = 3.0
+        per = 2.2
         zz = (i * per - t * SPEEDW) % (12 * per) + 0.5
         X = -3.6 if i % 2 == 0 else 3.6
         items.append((zz, X, i))
@@ -128,31 +129,72 @@ rng = np.random.default_rng(3); drops = rng.uniform(0, 1, (160, 3))
 ff = subprocess.Popen(["ffmpeg","-v","error","-y","-f","rawvideo","-pix_fmt","bgra","-s",f"{W}x{H}","-r",str(FPS),"-i","-","-i","a.wav",
                        "-c:v","libx264","-preset","veryfast","-crf","18","-pix_fmt","yuv420p","-c:a","aac","-b:a","192k","-shortest",OUT], stdin=subprocess.PIPE)
 out = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)
-SPEED = L / 0.6   # la texture de route repasse toutes les 0,6 s
+SPEED = L / 0.32   # le bitume repasse toutes les 0,32 s (vite)
 N = int(DUR * FPS)
+citybg = np.where(m[:, :, None], fill, bg)   # derrière les persos : fond bouché par miroir (visible seulement sur les bords quand ça glisse)
+def lanes(c, t, shear):
+    """Pointillés blancs au sol, en perspective, qui défilent (même vitesse que le bitume)."""
+    off = (t * SPEEDW) % 4.0
+    for X in (-1.9, 1.9):
+        for i in range(14):
+            z1 = i * 4.0 - off + 0.45
+            z2 = z1 + 1.8
+            if z2 < 0.45: continue
+            z1 = max(z1, 0.45)
+            pts = [proj(X - 0.07, GROUND, z2), proj(X + 0.07, GROUND, z2), proj(X + 0.07, GROUND, z1), proj(X - 0.07, GROUND, z1)]
+            pts = [(x_ + shear * (y_ - VPY), y_) for x_, y_ in pts]
+            c.move_to(*pts[0]); [c.line_to(*q) for q in pts[1:]]; c.close_path()
+            c.set_source_rgba(0.95, 0.93, 1, 0.55); c.fill()
+TIRE = (468, 1495, 612, 1835)
 for fi in range(N):
     t = fi / FPS; bv = float(bass[min(fi, len(bass) - 1)])
-    r = 0.6 * road_at(-SPEED * t).astype(np.float32) + 0.4 * road.astype(np.float32)  # reflets des lampes fixes + bitume qui défile
-    zf = 1.0
-    Mz = np.float32([[zf, 0, VPX * (1 - zf)], [0, zf, VPY * (1 - zf)]])
-    city = bg.astype(np.float32)
+    # trajectoire : le scooter slalome doucement d'une voie à l'autre et penche dans les virages
+    wv = math.sin(2 * math.pi * t / 4.2)
+    xo = 95 * wv
+    lean = -0.07 * math.cos(2 * math.pi * t / 4.2)
+    shear = -xo / (H - VPY) * 1.6
+    r = road_at(-SPEED * t)
+    Ms = np.float32([[1, shear, -shear * VPY], [0, 1, 0]])
+    r = cv2.warpAffine(r, Ms, (W, H), borderMode=cv2.BORDER_REFLECT).astype(np.float32)
+    Mc = np.float32([[1, 0, -0.10 * xo], [0, 1, 0]])
+    city = cv2.warpAffine(citybg, Mc, (W, H), borderMode=cv2.BORDER_REFLECT).astype(np.float32)
     frame = (city * (1 - feather) + r * feather).astype(np.uint8)
     bg_s, _bga = to_surf(frame)
     c = cairo.Context(out); c.set_source_rgb(0, 0, 0); c.paint()
-    u = t / DUR
-    sc = 1.0
-    c.save(); c.translate(VPX, VPY); c.scale(sc, sc); c.translate(-VPX, -VPY)
     c.set_source_surface(bg_s, 0, 0); c.paint()
-    c.restore()
-    side_props(c, t)
-    # scooter : petit roulis + rebond sur la basse
+    lanes(c, t, shear)
+    c.save(); c.translate(-0.4 * xo, 0); side_props(c, t); c.restore()
+    # scooter : se déplace avec le slalom, penche, rebondit sur la basse
     c.save()
-    c.translate(540, 1850); c.rotate(0.012 * math.sin(t * 1.7)); c.translate(-540, -1850)
-    c.translate(2 * math.sin(t * 2.3), -7 * bv + 1.5 * math.sin(t * 13))
+    c.translate(540 + 0.22 * xo, 1840); c.rotate(lean + 0.01 * math.sin(t * 9)); c.translate(-540, -1840)
+    c.translate(0, -8 * bv + 2 * math.sin(t * 17))
     c.set_source_surface(fg_s, 0, 0); c.paint()
+    # roue arrière qui tourne : sculptures du pneu qui défilent vers le bas
+    x0, y0, x1, y1 = TIRE
+    c.save(); c.translate((x0 + x1) / 2, (y0 + y1) / 2); c.scale((x1 - x0) / 2, (y1 - y0) / 2)
+    c.arc(0, 0, 1, 0, 2 * math.pi); c.restore(); c.clip()
+    ph = (t * 9.0) % 1.0
+    for i in range(-1, 12):
+        yy = y0 + (i + ph) * (y1 - y0) / 11
+        c.move_to(x0, yy); c.curve_to((x0 + x1) / 2 - 20, yy + 18, (x0 + x1) / 2 + 20, yy + 18, x1, yy)
+        c.set_source_rgba(0, 0, 0, 0.45); c.set_line_width(7); c.stroke()
+        c.move_to(x0 + 20, yy + 10); c.line_to(x1 - 20, yy + 10)
+        c.set_source_rgba(0.6, 0.55, 0.8, 0.12); c.set_line_width(3); c.stroke()
+    c.reset_clip()
     c.set_operator(cairo.OPERATOR_ADD)
     glow(c, *TAIL, 160, (1, 0.1, 0.15), 0.15 + 0.4 * bv)
     c.restore()
+    # traînées de vitesse sur les bords
+    c.set_operator(cairo.OPERATOR_ADD)
+    for k in range(10):
+        side = -1 if k % 2 else 1
+        u_ = ((t * 2.2 + k * 0.137) % 1.0)
+        ang = -0.9 + 1.8 * ((k * 0.61) % 1.0)
+        r0 = 300 + 900 * u_; r1 = r0 + 160 + 300 * u_
+        x_a, y_a = VPX + side * r0 * math.cos(ang * 0.5), VPY + r0 * math.sin(ang)
+        x_b, y_b = VPX + side * r1 * math.cos(ang * 0.5), VPY + r1 * math.sin(ang)
+        c.move_to(x_a, y_a); c.line_to(x_b, y_b); c.set_source_rgba(0.85, 0.8, 1, 0.10 * u_); c.set_line_width(2 + 3 * u_); c.stroke()
+    c.set_operator(cairo.OPERATOR_OVER)
     c.set_operator(cairo.OPERATOR_ADD)
     glow(c, TAIL[0], 1760, 260, (1, 0.1, 0.2), 0.06 + 0.12 * bv)
     for dx, dyy, sp in drops:
