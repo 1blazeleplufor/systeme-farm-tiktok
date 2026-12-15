@@ -32,6 +32,42 @@ def proj(X, Y, z):
 
 P.proj = proj
 
+# ---------- ville ----------
+import importlib
+VILLE = os.environ.get("VILLE", "rotterdam")
+CITY = dict(palms=False)
+if VILLE in ("paris", "miami", "los_angeles", "las_vegas"):
+    _m = importlib.import_module(VILLE)                 # ces modules règlent déjà ciel, skyline, monument et immeubles
+    CITY = {"paris": dict(palms=False), "miami": dict(palms=True, rim=(1, 0.45, 0.7), palm_spacing=11),
+            "los_angeles": dict(palms=True, rim=(1, 0.6, 0.4), palm_spacing=11),
+            "las_vegas": dict(palms=True, rim=(1, 0.4, 0.6), palm_spacing=13)}[VILLE]
+    if VILLE == "paris":                                # tour Eiffel dorée qui scintille (charte)
+        def _pre(t, m=_m):
+            m._BR.save(); m._BR.set_operator(cairo.OPERATOR_CLEAR); m._BR.paint(); m._BR.restore()
+            m.eiffel(m._BR, 620, 990, 900, t, sparkle=1.0 if (t % 12) < 4 else 0.0); S.BRIDGE.flush()
+        CITY["pre"] = _pre
+elif VILLE != "rotterdam":
+    import villes_scooter as VS
+    CITY = VS.SETUP[VILLE]()
+
+
+def palms(c, t):
+    import decor_commun as D
+    sp = CITY.get("palm_spacing", 11)
+    off = (t * P.SPEED) % sp
+    items = []
+    for i in range(int(90 / sp) + 1):
+        z = i * sp - off + 1
+        if z > 0.6:
+            items += [(z, -1), (z, 1)]
+    for z, side in sorted(items, key=lambda v: -v[0]):
+        bx, by = proj(8.6 * side, 1.3, z); tx, ty = proj(8.6 * side, -3.9, z)
+        hpx = by - ty
+        if hpx < 18 or bx < -hpx or bx > W + hpx:
+            continue
+        sway = 6 * math.sin(t * 0.8 + z * 0.4) * hpx / 400
+        D.palm(c, bx, by, hpx, lean=-side * hpx * 0.06, sway=sway, rim=CITY.get("rim") if z > 14 else None)
+
 # ---------- sprite ----------
 from PIL import Image
 spr = np.array(Image.open(SPRITE).convert("RGBA")).astype(np.float32)
@@ -70,6 +106,8 @@ def world(c, t):
     if VER < 6:
         return world_v5(c, t)
     VPX, VPY = P.VPX, P.VPY
+    if "pre" in CITY:
+        CITY["pre"](t)
     sky(c)
     yaw = CAM["head"] * 900
     c.save(); c.translate(VPX - 650 - yaw * 0.2, VPY - 520); c.scale(0.5, 0.5)
@@ -118,6 +156,8 @@ def world(c, t):
             lx, ly = proj(X - 1.2 * side, -5, z)
             glow(c, lx, ly, 900 / z, (1, 0.8, 0.5), 0.6)
             c.arc(lx, ly, max(2, 50 / z), 0, 2 * math.pi); c.set_source_rgb(1, 0.95, 0.8); c.fill()
+    if CITY.get("palms"):
+        palms(c, t)
     traffic(c, t) if VER >= 8 else P.draw_traffic(c, t)
 
 
@@ -370,7 +410,7 @@ for fi in range(N):
     if shot == "visiere":
         P.VPY = 900
         CAM["dh"] = 0.0
-        CAM.update(x=bx, curve=curve, head=curve * 25)
+        CAM.update(x=bx - 0.35, curve=curve, head=curve * 25)   # tête un peu à gauche de la ligne : la ligne passe à droite du compteur
         c.save(); c.translate(540, 900); c.rotate(-1.4 * lean); c.scale(1.15, 1.15); c.translate(-540, -900)
         c.translate(4 * math.sin(t * 23) + 3 * bv * math.sin(t * 41), 5 * bv)   # vibrations moteur + basse
         world(c, t)
@@ -409,5 +449,5 @@ for fi in range(N):
     co.get_source().set_filter(cairo.FILTER_GOOD); co.paint(); out.flush()
     ff.stdin.write(bytes(out.get_data()))
     if fi in stills:
-        out.write_to_png(f"s{VER}_{fi}.png")
+        out.write_to_png(os.environ.get("STILLPFX", f"s{VER}_") + f"{fi}.png")
 ff.stdin.close(); ff.wait(); print("ok", OUT)
