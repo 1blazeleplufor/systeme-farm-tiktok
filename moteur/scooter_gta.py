@@ -61,7 +61,7 @@ def palms(c, t):
         if z > 0.6:
             items += [(z, -1), (z, 1)]
     for z, side in sorted(items, key=lambda v: -v[0]):
-        bx, by = proj(8.6 * side, 1.3, z); tx, ty = proj(8.6 * side, -3.9, z)
+        bx, by = proj(8.6 * side, 1.3, z); tx, ty = proj(8.6 * side, 1.3 - CITY.get("palm_h", 5.2), z)
         hpx = by - ty
         if hpx < 18 or bx < -hpx or bx > W + hpx:
             continue
@@ -172,9 +172,27 @@ LANES = []                       # interfile : files de voitures dans notre voie
 for X, vrel in ((0.0, -5.0), (3.6, -3.6)):
     z = 4.0
     while z < 92:
-        LANES.append(dict(X=X, z0=z, v=vrel, col=rt.randrange(len(P.CAR_COLS)), ph=rt.uniform(0, 6)))
+        LANES.append(dict(X=X, z0=z, v=vrel, col=rt.randrange(len(P.CAR_COLS)), ph=rt.uniform(0, 6), u=rt.random(), u2=rt.random()))
         z += rt.uniform(9, 16)       # jamais deux voitures l'une dans l'autre
 LOOPZ = 92.0
+
+
+# v9 : voitures différentes selon la ville (silhouette + couleurs)
+# silhouettes : (largeur, hauteur) appliquées au dessin de pov.py autour du point au sol
+SHAPES = {"berline": (1.0, 1.0), "suv": (1.06, 1.22), "sport": (1.04, 0.78), "van": (1.02, 1.42), "citadine": (0.86, 0.95)}
+CARS_CITY = {
+    "rotterdam": (["berline", "suv", "citadine", "van"], [(0.08, 0.08, 0.1), (0.85, 0.86, 0.9), (0.4, 0.42, 0.48), (0.15, 0.2, 0.45)]),
+    "los_angeles": (["suv", "suv", "sport", "berline"], [(0.04, 0.04, 0.05), (0.92, 0.92, 0.94), (0.55, 0.56, 0.6), (0.6, 0.08, 0.1)]),
+    "miami": (["sport", "sport", "suv", "berline"], [(0.95, 0.4, 0.65), (0.2, 0.85, 0.85), (0.95, 0.95, 0.97), (0.98, 0.75, 0.2), (0.05, 0.05, 0.06)]),
+    "paris": (["citadine", "citadine", "berline", "van"], [(0.85, 0.86, 0.9), (0.08, 0.08, 0.1), (0.4, 0.42, 0.48), (0.55, 0.1, 0.12)]),
+    "tokyo": (["citadine", "van", "berline"], [(0.95, 0.95, 0.97), (0.08, 0.08, 0.1), (0.2, 0.25, 0.55)]),
+    "dubai": (["suv", "sport", "suv"], [(0.95, 0.95, 0.97), (0.04, 0.04, 0.05), (0.85, 0.7, 0.35)]),
+}
+
+
+def car_look(d):
+    shapes, cols = CARS_CITY.get(VILLE, CARS_CITY["rotterdam"])
+    return SHAPES[shapes[int(d["u"] * len(shapes))]], cols[int(d["u2"] * len(cols))]
 
 
 def traffic(c, t):
@@ -196,7 +214,13 @@ def traffic(c, t):
             continue
         col = P.CAR_COLS[d["col"]]
         c.push_group()
-        if kind == "r":
+        if kind == "r" and VER >= 9:
+            (sx, sy), col = car_look(d)
+            gx, gy = proj(d["X"], 1.3, z)
+            c.save(); c.translate(gx, gy); c.scale(sx, sy); c.translate(-gx, -gy)
+            P.draw_car_rear(c, d["X"], z, col, t, brake)
+            c.restore()
+        elif kind == "r":
             P.draw_car_rear(c, d["X"], z, col, t, brake)
         else:
             P.draw_car_front(c, d["X"], z, col, t)
@@ -227,6 +251,19 @@ def wet(c, src):
     c.restore()
 
 
+def beam(c, bx, z0=0.5, z1=26.0):
+    """Phare LED du T-Max : faisceau blanc-bleuté sur le bitume mouillé, devant le scooter (v9)."""
+    if VER < 9:
+        return
+    c.save(); c.set_operator(cairo.OPERATOR_ADD)
+    for zz, wid, a in ((z1, 2.6, 0.05), (z1 * 0.6, 1.9, 0.08), (z1 * 0.35, 1.3, 0.10)):
+        q = [proj(bx - 0.35, 1.3, z0), proj(bx + 0.35, 1.3, z0), proj(bx + wid, 1.3, zz), proj(bx - wid, 1.3, zz)]
+        g = cairo.LinearGradient(0, q[0][1], 0, q[2][1])
+        g.add_color_stop_rgba(0, 0.85, 0.9, 1, a * 1.6); g.add_color_stop_rgba(1, 0.85, 0.9, 1, 0)
+        c.move_to(*q[0]); [c.line_to(*r) for r in q[1:]]; c.close_path(); c.set_source(g); c.fill()
+    c.restore()
+
+
 def bike(c, t, bv, xs, lean):
     c.save()
     c.translate(xs, 1880); c.rotate(lean); c.scale(SK, SK)
@@ -253,6 +290,15 @@ def bike(c, t, bv, xs, lean):
     c.restore()
 
 
+if VER >= 9 and VILLE == "los_angeles":          # LA : grands palmiers fins, immeubles bas
+    CITY["palm_h"] = 11.0; CITY["palm_spacing"] = 9
+if VER >= 9 and VILLE == "miami":                # Miami : façades Art déco pastel + néons partout
+    _rm = random.Random(77)
+    for bl_ in P.BLOCKS:
+        bl_["col"] = _rm.choice([(0.42, 0.22, 0.36), (0.2, 0.34, 0.38), (0.4, 0.32, 0.26), (0.3, 0.24, 0.42)])
+        bl_["neon"] = True
+        bl_["ncol"] = _rm.choice([(1, 0.35, 0.7), (0.25, 0.95, 0.9), (0.6, 0.45, 1)])
+        bl_.pop("grid", None); _g = P._grid(bl_); _g["sign"] = _rm.random() < 0.8
 if VER >= 7:                                       # immeubles moins hauts : on voit le ciel et le pont
     for bl_ in P.BLOCKS:
         bl_["h"] = min(bl_["h"], 26)
@@ -411,9 +457,11 @@ for fi in range(N):
         P.VPY = 900
         CAM["dh"] = 0.0
         CAM.update(x=bx - 0.35, curve=curve, head=curve * 25)   # tête un peu à gauche de la ligne : la ligne passe à droite du compteur
-        c.save(); c.translate(540, 900); c.rotate(-1.4 * lean); c.scale(1.15, 1.15); c.translate(-540, -900)
+        zk = 1.15 + (0.035 * bv if VER >= 9 else 0)       # v9 : petit coup de zoom sur chaque basse
+        c.save(); c.translate(540, 900); c.rotate(-1.4 * lean); c.scale(zk, zk); c.translate(-540, -900)
         c.translate(4 * math.sin(t * 23) + 3 * bv * math.sin(t * 41), 5 * bv)   # vibrations moteur + basse
         world(c, t)
+        beam(c, bx, 0.35)
         c.restore()
         snap = full.create_similar_image(cairo.FORMAT_ARGB32, W, H)
         cc = cairo.Context(snap); cc.set_source_surface(full, 0, 0); cc.paint()
@@ -428,8 +476,10 @@ for fi in range(N):
         else:
             CAM.update(x=camx * 0.4, curve=curve, head=curve * 25)
         if VER >= 7:                                   # la caméra roule un peu avec le scooter (effet jeu)
-            c.save(); c.translate(540, P.VPY); c.rotate(-0.3 * lean); c.scale(1.08, 1.08); c.translate(-540, -P.VPY)
+            zk = 1.08 + (0.025 * bv if VER >= 9 else 0)
+            c.save(); c.translate(540, P.VPY); c.rotate(-0.3 * lean); c.scale(zk, zk); c.translate(-540, -P.VPY)
         world(c, t)
+        beam(c, bx, 1.2)
         if VER >= 7:
             c.restore()
         if VER >= 6:
