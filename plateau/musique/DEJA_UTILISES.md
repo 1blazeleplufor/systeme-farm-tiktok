@@ -10,6 +10,10 @@ PNL – Tchiki Tchiki · Djadja & Dinaz – Possédé · PNL – Hasta la vista 
 Djadja & Dinaz – Déstabilisé · PNL – Uranus · PNL – Je t'haine · PNL – Menace · Bouss – Pas de rôle
 (+ vidéos Karl / Roblox, hors sujet)
 
+## Publiés depuis (relevé TikTok Studio du 15 déc. 2026 : 31 publications)
+PNL – Au DD (11 déc.) · PNL – Onizuka (11 déc.) · Tiakola – Mélo décalé (11 déc.) · PNL – À l'ammoniaque (12 déc.)
+Encore jamais publiés au 15 déc. : PNL – Bené, Graya – Pas satisfait, Graya – Qui voilà (contenu des brouillons non relu).
+
 ## Brouillons (10)
 HVmanyy – TOTAL · Tif – Peace & Love · Ninho – Vrais · Djadja & Dinaz – Distances · Bouss – Après minuit ·
 Tiakola & Jorja Smith – Jet Lag · Djadja & Dinaz – En vrai · Cherry Pie – Bir Hakeim · Bouss – Merci · Bouss – Hypnotisé
