@@ -27,7 +27,7 @@ def proj(X, Y, z):
         z = 0.22
     z = max(0.2 if VER >= 6 else 0.3, z)
     xw = X - CAM["x"] + CAM["curve"] * z * z      # route qui tourne au loin
-    return P.VPX + xw * P.F / z - CAM["head"] * P.F, P.VPY + Y * P.F / z
+    return P.VPX + xw * P.F / z - CAM["head"] * P.F, P.VPY + (Y + CAM.get("dh", 0.0)) * P.F / z
 
 
 P.proj = proj
@@ -40,7 +40,7 @@ pre = np.concatenate([spr[:, :, 2:3] * a, spr[:, :, 1:2] * a, spr[:, :, 0:1] * a
 SPR = cairo.ImageSurface.create_for_data(bytearray(pre.tobytes()), cairo.FORMAT_ARGB32, spr.shape[1], spr.shape[0])
 TIRE = (468, 1495, 612, 1835)
 TAIL = (540, 1210)
-SK = 0.78 if VER >= 6 else 0.85          # taille du scooter dans l'image
+SK = 0.64 if VER >= 8 else 0.78 if VER >= 6 else 0.85          # taille du scooter dans l'image
 ANCH = (540, 1840)                         # point de contact de la roue dans le sprite
 
 
@@ -58,7 +58,14 @@ def world_v5(c, t):
     c.restore(); P.VPY = vpy
 
 
+class Zneg(float):
+    """Distance négative (immeuble déjà en partie derrière nous) : le brouillard la compte comme 0."""
+    def __truediv__(self, o):
+        return 0.0
+
+
 def world(c, t):
+    c.set_source_rgb(0, 0, 0); c.paint()
     """Version 6+ : copie de pov.draw_outside_forward, avec ciel plein écran et route qui suit les virages."""
     if VER < 6:
         return world_v5(c, t)
@@ -89,11 +96,16 @@ def world(c, t):
     zc = t * P.SPEED
     vis = []
     for bl in P.BLOCKS:
+        if VER >= 8:      # l'immeuble reste dessiné tant que sa façade est encore à l'écran (avant : il sautait)
+            z1 = (bl["z"] - zc + 25) % P.BLOCK_LOOP - 25
+            if z1 < 90 and z1 + bl["len"] > 0.4:
+                vis.append((z1, bl))
+            continue
         z1 = (bl["z"] - zc) % P.BLOCK_LOOP
         if z1 < 90:
             vis.append((z1, bl))
     for z1, bl in sorted(vis, key=lambda v: -v[0]):
-        P.draw_block_3d(c, bl, z1, t)
+        P.draw_block_3d(c, bl, Zneg(z1) if z1 < 0 else z1, t)
     off = (t * P.SPEED) % 14
     for i in range(7):
         z = i * 14 - off + 2
@@ -106,7 +118,49 @@ def world(c, t):
             lx, ly = proj(X - 1.2 * side, -5, z)
             glow(c, lx, ly, 900 / z, (1, 0.8, 0.5), 0.6)
             c.arc(lx, ly, max(2, 50 / z), 0, 2 * math.pi); c.set_source_rgb(1, 0.95, 0.8); c.fill()
-    P.draw_traffic(c, t)
+    traffic(c, t) if VER >= 8 else P.draw_traffic(c, t)
+
+
+def onscreen(X, z):
+    cx, gy = proj(X, 1.3, z)
+    w = 1.95 * P.F / max(z, 0.3)
+    return cx + w / 2 > -60 and cx - w / 2 < W + 60 and gy - w < H + 60
+
+
+rt = random.Random(21)
+LANES = []                       # interfile : files de voitures dans notre voie (X=0) et à droite (X=3.6), qu'on remonte entre les deux
+for X, vrel in ((0.0, -5.0), (3.6, -3.6)):
+    z = 4.0
+    while z < 92:
+        LANES.append(dict(X=X, z0=z, v=vrel, col=rt.randrange(len(P.CAR_COLS)), ph=rt.uniform(0, 6)))
+        z += rt.uniform(9, 16)       # jamais deux voitures l'une dans l'autre
+LOOPZ = 92.0
+
+
+def traffic(c, t):
+    """Trafic v8 : files de voitures qu'on remonte en interfile + voitures en face.
+    Une voiture n'est retirée que quand elle est entièrement sortie de l'image ; au fond elle apparaît en fondu."""
+    cars = []
+    for d in LANES:
+        z = 0.3 + (d["z0"] - 0.3 + d["v"] * t) % (LOOPZ - 0.3)
+        cars.append((z, "r", d, math.sin(t * 0.7 + d["ph"]) > 0.6))
+    for d in P.ONC:
+        z = 0.3 + (d["z0"] - (P.SPEED + 13) * t) % 86.6
+        cars.append((z, "f", d, False))
+    a, b = proj(-2.6, 1.3, 70), proj(-2.6, 1.3, 0.4)
+    a2, b2 = proj(-2.6, 0.5, 70), proj(-2.6, 0.5, 0.4)
+    c.move_to(*a); c.line_to(*b); c.line_to(*b2); c.line_to(*a2); c.close_path(); c.set_source_rgb(0.25, 0.24, 0.3); c.fill()
+    for z, kind, d, brake in sorted(cars, key=lambda v: -v[0]):
+        al = P.car_alpha(z, 86.6 if kind == "f" else LOOPZ)
+        if al <= 0 or z < 0.32 or not onscreen(d["X"], z):
+            continue
+        col = P.CAR_COLS[d["col"]]
+        c.push_group()
+        if kind == "r":
+            P.draw_car_rear(c, d["X"], z, col, t, brake)
+        else:
+            P.draw_car_front(c, d["X"], z, col, t)
+        c.pop_group_to_source(); c.paint_with_alpha(al)
 
 
 def grade(c, t, bv):
@@ -163,6 +217,84 @@ if VER >= 7:                                       # immeubles moins hauts : on 
     for bl_ in P.BLOCKS:
         bl_["h"] = min(bl_["h"], 26)
 
+# ---------- vue visière (depuis le casque du pilote) ----------
+def blur_surface(src, k):
+    sm = cairo.ImageSurface(cairo.FORMAT_ARGB32, W // k, H // k)
+    cs = cairo.Context(sm); cs.scale(1 / k, 1 / k); cs.set_source_surface(src, 0, 0); cs.get_source().set_filter(cairo.FILTER_GOOD); cs.paint()
+    out_ = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)
+    co = cairo.Context(out_); co.scale(k, k); co.set_source_surface(sm, 0, 0); co.get_source().set_filter(cairo.FILTER_BILINEAR); co.paint()
+    return out_
+
+
+def make_helmet():
+    """Intérieur du casque intégral : bords sombres flous autour de l'ouverture de la visière."""
+    m = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)
+    c = cairo.Context(m)
+    c.set_source_rgb(0.015, 0.01, 0.025); c.paint()
+    c.set_operator(cairo.OPERATOR_CLEAR)
+    P.rrect(c, -60, 250, W + 120, 1420, 360); c.fill()
+    c.set_operator(cairo.OPERATOR_OVER)
+    m = blur_surface(m, 24)
+    c = cairo.Context(m)
+    # mousse / joint du casque : liseré gris en haut et en bas de l'ouverture
+    for y0, sgn in ((250, 1), (1670, -1)):
+        g = cairo.LinearGradient(0, y0 - 60 * sgn, 0, y0 + 40 * sgn)
+        g.add_color_stop_rgba(0, 0.1, 0.09, 0.12, 0); g.add_color_stop_rgba(0.6, 0.16, 0.14, 0.2, 0.55); g.add_color_stop_rgba(1, 0.1, 0.09, 0.12, 0)
+        c.rectangle(0, min(y0 - 60 * sgn, y0 + 40 * sgn), W, 100); c.set_source(g); c.fill()
+    return m
+
+
+def make_dash():
+    """Tableau de bord du T-Max vu depuis le casque, flou (hors mise au point) : bulle, compteur TFT, rétros."""
+    d = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)
+    c = cairo.Context(d)
+    # carénage avant
+    c.move_to(-50, H); c.line_to(-50, 1520); c.curve_to(250, 1380, 830, 1380, W + 50, 1520); c.line_to(W + 50, H); c.close_path()
+    g = cairo.LinearGradient(0, 1380, 0, H); g.add_color_stop_rgb(0, 0.09, 0.08, 0.12); g.add_color_stop_rgb(1, 0.02, 0.02, 0.03)
+    c.set_source(g); c.fill()
+    # bord de la bulle (pare-brise) avec reflet violet
+    c.move_to(120, 1450); c.curve_to(330, 1250, 750, 1250, 960, 1450)
+    c.set_source_rgba(0.6, 0.45, 0.9, 0.35); c.set_line_width(10); c.stroke()
+    c.move_to(120, 1450); c.curve_to(330, 1250, 750, 1250, 960, 1450); c.line_to(960, 1520); c.curve_to(750, 1400, 330, 1400, 120, 1520); c.close_path()
+    c.set_source_rgba(0.3, 0.25, 0.5, 0.18); c.fill()
+    # compteur TFT
+    P.rrect(c, 400, 1440, 280, 120, 24); c.set_source_rgb(0.02, 0.03, 0.06); c.fill()
+    P.rrect(c, 415, 1455, 250, 90, 16); g = cairo.LinearGradient(415, 0, 665, 0)
+    g.add_color_stop_rgb(0, 0.1, 0.5, 0.9); g.add_color_stop_rgb(1, 0.5, 0.2, 0.9); c.set_source(g); c.fill()
+    glow(c, 540, 1500, 200, (0.3, 0.5, 1), 0.35)
+    return blur_surface(d, 6)
+
+
+HELMET = make_helmet() if os.environ.get("MODE", "dos") != "dos" else None
+DASH = make_dash() if HELMET else None
+rd = random.Random(11)
+DROPS_V = [dict(x=rd.uniform(60, W - 60), y=rd.uniform(380, 1500), r=rd.uniform(6, 22), v=rd.uniform(40, 160), b=rd.uniform(0, 12)) for _ in range(70)]
+
+
+def visor(c, t, bv, roll, src):
+    """Gouttes sur la visière (elles glissent vers les bords à cause du vent), teinte fumée, reflet, bords du casque."""
+    c.save(); c.translate(0, 6 * bv); c.set_source_surface(DASH, 0, 0); c.paint(); c.restore()
+    c.set_source_rgba(0.12, 0.05, 0.2, 0.16); c.paint()                 # visière légèrement fumée
+    g = cairo.LinearGradient(100, 300, 900, 1500)                          # reflet en biais
+    g.add_color_stop_rgba(0, 1, 1, 1, 0); g.add_color_stop_rgba(0.45, 1, 0.9, 1, 0.07); g.add_color_stop_rgba(0.55, 1, 0.9, 1, 0.0)
+    c.set_source(g); c.paint()
+    for d in DROPS_V:
+        age = (t + d["b"]) % 12
+        sx = 1 if d["x"] > 540 else -1
+        x = d["x"] + sx * d["v"] * age * 0.6
+        y = d["y"] - 25 * age
+        if x < 20 or x > W - 20:
+            continue
+        r = d["r"]
+        # la goutte renverse l'image derrière elle : on la remplit avec le décor flouté retourné
+        c.save(); c.arc(x, y, r, 0, 2 * math.pi); c.clip()
+        c.translate(x, y); c.scale(-0.25, -0.25); c.translate(-x, -y)
+        c.set_operator(cairo.OPERATOR_ADD); c.set_source_surface(src, 0, 0); c.paint_with_alpha(0.45); c.restore()
+        c.arc(x, y + r * 0.1, r * 0.92, 0.15 * math.pi, 0.85 * math.pi); c.set_source_rgba(1, 0.9, 1, 0.35); c.set_line_width(max(1.2, r * 0.12)); c.stroke()
+        c.arc(x - r * 0.35, y - r * 0.35, r * 0.18, 0, 2 * math.pi); c.set_source_rgba(1, 1, 1, 0.55); c.fill()
+    c.set_source_surface(HELMET, 0, 0); c.paint()
+
+
 rnd = random.Random(5)
 drops = [(rnd.random(), rnd.random(), rnd.random()) for _ in range(140)]
 
@@ -191,6 +323,11 @@ def fx(c, t, bv, speed):
 def path(t):
     """Retourne position latérale du scooter (m), courbure de route, inclinaison."""
     w = math.sin(2 * math.pi * t / 4.2)
+    if VER >= 8:                                    # interfile : on reste sur la ligne entre les deux files (±25 cm)
+        bx = 1.8 + 0.25 * math.sin(2 * math.pi * t / 3.1)
+        curve = 0.0016 * math.sin(2 * math.pi * t / 7.0)
+        dbx = 0.25 * 2 * math.pi / 3.1 * math.cos(2 * math.pi * t / 3.1)
+        return bx, curve, -0.25 * dbx - curve * 60
     bx = 0.9 + 0.9 * w                              # entre notre voie (0) et la voie de droite (1.8)
     curve = 0.0
     if VER >= 7:                                    # virages larges : la rue tourne à gauche puis à droite
@@ -207,31 +344,62 @@ ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "
                        "-c:a", "aac", "-shortest", OUT], stdin=subprocess.PIPE)
 full = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)
 out = cairo.ImageSurface(cairo.FORMAT_ARGB32, SW, SH)
-camx = 0.9
+camx = 1.8 if VER >= 8 else 0.9
 stills = [int(s) for s in STILLS.split(",") if s]
+MODE = os.environ.get("MODE", "dos")
+CUTS = [0.0]
+if MODE == "montage":                     # changement de plan toutes les 9 temps, pile sur le temps
+    CUTS += [float(b_) for b_ in S.BEATS[8::9]]
+
+
+def shot_at(t):
+    if MODE != "montage":
+        return MODE
+    k = sum(1 for x in CUTS if x <= t) - 1
+    return "dos" if k % 2 == 0 else "visiere"
+
+
+VPY_DOS = 820 if VER >= 8 else P.VPY
 for fi in range(N):
     t = fi / FPS
     bv = frame_val(S.BASS, t)
     bx, curve, lean = path(t)
     camx += (bx - camx) * (0.08 if VER >= 7 else 0.2)     # caméra qui suit avec un temps de retard
-    if VER >= 6:
-        CAM.update(x=camx, curve=curve, head=curve * 25)
-    else:
-        CAM.update(x=camx * 0.4, curve=curve, head=curve * 25)
+    shot = shot_at(t)
     c = cairo.Context(full)
-    if VER >= 7:                                   # la caméra roule un peu avec le scooter (effet jeu)
-        c.save(); c.translate(540, P.VPY); c.rotate(-0.3 * lean); c.scale(1.08, 1.08); c.translate(-540, -P.VPY)
-    world(c, t)
-    if VER >= 7:
+    if shot == "visiere":
+        P.VPY = 900
+        CAM["dh"] = 0.0
+        CAM.update(x=bx, curve=curve, head=curve * 25)
+        c.save(); c.translate(540, 900); c.rotate(-1.4 * lean); c.scale(1.15, 1.15); c.translate(-540, -900)
+        c.translate(4 * math.sin(t * 23) + 3 * bv * math.sin(t * 41), 5 * bv)   # vibrations moteur + basse
+        world(c, t)
         c.restore()
-    if VER >= 6:
         snap = full.create_similar_image(cairo.FORMAT_ARGB32, W, H)
         cc = cairo.Context(snap); cc.set_source_surface(full, 0, 0); cc.paint()
-        wet(c, snap)
-        grade(c, t, bv)
-    xs = 540 + (bx - CAM["x"]) * (260 if VER >= 6 else 200) - CAM["head"] * 60
-    bike(c, t, bv, xs, lean)
-    fx(c, t, bv, 1.3 if VER >= 7 else 1.0)
+        wet(c, snap); grade(c, t, bv)
+        fx(c, t, bv, 1.6)
+        visor(c, t, bv, lean, snap)
+    else:
+        P.VPY = VPY_DOS
+        CAM["dh"] = 1.0 if VER >= 8 else 0.0      # caméra un peu plus haute : on voit les files de voitures au-dessus du scooter
+        if VER >= 6:
+            CAM.update(x=camx, curve=curve, head=curve * 25)
+        else:
+            CAM.update(x=camx * 0.4, curve=curve, head=curve * 25)
+        if VER >= 7:                                   # la caméra roule un peu avec le scooter (effet jeu)
+            c.save(); c.translate(540, P.VPY); c.rotate(-0.3 * lean); c.scale(1.08, 1.08); c.translate(-540, -P.VPY)
+        world(c, t)
+        if VER >= 7:
+            c.restore()
+        if VER >= 6:
+            snap = full.create_similar_image(cairo.FORMAT_ARGB32, W, H)
+            cc = cairo.Context(snap); cc.set_source_surface(full, 0, 0); cc.paint()
+            wet(c, snap)
+            grade(c, t, bv)
+        xs = 540 + (bx - CAM["x"]) * (260 if VER >= 6 else 200) - CAM["head"] * 60
+        bike(c, t, bv, xs, lean)
+        fx(c, t, bv, 1.3 if VER >= 7 else 1.0)
     if t < 0.3:
         c.set_source_rgba(0, 0, 0, 1 - t / 0.3); c.paint()
     if t > DUR - 0.5:

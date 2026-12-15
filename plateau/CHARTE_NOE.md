@@ -39,6 +39,8 @@ Chaque nouvelle remarque de Noë qui n'est pas propre à une seule planche est a
 - Lumière cohérente avec les sources (lampadaire, fenêtres, néon, téléphone), ombres au sol cohérentes, pas d'aplats bizarres.
 - Tour Eiffel brillante, dorée, scintillante, même à 2h14.
 - Ambiance chill : écouteurs, 2 potes, une clope.
+- Méthode validée (15 déc.) : perso/véhicule = image ChatGPT détourée, gardée propre ; ville = décor 3D animé qui AVANCE vraiment (immeubles, voitures, virages). Jamais une image figée avec juste un zoom.
+- Aucune voiture ni aucun immeuble ne doit apparaître ou disparaître d'un coup.
 
 ## 5. Contenu et publication
 - JAMAIS de paroles ni de sous-titres à l'écran (faits dans TikTok). La signalétique (panneau de quai) est permise.
