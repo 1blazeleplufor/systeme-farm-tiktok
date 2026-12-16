@@ -30,3 +30,10 @@ Depuis l'appli de bureau (onglet Code) sur le PC de Noë, Claude in Chrome a l'o
 Utiliser les copies *_10Mo.mp4 (720p, < 10 Mo). Ouvrir tiktokstudio/upload, find le champ fichier caché, file_upload.
 Ne PAS cliquer « Sélectionner une vidéo ». Montrer à Noë aperçu + description + date AVANT de programmer.
 La session cloud du 15 déc. n'avait pas file_upload : c'est pour ça que rien n'est importé.
+
+## 16 déc. : nouvelles vidéos scooter (pas importées, pas programmées)
+Un seul son neuf trouvé : Djadja & Dinaz – J'y pense (Musique\, pas dans titkok son). Extrait 115,05 s → 160 s (45 s),
+choisi sur l'énergie du morceau : PAS calé sur l'extrait officiel TikTok (non vérifié).
+- tiktok_4_paris_jy_pense.mp4 (+ _10Mo) : Paris, tour Eiffel, citadines/berlines.
+- tiktok_4_tokyo_jy_pense.mp4 (+ _10Mo) : Tokyo, tour rouge et blanche, néons. → une seule des deux à poster (même son).
+Description proposée : « Djadja & Dinaz – J'y pense 🌙 Paris, 2h » #djadjaetdinaz #jypense #paris #tmax #scooter #raplenuit #rapfr #nightdrive

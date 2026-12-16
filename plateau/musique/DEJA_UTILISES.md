@@ -13,6 +13,7 @@ Djadja & Dinaz – Déstabilisé · PNL – Uranus · PNL – Je t'haine · PNL 
 ## Publiés depuis (relevé TikTok Studio du 15 déc. 2026 : 31 publications)
 PNL – Au DD (11 déc.) · PNL – Onizuka (11 déc.) · Tiakola – Mélo décalé (11 déc.) · PNL – À l'ammoniaque (12 déc.)
 Encore jamais publiés au 15 déc. : PNL – Bené, Graya – Pas satisfait, Graya – Qui voilà (contenu des brouillons non relu).
+Réservés pour les vidéos scooter en attente (16 déc.) : Bené, Pas satisfait, Qui voilà, Djadja & Dinaz – J'y pense.
 
 ## Brouillons (10)
 HVmanyy – TOTAL · Tif – Peace & Love · Ninho – Vrais · Djadja & Dinaz – Distances · Bouss – Après minuit ·
