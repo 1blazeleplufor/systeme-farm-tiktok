@@ -41,3 +41,18 @@ choisi sur l'énergie du morceau : PAS calé sur l'extrait officiel TikTok (non 
 - tiktok_4_paris_jy_pense.mp4 (+ _10Mo) : Paris, tour Eiffel, citadines/berlines.
 - tiktok_4_tokyo_jy_pense.mp4 (+ _10Mo) : Tokyo, tour rouge et blanche, néons. → une seule des deux à poster (même son).
 Description proposée : « Djadja & Dinaz – J'y pense 🌙 Paris, 2h » #pourtoi #djadjaetdinaz #rapfr #tmax #paris (5 max, à vérifier dans les suggestions TikTok)
+
+## 16 déc. 20h40 : série 2, 6 vidéos scooter de 29 s (rien importé ni programmé)
+Sons neufs (absents de DEJA_UTILISES.md). Audio = aperçu Deezer de 30 s (tmp_tiktok/sons_serie2/*.mp3, l'extrait 0-29 s a servi au rendu).
+NON calé sur l'extrait officiel TikTok : à mesurer (début de l'extrait officiel par rapport à l'aperçu Deezer), puis je re-rends si décalé.
+Copies _10Mo < 9,6 Mo (720p). Planning proposé, 19h Paris :
+| Date | Fichier | Son | Description |
+|---|---|---|---|
+| 21 déc. | tiktok_5_tokyo_commun_des_mortels_10Mo.mp4 | Laylow – Le commun des mortels | « Tokyo, 3h du mat 🌙 » #pourtoi #laylow #rapfr #tmax #tokyo |
+| 22 déc. | tiktok_6_amsterdam_tu_dors_10Mo.mp4 | PLK – Tu dors ? | « Tu dors ? Moi je roule 🌙 Amsterdam » #pourtoi #plk #rapfr #tmax #amsterdam |
+| 23 déc. | tiktok_7_rio_noumea_10Mo.mp4 | Jok'air – Nouméa | « Rio by night 🌴 » #pourtoi #jokair #rapfr #tmax #rio |
+| 24 déc. | tiktok_8_dubai_elle_voulait_10Mo.mp4 | RnBoi – Elle voulait | « Elle voulait Dubaï 🌙 » #pourtoi #rnboi #rapfr #tmax #dubai |
+| 25 déc. | tiktok_9_lasvegas_dedans_10Mo.mp4 | L2B – Dedans | « Las Vegas, 2h 🎰 » #pourtoi #l2b #rapfr #tmax #lasvegas |
+| 26 déc. | tiktok_10_palerme_melodrama_10Mo.mp4 | Disiz – Melodrama | « Palerme, la nuit 🌙 » #pourtoi #disiz #rapfr #tmax #palerme |
+Hashtags à confirmer dans les suggestions TikTok (pas de tag à quelques dizaines de posts).
+tiktok_4_tokyo_jy_pense : NE PAS poster (même son que Paris).
