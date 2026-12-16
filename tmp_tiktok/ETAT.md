@@ -10,9 +10,17 @@ Go de Noë donné le 15 déc. : poster les 3 vidéos, Claude gère description, 
 
 Rien n'est importé ni programmé (une 1re version de Bené, non calée, a été importée puis supprimée sans publication).
 
-## 16 déc., 20h15 : préparées sur le PC de Noë, PAS ENCORE PROGRAMMÉES
-Les 3 copies 720p sont importées dans 3 onglets Chrome (son officiel, son d'origine coupé, couverture scooter, 5 #, date et heure).
-Reste à faire : go de Noë sur l'aperçu, puis clic « Programmer ». Si les onglets sont fermés avant, l'import est à refaire.
+## PROGRAMMÉES le 16 déc. au soir dans TikTok Studio (go de Noë), publiques, 19h Paris
+- 17 déc. : PNL – Bené, Rotterdam
+- 18 déc. : Graya – Pas satisfait, Los Angeles
+- 19 déc. : Graya – Qui voilà, Miami
+- 20 déc. : Djadja & Dinaz – J'y pense, Paris (#pourtoi #djadjadinaz #rapfr #tmax #paris)
+Prochaine date libre : 21 déc., 19h. NE PAS réimporter ces 4 vidéos.
+
+Calage vérifié par corrélation (waveform TikTok / mp3) :
+- J'y pense : l'extrait officiel commence à 118,31 s du mp3 (corr. 0,86). Paris commençait à 115,05 s : 3,27 s coupées au début avant import (41,7 s).
+- Qui voilà : l'extrait officiel commence à 125,9 s (corr. 0,85 ; second choix 0,82), pas à 74,9 s. Les coupes restent sur le temps mais la vidéo est montée sur un autre passage.
+- POUR LES PROCHAINES : monter directement à partir du début de l'extrait officiel TikTok.
 
 ## Planning prévu (à décaler si la date est passée)
 1 vidéo par jour à 19h (Paris) : Bené le 17, Pas satisfait le 18, Qui voilà le 19 (décalé le 16 déc. : la session cloud n’a pas file_upload). Descriptions et # : descriptions.md.
