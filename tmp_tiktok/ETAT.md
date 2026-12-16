@@ -64,3 +64,11 @@ Copies _10Mo < 9,6 Mo (720p). Planning proposé, 19h Paris :
 | 26 déc. | tiktok_10_palerme_melodrama_10Mo.mp4 | Disiz – Melodrama | « Palerme, la nuit 🌙 » #pourtoi #disiz #rapfr #tmax #palerme |
 Hashtags à confirmer dans les suggestions TikTok (pas de tag à quelques dizaines de posts).
 tiktok_4_tokyo_jy_pense : NE PAS poster (même son que Paris).
+
+## 16 déc. soir : calage série 2 mesuré dans TikTok Studio (waveform / aperçu Deezer)
+Décalage = début de l'extrait officiel par rapport au début de l'aperçu Deezer (donc de la vidéo).
+- Nouméa : +0,04 s (corr. 0,91) → calé, rien à faire.
+- Tu dors ? : +1,04 s (0,87) → couper 1,04 s au début de la vidéo.
+- Elle voulait : -17,95 s (0,86) dans la version « 01:00 » → rogner 17,95 s du son dans l'éditeur TikTok.
+- Le commun des mortels, Dedans, Melodrama (disiz & Theodora) : l'aperçu Deezer n'est PAS dans l'extrait officiel de 60 s (corr. 0,24 / 0,60 / 0,55) : autre passage → re-rendre.
+Pour le re-rendu : sons_serie2/*_officiel_rythme.json (frappes en s + enveloppe 44,8 Hz) et .mp3 (piste de rythme synthétique, 0-29 s de l'extrait officiel, PAS la musique).
