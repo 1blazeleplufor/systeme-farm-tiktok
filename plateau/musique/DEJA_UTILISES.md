@@ -15,6 +15,9 @@ PNL – Au DD (11 déc.) · PNL – Onizuka (11 déc.) · Tiakola – Mélo déc
 Encore jamais publiés au 15 déc. : PNL – Bené, Graya – Pas satisfait, Graya – Qui voilà (contenu des brouillons non relu).
 Réservés pour les vidéos scooter en attente (16 déc.) : Bené, Pas satisfait, Qui voilà, Djadja & Dinaz – J'y pense.
 
+## Programmés le 16 déc. 2026 (scooter) : à considérer comme utilisés
+PNL – Bené (17 déc.) · Graya – Pas satisfait (18 déc.) · Graya – Qui voilà (19 déc.) · Djadja & Dinaz – J'y pense (20 déc.)
+
 ## Brouillons (10)
 HVmanyy – TOTAL · Tif – Peace & Love · Ninho – Vrais · Djadja & Dinaz – Distances · Bouss – Après minuit ·
 Tiakola & Jorja Smith – Jet Lag · Djadja & Dinaz – En vrai · Cherry Pie – Bir Hakeim · Bouss – Merci · Bouss – Hypnotisé
