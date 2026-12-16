@@ -72,3 +72,9 @@ Décalage = début de l'extrait officiel par rapport au début de l'aperçu Deez
 - Elle voulait : -17,95 s (0,86) dans la version « 01:00 » → rogner 17,95 s du son dans l'éditeur TikTok.
 - Le commun des mortels, Dedans, Melodrama (disiz & Theodora) : l'aperçu Deezer n'est PAS dans l'extrait officiel de 60 s (corr. 0,24 / 0,60 / 0,55) : autre passage → re-rendre.
 Pour le re-rendu : sons_serie2/*_officiel_rythme.json (frappes en s + enveloppe 44,8 Hz) et .mp3 (piste de rythme synthétique, 0-29 s de l'extrait officiel, PAS la musique).
+
+### Reprise (16 déc., 21h30)
+- PLK – Tu dors ? (22 déc.) et Jok'air – Nouméa (23 déc.) : envoyées en programmation, 19h. NE PAS réimporter ; vérifier le badge de date dans Publications.
+- RESTE : RnBoi – Elle voulait (24 déc.) : importer tiktok_8_dubai_elle_voulait_10Mo.mp4, prendre le son « 01:00 » (2e résultat), rogner 17,95 s au début (écarter d'abord la tête de lecture, tirer la poignée gauche), ramener le son à 0, allonger à 29 s, couper le son d'origine. #pourtoi #rnboi #rapfr #tmax #dubai
+- RESTE : Laylow (21), L2B (25), Disiz & Theodora (26) : attendre les vidéos re-rendues (début à 0 s de l'extrait officiel), puis importer.
+- Format description : « Artiste – Titre <emoji> Ville, 2h14 » puis 5 #.
