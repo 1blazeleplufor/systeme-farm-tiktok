@@ -40,4 +40,4 @@ Un seul son neuf trouvé : Djadja & Dinaz – J'y pense (Musique\, pas dans titk
 choisi sur l'énergie du morceau : PAS calé sur l'extrait officiel TikTok (non vérifié).
 - tiktok_4_paris_jy_pense.mp4 (+ _10Mo) : Paris, tour Eiffel, citadines/berlines.
 - tiktok_4_tokyo_jy_pense.mp4 (+ _10Mo) : Tokyo, tour rouge et blanche, néons. → une seule des deux à poster (même son).
-Description proposée : « Djadja & Dinaz – J'y pense 🌙 Paris, 2h » #djadjaetdinaz #jypense #paris #tmax #scooter #raplenuit #rapfr #nightdrive
+Description proposée : « Djadja & Dinaz – J'y pense 🌙 Paris, 2h » #pourtoi #djadjaetdinaz #rapfr #tmax #paris (5 max, à vérifier dans les suggestions TikTok)
