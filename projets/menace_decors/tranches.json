@@ -1,0 +1,47 @@
+[
+ {
+  "scene": "scooter",
+  "debut": 0.0,
+  "fin": 6.608
+ },
+ {
+  "scene": "voiture",
+  "debut": 6.608,
+  "fin": 13.179
+ },
+ {
+  "scene": "bus",
+  "debut": 13.179,
+  "fin": 19.75
+ },
+ {
+  "scene": "metro",
+  "debut": 19.75,
+  "fin": 26.345
+ },
+ {
+  "scene": "parking",
+  "debut": 26.345,
+  "fin": 32.916
+ },
+ {
+  "scene": "laverie",
+  "debut": 32.916,
+  "fin": 39.487
+ },
+ {
+  "scene": "snack",
+  "debut": 39.487,
+  "fin": 46.058
+ },
+ {
+  "scene": "balcon",
+  "debut": 46.058,
+  "fin": 52.63
+ },
+ {
+  "scene": "toit",
+  "debut": 52.63,
+  "fin": 58.68
+ }
+]
