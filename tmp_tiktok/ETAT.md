@@ -11,7 +11,7 @@ Go de Noë donné le 15 déc. : poster les 3 vidéos, Claude gère description, 
 Rien n'est importé ni programmé (une 1re version de Bené, non calée, a été importée puis supprimée sans publication).
 
 ## Planning prévu (à décaler si la date est passée)
-1 vidéo par jour à 19h (Paris) : Bené le 16, Pas satisfait le 17, Qui voilà le 18. Descriptions et # : descriptions.md.
+1 vidéo par jour à 19h (Paris) : Bené le 17, Pas satisfait le 18, Qui voilà le 19 (décalé le 16 déc. : la session cloud n’a pas file_upload). Descriptions et # : descriptions.md.
 
 ## Marche à suivre dans TikTok Studio
 1. Importer le fichier (Noë choisit le fichier : l'outil Chrome ne peut pas cliquer dans la fenêtre Windows « Ouvrir »).
