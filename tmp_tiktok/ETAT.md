@@ -78,3 +78,12 @@ Pour le re-rendu : sons_serie2/*_officiel_rythme.json (frappes en s + enveloppe 
 - RESTE : RnBoi – Elle voulait (24 déc.) : importer tiktok_8_dubai_elle_voulait_10Mo.mp4, prendre le son « 01:00 » (2e résultat), rogner 17,95 s au début (écarter d'abord la tête de lecture, tirer la poignée gauche), ramener le son à 0, allonger à 29 s, couper le son d'origine. #pourtoi #rnboi #rapfr #tmax #dubai
 - RESTE : Laylow (21), L2B (25), Disiz & Theodora (26) : attendre les vidéos re-rendues (début à 0 s de l'extrait officiel), puis importer.
 - Format description : « Artiste – Titre <emoji> Ville, 2h14 » puis 5 #.
+
+## 16 déc. 23h : re-rendus sur l'extrait officiel (rythme relevé par la session PC), piste son muette
+tiktok_5_tokyo_commun_des_mortels, tiktok_9_lasvegas_dedans, tiktok_10_palerme_melodrama (+ _10Mo < 9 Mo) : prêts pour le 21, 25, 26 déc.
+
+## Série PNL (à partir du 27 déc., 19h) : EN ATTENTE du rythme officiel
+Sons PNL jamais postés choisis : Deux frères, La misère est si belle, J'suis QLF, Jusqu'au dernier gramme
+(Hasta la vista, Menace, Tchiki Tchiki, Au DD, Onizuka, Ammoniaque, Uranus, Je t'haine, Luz de Luna, Le monde ou rien : déjà postés ; Bené programmé).
+Aperçus Deezer dans tmp_tiktok/sons_pnl/. Session PC : relever <nom>_officiel_rythme.json comme pour la série 2, puis je rends.
+Villes prévues : Paris, Rotterdam, Amsterdam, Tokyo.
