@@ -4,27 +4,27 @@ Format du compte (PASSATION.md) : `Artiste – Titre <emoji> Ville, 2h14` puis h
 Rien sur la passagère dans la description (règle de Noë). Pas de texte à l'écran.
 Ne rien publier ni programmer sans le go de Noë.
 
-## 1. Mardi 16 déc., 19:00 (Paris) : Rotterdam / PNL – Bené
+## 1. Jeudi 17 déc., 19:00 (Paris) : Rotterdam / PNL – Bené
 Fichier : scooter_rotterdam_bene.mp4 (60 s, 1080x1920)
 
     PNL – Bené 🌙 Rotterdam, 2h14
-    #pnl #bene #rotterdam #tmax #scooter #raplenuit #rapfr #nightdrive
+    #pourtoi #pnl #qlf #rapfr #tmax
 
 Mention : aucune (règle : pas de mention pour PNL).
 
-## 2. Mercredi 17 déc., 19:00 (Paris) : Los Angeles / Graya – Pas satisfait
+## 2. Vendredi 18 déc., 19:00 (Paris) : Los Angeles / Graya – Pas satisfait
 Fichier : scooter_los_angeles_pas_satisfait.mp4 (60 s, 1080x1920)
 
     Graya – Pas satisfait 🌴 Los Angeles, 2h14
-    #graya #passatisfait #losangeles #tmax #scooter #raplenuit #rapfr #nightdrive
+    #pourtoi #graya #rapfr #tmax #losangeles
 
 Mention : @graya seulement si un compte certifié apparaît dans les suggestions TikTok. Sinon rien.
 
-## 3. Jeudi 18 déc., 19:00 (Paris) : Miami / Graya – Qui voilà
+## 3. Samedi 19 déc., 19:00 (Paris) : Miami / Graya – Qui voilà
 Fichier : scooter_miami_qui_voila.mp4 (60 s, 1080x1920)
 
     Graya – Qui voilà 🌴 Miami, 2h14
-    #graya #quivoila #miami #tmax #scooter #raplenuit #rapfr #nightdrive
+    #pourtoi #graya #rapfr #tmax #miami
 
 Mention : même règle que pour Pas satisfait.
 

@@ -10,6 +10,10 @@ Go de Noë donné le 15 déc. : poster les 3 vidéos, Claude gère description, 
 
 Rien n'est importé ni programmé (une 1re version de Bené, non calée, a été importée puis supprimée sans publication).
 
+## 16 déc., 20h15 : préparées sur le PC de Noë, PAS ENCORE PROGRAMMÉES
+Les 3 copies 720p sont importées dans 3 onglets Chrome (son officiel, son d'origine coupé, couverture scooter, 5 #, date et heure).
+Reste à faire : go de Noë sur l'aperçu, puis clic « Programmer ». Si les onglets sont fermés avant, l'import est à refaire.
+
 ## Planning prévu (à décaler si la date est passée)
 1 vidéo par jour à 19h (Paris) : Bené le 17, Pas satisfait le 18, Qui voilà le 19 (décalé le 16 déc. : la session cloud n’a pas file_upload). Descriptions et # : descriptions.md.
 
