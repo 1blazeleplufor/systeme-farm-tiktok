@@ -46,6 +46,8 @@ Chaque nouvelle remarque de Noë qui n'est pas propre à une seule planche est a
 - JAMAIS de paroles ni de sous-titres à l'écran (faits dans TikTok). La signalétique (panneau de quai) est permise.
 - Sons : uniquement des sons NEUFS, jamais déjà utilisés sur la chaîne, même pas un autre extrait (plateau/musique/DEJA_UTILISES.md).
 - Rien n'est publié ni programmé sur TikTok sans le go de Noë.
+- Hashtags (16 déc.) : « mets des hashtags viraux, pas des trucs nuls ». 5 max par vidéo (limite TikTok) : 1 gros tag (#pourtoi), l'artiste,
+  #rapfr, puis le sujet ou la ville. Regarder le nombre de publications dans la liste TikTok : un tag à quelques dizaines de posts est interdit (ex. #raplenuit : 7).
 
 ## Exemples refusés (captures de Noë)
 plateau/charte_interdit/ : toit_10dec_1 (poing en pilules sur la vape), toit_10dec_3 (poing posé sur la cuisse + bassin en bloc),
