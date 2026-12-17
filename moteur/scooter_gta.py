@@ -100,6 +100,17 @@ class Zneg(float):
         return 0.0
 
 
+APPROCHE_CYCLE = int(os.environ.get("APPROCHE_CYCLE", "0"))   # 17 déc. : vidéos longues -> le monument repart au loin toutes les N coupes (0 = comme avant)
+
+
+def t_approche(t):
+    if not APPROCHE_CYCLE or os.environ.get("MODE", "dos") != "montage":
+        return t
+    cuts = [0.0] + [float(b_) for b_ in S.BEATS[8::9]]
+    k = sum(1 for x in cuts if x <= t) - 1
+    return t - cuts[(k // APPROCHE_CYCLE) * APPROCHE_CYCLE]
+
+
 def world(c, t):
     c.set_source_rgb(0, 0, 0); c.paint()
     """Version 6+ : copie de pov.draw_outside_forward, avec ciel plein écran et route qui suit les virages."""
@@ -112,7 +123,7 @@ def world(c, t):
     yaw = CAM["head"] * 900
     c.save(); c.translate(VPX - 650 - yaw * 0.2, VPY - 520); c.scale(0.5, 0.5)
     c.set_source_surface(S.NEAR, -900, 0); c.paint(); c.restore()
-    k = 0.42 + 0.02 * t
+    k = 0.42 + 0.02 * t_approche(t)
     c.save(); c.translate(VPX - 620 * k - yaw * 0.3, VPY - 990 * k + 2); c.scale(k, k)
     c.set_source_surface(S.BRIDGE, 0, 0); c.paint(); c.restore()
     c.rectangle(0, VPY, W, H); c.set_source_rgb(0.06, 0.04, 0.1); c.fill()
