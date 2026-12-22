@@ -5,7 +5,7 @@ import bpy
 import numpy as np
 
 import textures
-from vehicules import disque, maille, matiere, objet, tube
+from vehicules import feux_auto, maille, matiere, objet, tube
 
 RUE = (-60.0, 262.0)          # début et fin de la rue bâtie (axe Y)
 PONT = (300.0, 900.0)         # boulevard au bord de l'eau (l'eau est à gauche)
@@ -202,7 +202,7 @@ def arbre_maille():
         return bpy.data.meshes["arbre"]
     al = np.random.default_rng(12)
     ec, fe, gu = matiere("ecorce", (0.03, 0.022, 0.018), 0.8), matiere("feuilles", (0.30, 0.13, 0.018), 0.55), \
-        matiere("guirlande", (0, 0, 0), emis=(1.0, 0.60, 0.22), force=22)
+        guirlande()
     v, f, m = [], [], []
 
     def branche(a, b, r0, r1):
@@ -241,6 +241,10 @@ def arbre_maille():
         me.materials.append(q)
     me.polygons.foreach_set("material_index", np.array(m, np.int32))
     return me
+
+
+def guirlande():
+    return matiere("guirlande", (0, 0, 0), emis=(1.0, 0.60, 0.22), force=22)
 
 
 def rue(M, al):
@@ -288,7 +292,7 @@ def lampadaires(M):
             tube("fil", pts, .008, M["cadre_noir"])
             L = Lot()
             for q in pts[1:-1]:
-                L.boite((q[0] - .045, q[1] - .045, q[2] - .13), (q[0] + .045, q[1] + .045, q[2] - .03), matiere("guirlande"))
+                L.boite((q[0] - .045, q[1] - .045, q[2] - .13), (q[0] + .045, q[1] + .045, q[2] - .03), guirlande())
             L.fin("ampoules")
 
 
@@ -367,7 +371,7 @@ def pont_erasme(M):
     L.boite((-18, -11, -13), (18, 6, -6), M["beton"])
     # circulation sur le pont
     for y in np.arange(-310, 320, 27):
-        L.boite((-15.6, y, ZT + .5), (-15.4, y + 1.6, ZT + .9), matiere("feu_auto"))
+        L.boite((-15.6, y, ZT + .5), (-15.4, y + 1.6, ZT + .9), feux_auto()[0])
     L.fin("tablier").parent = rac
     rac.location = (*PYLONE, 0)
     rac.rotation_euler = (0, 0, math.radians(-90 + 9))   # travée principale vers la gauche

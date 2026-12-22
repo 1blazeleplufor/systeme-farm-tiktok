@@ -14,11 +14,13 @@ _mailles, _mats = {}, {}
 
 
 # ----------------------------------------------------------------- matières
-def matiere(nom, couleur=(0.02, 0.02, 0.02), rug=0.5, metal=0.0, vernis=0.0, emis=None, force=0.0,
+def matiere(nom, couleur=None, rug=0.5, metal=0.0, vernis=0.0, emis=None, force=0.0,
             relief=None, eclaire=False, transmission=0.0):
     """Matière Principled. relief = (échelle, force) ; eclaire = la surface sert de vraie lumière."""
     if nom in _mats:
         return _mats[nom]
+    if couleur is None:
+        raise KeyError(f"matière « {nom} » utilisée avant d'être définie")
     m = bpy.data.materials.new(nom)
     m.use_nodes = True
     nt = m.node_tree
@@ -70,6 +72,12 @@ def verre_fume(nom, teinte=(0.25, 0.3, 0.5), part=0.35):
     nt.links.new(mx.outputs[0], s.inputs[0])
     _mats[nom] = m
     return m
+
+
+def feux_auto():
+    """Feux des voitures : rouge à l'arrière, blanc chaud à l'avant."""
+    return (matiere("feu_auto", (0.3, 0, 0), 0.3, emis=(1.0, 0.03, 0.015), force=14),
+            matiere("phare_auto", (0.8,) * 3, 0.2, emis=(1.0, 0.90, 0.72), force=36))
 
 
 # ------------------------------------------------------------------- objets
@@ -331,8 +339,7 @@ def voiture(genre, teinte, nom, sens=1):
     m = matiere(f"tole_{teinte}", teinte, 0.3, 0.3, 1.0)
     objet(nom + "_t", maille(genre), m, rac)
     objet(nom + "_v", maille(genre + "_v"), matiere("vitre_auto", (0.01, 0.012, 0.02), 0.04, 0.0, 1.0), rac)
-    rouge = matiere("feu_auto", (0.3, 0, 0), 0.3, emis=(1.0, 0.03, 0.015), force=14)
-    blanc = matiere("phare_auto", (0.8,) * 3, 0.2, emis=(1.0, 0.90, 0.72), force=36)
+    rouge, blanc = feux_auto()
     if genre not in Pj:
         Pj[genre] = Projecteur(genre)
     pr = Pj[genre]

@@ -182,7 +182,7 @@ def scene(largeur, ech):
     while pile:
         o = pile.pop()
         pile += list(o.children)
-        if o.type in ("MESH", "CURVE"):
+        if o.type in ("MESH", "CURVE") and o.name != "bulle":
             groupe.objects.link(o)
     for nom, pos, coul, force, taille in (("contour", (-2.2, .6, 3.0), (.42, .40, 1.0), 95, 1.4), ("contour2", (2.4, -.9, 2.5), (1.0, .50, .30), 60, 1.0),
                                           ("face", (-1.2, 3.4, 2.4), (.65, .60, 1.0), 55, 1.2)):
