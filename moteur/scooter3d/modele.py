@@ -186,8 +186,8 @@ def le_long(g, a, b):
     return ((g.X - a[0]) * ab[0] + (g.Y - a[1]) * ab[1] + (g.Z - a[2]) * ab[2]) / n
 
 
-def corps(hanche, genou, cheville, epaule, coude, main, cou, k):
-    """Veste et pantalon d'une personne assise ; k = carrure."""
+def corps(hanche, genou, cheville, epaule, coude, main, cou, k, muscle):
+    """Veste et pantalon d'une personne assise ; k = carrure, muscle = volume des muscles (0 à 1)."""
     g = Grille((-0.46, min(hanche[1], cheville[1]) - 0.3, 0.33), (0.46, max(genou[1], main[1]) + 0.18, cou[2] + 0.08), 0.007)
     veste = []
     ym = (hanche[1] + epaule[1]) / 2
@@ -200,13 +200,26 @@ def corps(hanche, genou, cheville, epaule, coude, main, cou, k):
                          0.142 * k, 0.13 * k, (0.72, 1, 1)))
     veste.append(capsule(g, miroir(epaule, -1), epaule, 0.076 * k))
     veste.append(capsule(g, (0, epaule[1], epaule[2]), cou, 0.092 * k, 0.076 * k))
-    torse = union(veste, 0.06)
+    # dos en V, trapèzes et pectoraux
+    H, E = np.array([0, *hanche[1:]]), np.array([0, *epaule[1:]])
+    for s in (-1, 1):
+        lat = H + (E - H) * 0.70 + np.array([s * 0.112, -0.012, 0])
+        veste.append(ellipsoide(g, lat, (0.045 + 0.040 * muscle, 0.075 + 0.035 * muscle, 0.13)))
+        veste.append(capsule(g, (s * 0.045, cou[1] - 0.02, cou[2] - 0.05), (s * epaule[0] * 0.8, epaule[1] - 0.012, epaule[2] + 0.02 * muscle),
+                             0.05 + 0.018 * muscle, 0.05 + 0.012 * muscle))
+        veste.append(ellipsoide(g, E + np.array([s * 0.075, 0.075, -0.09]), (0.085, 0.04 + 0.03 * muscle, 0.075)))
+    torse = union(veste, 0.045)
     bras = []
     for s in (-1, 1):
         e, c, h = miroir(epaule, s), miroir(coude, s), miroir(main, s)
         haut = capsule(g, e, c, 0.071 * k, 0.057 * k)
         av = np.array(h) + (np.array(c) - np.array(h)) * 0.20
         bas = capsule(g, c, av, 0.057 * k, 0.043 * k)
+        # deltoïde, biceps-triceps, avant-bras
+        ea, ca, va = np.array(e), np.array(c), np.array(av)
+        haut = smin(haut, ellipsoide(g, ea + (ca - ea) * 0.14 + np.array([s * 0.010, 0, 0.004]), (0.070 + 0.022 * muscle,) * 3), 0.03)
+        haut = smin(haut, capsule(g, ea + (ca - ea) * 0.42, ea + (ca - ea) * 0.62, 0.058 + 0.020 * muscle), 0.03)
+        bas = smin(bas, capsule(g, ca + (va - ca) * 0.18, ca + (va - ca) * 0.36, 0.050 + 0.015 * muscle), 0.03)
         if k < 1:                                        # doudoune : manches matelassées
             haut = haut + boudins(le_long(g, e, c), 0.062)
             bas = bas + boudins(le_long(g, c, h), 0.055)
@@ -230,24 +243,27 @@ def corps(hanche, genou, cheville, epaule, coude, main, cou, k):
     for s in (-1, 1):
         a, b, c = miroir(hanche, s), miroir(genou, s), miroir(cheville, s)
         cuisse = capsule(g, a, b, 0.098 * k, 0.070 * k)
+        aa, ba = np.array(a), np.array(b)
+        cuisse = smin(cuisse, capsule(g, aa + (ba - aa) * 0.30 + np.array([0, 0, 0.008]), aa + (ba - aa) * 0.66 + np.array([0, 0, 0.006]),
+                                      0.086 * k + 0.018 * muscle, 0.072 * k + 0.018 * muscle), 0.03)
         tibia = capsule(g, b, c, 0.068 * k, 0.050 * k)
         mollet = ellipsoide(g, tuple((np.array(b) * 0.62 + np.array(c) * 0.38) + np.array([0, -0.018, 0])),
-                            (0.062 * k, 0.066 * k, 0.12 * k))
+                            (0.062 * k, 0.066 * k + 0.012 * muscle, 0.12 * k))
         jambes.append(smin(smin(cuisse, tibia, 0.03), mollet, 0.03))
     bassin = capsule(g, (-0.065, hanche[1] - 0.015, hanche[2] + 0.03), (0.065, hanche[1] - 0.015, hanche[2] + 0.03),
                      0.118 * k)
     pant = smin(smin(jambes[0], jambes[1], 0.02), bassin, 0.05)
-    v = g.maillage(veste + plis(g, 3 if k >= 1 else 8, 0.0075))
+    v = g.maillage(veste + plis(g, 3 if k >= 1 else 8, 0.005))
     p = g.maillage(pant + plis(g, 5 if k >= 1 else 9, 0.006))
     return v, p
 
 
 PILOTE = dict(hanche=(0.085, -0.15, 0.905), genou=(0.215, 0.215, 0.845), cheville=(0.205, 0.105, 0.475),
-              epaule=(0.175, -0.035, 1.39), coude=(0.295, 0.125, 1.175), main=(0.335, 0.365, 1.095),
-              cou=(0, 0.01, 1.50), k=1.03)
+              epaule=(0.205, -0.035, 1.395), coude=(0.325, 0.125, 1.175), main=(0.335, 0.365, 1.095),
+              cou=(0, 0.01, 1.50), k=1.03, muscle=1.0)
 PASSAGERE = dict(hanche=(0.085, -0.60, 1.025), genou=(0.265, -0.20, 0.90), cheville=(0.265, -0.355, 0.525),
-                 epaule=(0.145, -0.44, 1.46), coude=(0.255, -0.255, 1.215), main=(0.165, 0.02, 1.13),
-                 cou=(0, -0.41, 1.555), k=0.90)
+                 epaule=(0.174, -0.44, 1.46), coude=(0.278, -0.255, 1.215), main=(0.165, 0.02, 1.13),
+                 cou=(0, -0.41, 1.555), k=0.90, muscle=0.8)
 
 
 def gants():

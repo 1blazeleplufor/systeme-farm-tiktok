@@ -38,7 +38,7 @@ PLANS = [
     dict(y=132, v=14.5, x=lambda t: 2.0 + 1.5 * doux(t, .5, 1.7),
          autos=[(0, 5.5, 14, 9, 1), (1, 1.5, 27, 9, 1), (2, 5.45, 38, 10, 1), (3, 1.75, 58, 10, 1), (4, -5.2, 66, 12, -1), (5, -5.2, 30, 10, -1), (6, 5.25, 72, 10, 1)],
          tram=(-1.9, 68, 11)),
-    dict(y=372, v=17, x=lambda t: 3.5 + 1.5 * np.sin(2 * np.pi * t / 5.2) * doux(t, 0, 1.2),
+    dict(y=392, v=17, x=lambda t: 3.5 + 1.5 * np.sin(2 * np.pi * t / 5.2) * doux(t, 0, 1.2),
          autos=[(0, 5.5, 44, 12, 1), (1, 1.75, 62, 13, 1), (3, 5.25, 86, 13, 1), (4, -1.75, 150, 13, -1), (5, -5.2, 95, 13, -1), (6, -1.75, 215, 13, -1), (2, -5.2, 260, 13, -1)], tram=None),
 ]
 
@@ -68,14 +68,13 @@ def camera(n, t, x, y, roulis):
         p = mixe((.6, y - 7.6, 6.8), (3.0, y - 4.9, 2.5), e)
         c = mixe((1.9, y + 8, 0.2), (x * .7 + 1.0, y + 7, 1.8), e)
         return p, c, 23, .1 * roulis
-    # pont : on part de l'avant gauche, on tourne autour, on finit derrière face au pylône
-    e = doux(t, .1, 6.2)
-    a = math.radians(-38 + (-180 + 38) * e)
-    r = 5.0 + .9 * math.sin(math.pi * e) * .4 + .3 * e
-    p = np.array([x + r * math.sin(a), y + r * math.cos(a), .95 + .55 * e + 1.5 * doux(t, 3.6, 7.6)])
-    if p[0] < -3: p[0] = -3
-    c = mixe((x, y, 1.05), (x * .5 + .6, y + 9, 4.6), doux(t, 2.6, 6.4))
-    return p, c, 27 - 5.5 * e, .15 * roulis
+    # quai : on part de l'avant droit (l'eau et la skyline derrière), on passe derrière, et le pont se découvre
+    e = doux(t, .1, 5.2)
+    a = math.radians(40 + (186 - 40) * e)
+    r = 4.4 + .9 * e
+    p = np.array([min(x + r * math.sin(a), 8.1), y + r * math.cos(a), .95 + .50 * e + .45 * doux(t, 3.4, 7.6)])
+    c = mixe((x, y, 1.05), (x - 4.6, y + 26, 7.2), doux(t, 2.4, 5.8))
+    return p, c, 27 - 6 * e, .15 * roulis
 
 
 class Animation:
@@ -205,7 +204,7 @@ def scene(largeur, ech):
         g.update(sens=s, v=al.uniform(1.1, 1.6) if seul else 0, ph=al.uniform(0, 6), x=(1 if i % 5 < 3 else -1) * al.uniform(9.3, 11.0),
                  y=-15 + i * 3.1 + al.uniform(-2, 2))
         if i >= 84:
-            g.update(x=(1 if i % 2 else -1) * 9.2, y=385 + (i - 84) * 24)
+            g.update(x=(1 if i % 2 else -1) * 9.2, y=405 + (i - 84) * 24)
         g["racine"].rotation_euler[2] = (0 if s > 0 else math.pi) if seul else al.uniform(0, 6.3)
         if i % 5 in (0, 2) and seul:
             V.parapluie(g["racine"], [(.75, .03, .05), (.85, .42, .03), (.05, .30, .75), (.60, .08, .50)][i % 4])

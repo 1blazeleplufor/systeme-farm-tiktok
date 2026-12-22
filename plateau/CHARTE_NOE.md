@@ -31,6 +31,7 @@ Chaque nouvelle remarque de Noë qui n'est pas propre à une seule planche est a
 - Manches à la taille du bras : jamais une manche énorme qui fait « bras dans une attelle » (10 déc., métro).
 - Pas de géant : tailles des persos cohérentes avec la profondeur (4 déc., toit).
 - Lumière harmonisée sur tout le bras : pas d'anneau de couleur au coude (4 déc.).
+- Persos avec de la CARRURE : épaules larges, dos en V, bras et cuisses qui ont du volume (22 déc., « pas assez musclé »).
 
 ## 4. Direction artistique
 - Persos tout en noir, pas de capuche. Accessoires colorés autorisés s'ils sont jolis (casquette orange, baskets).
@@ -39,6 +40,8 @@ Chaque nouvelle remarque de Noë qui n'est pas propre à une seule planche est a
 - Lumière cohérente avec les sources (lampadaire, fenêtres, néon, téléphone), ombres au sol cohérentes, pas d'aplats bizarres.
 - Tour Eiffel brillante, dorée, scintillante, même à 2h14.
 - Ambiance chill : écouteurs, 2 potes, une clope.
+- Un monument doit avoir sa VRAIE silhouette, vue sous l'angle où on le reconnaît (22 déc., « le pont est bizarre » :
+  pont Érasme = un mât coudé, harpe de haubans d'un seul côté, vu de côté).
 
 ## 5. Contenu et publication
 - JAMAIS de paroles ni de sous-titres à l'écran (faits dans TikTok). La signalétique (panneau de quai) est permise.

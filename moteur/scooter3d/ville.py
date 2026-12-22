@@ -8,8 +8,8 @@ import textures
 from vehicules import disque, maille, matiere, objet, tube
 
 RUE = (-60.0, 262.0)          # début et fin de la rue bâtie (axe Y)
-PONT = (300.0, 900.0)
-PYLONE = 640.0
+PONT = (300.0, 900.0)         # boulevard au bord de l'eau (l'eau est à gauche)
+PYLONE = (-36.0, 690.0)       # pied du mât du pont Érasme, qui enjambe le boulevard
 FACADE = 11.8                 # distance axe -> façades
 
 
@@ -198,6 +198,8 @@ MOTS = ["CAFÉ", "SNACKBAR", "PIZZA", "BIOSCOOP", "SUSHI", "KAPPER", "NACHT BAR"
 
 def arbre_maille():
     """Un arbre d'automne : tronc, branches, feuilles et petites guirlandes."""
+    if "arbre" in bpy.data.meshes:
+        return bpy.data.meshes["arbre"]
     al = np.random.default_rng(12)
     ec, fe, gu = matiere("ecorce", (0.03, 0.022, 0.018), 0.8), matiere("feuilles", (0.30, 0.13, 0.018), 0.55), \
         matiere("guirlande", (0, 0, 0), emis=(1.0, 0.60, 0.22), force=22)
@@ -290,53 +292,85 @@ def lampadaires(M):
             L.fin("ampoules")
 
 
-def pont(M):
+def boulevard(M):
+    """Le quai : garde-corps, liseré lumineux, lampadaires."""
     L = Lot()
     y0, y1 = PONT
-    blanc = matiere("pylone", (0.75, 0.75, 0.82), 0.4, emis=(0.52, 0.50, 1.0), force=1.1)
-    cable = matiere("cable", (0.6, 0.6, 0.7), 0.4, emis=(0.62, 0.62, 1.0), force=0.95)
-    led = matiere("led_pont", (0, 0, 0), emis=(0.45, 0.10, 1.0), force=7)
+    led = matiere("led_pont", (0, 0, 0), emis=(0.45, 0.10, 1.0), force=5)
     for c in (-1, 1):
         a, b = sorted((c * 7.0, c * 10.6))
         L.boite((a, y0, -.9), (b, y1, .16), M["trottoir"])
         a, b = sorted((c * 7.02, c * 7.22))
-        L.boite((a, y0, .16), (b, y1, .38), M["beton"])
+        L.boite((a, y0, .16), (b, y1, .30), M["beton"])
         a, b = sorted((c * 10.45, c * 10.53))
         for z in (.45, .75, 1.05):
             L.boite((a, y0, z), (b, y1, z + .04), M["cadre_noir"])
-        L.boite((a, y0, 1.28), (b, y1, 1.34), led)
+        L.boite((a, y0, 1.12), (b, y1, 1.16), led)
         for y in np.arange(y0, y1, 2.5):
-            L.boite((a, y, .16), (b, y + .06, 1.28), M["cadre_noir"])
-        L.boite(tuple(sorted((c * 10.5, c * 10.9)))[0:1] + (y0, -2.2), tuple(sorted((c * 10.5, c * 10.9)))[1:2] + (y1, .1), M["beton"])
-    L.quad([(-10.6, y0, -.9), (10.6, y0, -.9), (10.6, y1, -.9), (-10.6, y1, -.9)], M["beton"])
-    L.fin("pont")
-    # pylône coudé (« le Cygne ») : deux jambes, un coude, une flèche
+            L.boite((a, y, .16), (b, y + .06, 1.12), M["cadre_noir"])
+    L.boite((-10.9, y0, -14), (-10.5, y1, .1), M["beton"])
+    # à droite, la terre ferme
+    L.boite((10.6, y0 - 4, -14), (900, y1, -.02), M["trottoir"])
+    L.fin("boulevard")
+    lampe = matiere("lampe_pont", (1, 1, 1), emis=(1.0, 0.62, 0.32), force=60)
+    for i, y in enumerate(np.arange(y0 + 8, 660, 24.0)):
+        for c in (-1, 1):
+            tube("mat", [(c * 10.2, y, .1), (c * 10.2, y, 6.4), (c * 9.6, y, 7.0), (c * 7.2, y, 7.3)], [.07, .05, .04, .035], M["cadre_noir"])
+            L = Lot(); a, b = sorted((c * 6.4, c * 7.3)); L.boite((a, y - .12, 7.22), (b, y + .12, 7.28), lampe); L.fin("tete")
+        lumiere("lampadaire", "SPOT", ((-1) ** i * 6.6, y, 7.2), (1.0, 0.58, 0.30), 1500, taille=.15, angle=2.5)
+
+
+def pont_erasme(M):
+    """Le vrai dessin du « Cygne » : un seul mât coudé, une harpe de haubans d'un côté, deux
+    gros câbles de retenue de l'autre. Repère local : le tablier suit Y, le mât est en 0."""
+    rac = objet("pont_erasme", None)
+    ZT = 15.0                                            # hauteur du tablier
+    clair = matiere("mat_clair", (.8, .8, .85), .45, emis=(.60, .66, 1.0), force=.95)
+    ombre = matiere("mat_ombre", (.6, .6, .7), .45, emis=(.34, .34, .85), force=.42)
+    cable = matiere("hauban", (.6, .6, .7), .4, emis=(.60, .64, 1.0), force=.62)
+
     def poutre(nom, a, b, ea, eb):
         v = []
         for p, e in ((a, ea), (b, eb)):
             v += [(p[0] + sx * e[0], p[1] + sy * e[1], p[2]) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-        f = [(i, (i + 1) % 4, 4 + (i + 1) % 4, 4 + i) for i in range(4)] + [(4, 5, 6, 7)]
-        objet(nom, maille(nom, v, f, False), blanc)
-    Y = PYLONE
+        o = objet(nom, maille(nom, v, [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7)], False), None, rac)
+        o.data.materials.append(clair)
+        o.data.materials.append(ombre)
+        o.data.polygons.foreach_set("material_index", [1, 0, 1, 0, 0])
+
+    # deux jambes inclinées vers l'arrière, qui se rejoignent au coude, puis la flèche redressée
     for c in (-1, 1):
-        poutre(f"pylone_jambe{c}", (c * 13.0, Y - 4, -14), (c * 2.4, Y + 15, 62), (1.7, 3.0), (2.2, 3.4))
-    poutre("coude", (0, Y + 14.6, 60), (0, Y + 9, 84), (4.6, 3.6), (2.5, 2.8))
-    poutre("fleche", (0, Y + 9, 84), (0, Y - 1, 128), (2.5, 2.8), (1.3, 1.6))
-    objet("balise", maille("balise", [(-.7, Y - 1, 129), (.7, Y - 1, 129), (.7, Y - 1, 130.4), (-.7, Y - 1, 130.4)], [(0, 1, 2, 3)], False),
-          matiere("feu_avion", (0, 0, 0), emis=(1, .02, .02), force=40))
+        poutre(f"mat_jambe{c}", (c * 15.0, -5, -13), (c * 2.6, 17, 66), (1.6, 3.4), (2.6, 4.2))
+    poutre("mat_coude", (0, 17, 65), (0, 16, 84), (4.4, 4.2), (2.4, 3.6))
+    poutre("mat_fleche", (0, 16, 84), (0, 7, 139), (2.4, 3.6), (1.3, 1.9))
+    objet("balise", maille("balise", [(-1, 6, 140), (1, 6, 140), (1, 8, 140), (-1, 8, 140), (0, 7, 142)], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)], False),
+          matiere("feu_avion", (0, 0, 0), emis=(1, .02, .02), force=40), rac)
     for c in (-1, 1):
-        for i in range(17):
-            t = i / 16
-            tube("hauban", [(c * .8, Y + 8 - 8 * t, 86 + 38 * t), (c * 10.7, Y - 40 - 265 * t, .4)], .055, cable)
-        for i in range(6):
-            t = i / 5
-            tube("retenue", [(c * .8, Y + 8 - 8 * t, 90 + 34 * t), (c * 10.7, Y + 92 + 26 * t, .4)], .075, cable)
-    lampe = matiere("lampe_pont", (1, 1, 1), emis=(1.0, 0.62, 0.32), force=60)
-    for i, y in enumerate(np.arange(y0 + 8, 660, 24.0)):
-        for c in (-1, 1):
-            tube("mat", [(c * 7.6, y, .1), (c * 7.6, y, 6.2), (c * 6.6, y, 6.6)], [.07, .05, .04], M["cadre_noir"])
-            L = Lot(); a, b = sorted((c * 6.0, c * 6.7)); L.boite((a, y - .12, 6.52), (b, y + .12, 6.58), lampe); L.fin("tete")
-        lumiere("lampadaire", "SPOT", ((-1) ** i * 6.3, y, 6.5), (1.0, 0.58, 0.30), 1300, taille=.15, angle=2.5)
+        for i in range(16):
+            t = i / 15
+            tube("hauban", [(c * 1.2, 14.5 - 7.0 * t, 88 + 48 * t), (c * 14.5, -42 - 238 * t, ZT + 1)], .16, cable, rac)
+        for d in (0, 5):
+            tube("retenue", [(c * 1.2, 8 + d * .3, 134 - d), (c * 14.5, 92 + d, ZT + 1)], .34, cable, rac)
+    # tablier, liseré, piles
+    L = Lot()
+    L.boite((-16, -330, ZT - 2.6), (16, 330, ZT), M["beton"])
+    led = matiere("led_tablier", (0, 0, 0), emis=(.50, .55, 1.0), force=2.2)
+    lampe = matiere("lampe_pont")
+    for c in (-1, 1):
+        a, b = sorted((c * 16, c * 16.3))
+        L.boite((a, -330, ZT - .5), (b, 330, ZT - .1), led)
+        for y in np.arange(-320, 330, 22):
+            L.boite((c * 15 - .06, y - .06, ZT), (c * 15 + .06, y + .06, ZT + 8), M["cadre_noir"])
+            L.boite((c * 14 - .5, y - .2, ZT + 8), (c * 14 + .5, y + .2, ZT + 8.3), lampe)
+    for y in (-300, 105, 165, 225, 285):
+        L.boite((-13, y - 2.5, -13), (13, y + 2.5, ZT - 2.6), M["beton"])
+    L.boite((-18, -11, -13), (18, 6, -6), M["beton"])
+    # circulation sur le pont
+    for y in np.arange(-310, 320, 27):
+        L.boite((-15.6, y, ZT + .5), (-15.4, y + 1.6, ZT + .9), matiere("feu_auto"))
+    L.fin("tablier").parent = rac
+    rac.location = (*PYLONE, 0)
+    rac.rotation_euler = (0, 0, math.radians(-90 + 9))   # travée principale vers la gauche
 
 
 def eau():
@@ -349,7 +383,7 @@ def eau():
     for a, c in ((co.outputs["Object"], mp.inputs[0]), (mp.outputs[0], n.inputs["Vector"]), (n.outputs[0], b.inputs["Height"]),
                  (b.outputs[0], nt.nodes["Principled BSDF"].inputs["Normal"])):
         nt.links.new(a, c)
-    objet("eau", maille("eau", [(-900, 296, -12), (900, 296, -12), (900, 1100, -12), (-900, 1100, -12)], [(0, 1, 2, 3)], False), m)
+    objet("eau", maille("eau", [(-900, 296, -12), (20, 296, -12), (20, 1100, -12), (-900, 1100, -12)], [(0, 1, 2, 3)], False), m)
 
 
 def skyline(dossier, M):
@@ -378,11 +412,12 @@ def skyline(dossier, M):
     for i, x in enumerate((70, 98, 126)):
         tour(x, 930, 24, 26, 78, t=T[0]); tour(x + (5 if i % 2 else -5), 927, 24, 26, 72, 68, T[2])
     # rives latérales
-    for c in (-1, 1):
-        for y in np.arange(330, 930, 34):
-            tour(c * (330 + al.uniform(-20, 40)), y, 26, al.uniform(18, 28), al.uniform(24, 120))
-        for y in np.arange(300, 930, 26):
-            tour(c * (285 + al.uniform(-5, 5)), y, 20, 22, al.uniform(14, 34))
+    for y in np.arange(330, 930, 34):
+        tour(-330 - al.uniform(0, 60), y, 26, al.uniform(18, 28), al.uniform(24, 120))
+        if abs(y - PYLONE[1]) > 45:
+            tour(75 + al.uniform(0, 50), y, 26, al.uniform(18, 26), al.uniform(30, 105))
+    for y in np.arange(300, 930, 26):
+        tour(-300 + al.uniform(-5, 5), y, 20, 22, al.uniform(14, 34))
     # derrière la rue, pour fermer l'horizon
     for x in np.arange(-190, 191, 26):
         if abs(x) > 30:
@@ -445,11 +480,13 @@ def construis(dossier):
         fenetres=matiere_image("fenetres", f"{dossier}/fenetres.png", 2.1), vitrines=matiere_image("vitrines", f"{dossier}/vitrines.png", 3.2),
         stores=[matiere("store_r", (.32, .02, .03), .7), matiere("store_v", (.02, .13, .08), .7), matiere("store_b", (.03, .05, .22), .7)],
         bitume=sol_mouille(), peinture_sol=matiere("peinture_sol", (.55, .55, .55), .25))
-    chaussee(M); rue(M, al); lampadaires(M); pont(M); eau(); skyline(dossier, M); croix_pharmacie(); ciel()
+    chaussee(M); rue(M, al); lampadaires(M); boulevard(M); pont_erasme(M); eau(); skyline(dossier, M); croix_pharmacie(); ciel()
+    for y in np.arange(312, 640, 17.0):                  # alignement d'arbres côté ville
+        objet("arbre", arbre_maille(), None, None, (13.6, y, 0), (0, 0, al.uniform(0, 6.3))).scale = (1.25,) * 3
     for i, y in enumerate(np.arange(RUE[0] + 3, 285, 13.0)):
         for c in (-1, 1):
             if (i + c) % 3:
-                o = objet("arbre", arbre_maille() if "arbre" not in bpy.data.meshes else bpy.data.meshes["arbre"], None, None,
+                o = objet("arbre", arbre_maille(), None, None,
                           (c * 8.6, y + 2 * c, .1), (0, 0, al.uniform(0, 6.3)))
                 o.scale = (al.uniform(.85, 1.15),) * 3
     for y, mot, c, k in ((22, "HOTEL", 1, 0), (88, "BAR", -1, 1), (128, "CINEMA", 1, 3), (176, "HOTEL", -1, 2), (222, "KEBAB", 1, 0)):
