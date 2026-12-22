@@ -88,7 +88,7 @@ if __name__ == "__main__":
     d = len(f) / p.ips
     c = ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", str(p.ips), "-i", "-"]
     if p.son:
-        c += ["-ss", str(p.debut), "-t", str(d), "-i", p.son, "-af", f"afade=t=out:st={d - .35}:d=.35", "-c:a", "aac", "-b:a", "192k"]
+        c += ["-ss", str(p.debut), "-t", str(d), "-i", p.son, "-af", f"afade=t=out:st={d - 0.35:.3f}:d=0.35", "-c:a", "aac", "-b:a", "192k"]
     if p.largeur:
         c += ["-vf", f"scale={p.largeur}:-2:flags=lanczos"]
     c += ["-c:v", "libx264", "-crf", p.crf, "-preset", "medium", "-pix_fmt", "yuv420p", "-movflags", "+faststart", p.sortie]
