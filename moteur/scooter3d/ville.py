@@ -61,7 +61,7 @@ def tuile(i, col, lig):
     return ((c / col + e, l / lig + e), ((c + 1) / col - e, l / lig + e), ((c + 1) / col - e, (l + 1) / lig - e), (c / col + e, (l + 1) / lig - e))
 
 
-def sol_mouille(nom="bitume", couleur=(.030, .030, .034), caniveau=5.9, seuil=.60, paves=False):
+def sol_mouille(nom="bitume", couleur=(.030, .030, .034), caniveau=5.9, seuil=.60, paves=False, voie=0):
     """Bitume mouillé d'après photo de nuit : granulats en relief, film d'eau qui étire les reflets,
     et de vraies flaques lisses seulement par endroits, surtout le long du caniveau."""
     m = matiere(nom, couleur, .36)
@@ -90,7 +90,7 @@ def sol_mouille(nom="bitume", couleur=(.030, .030, .034), caniveau=5.9, seuil=.6
     co = nt.nodes.new("ShaderNodeTexCoord")
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
     nt.links.new(co.outputs["Object"], sep.inputs[0])
-    bord = plage(calcul("ShaderNodeMath", sep.outputs[0], op="ABSOLUTE"), caniveau, caniveau + 1.0, 0, .17)
+    bord = plage(calcul("ShaderNodeMath", sep.outputs[0], op="ABSOLUTE"), caniveau, caniveau + 1.0, -voie, .17)   # voie : presque pas de flaque au milieu
     flaque = plage(calcul("ShaderNodeMath", bruit(.30, 2.5), bord, op="ADD"), seuil, seuil + .10, 0, 1)
     sec = calcul("ShaderNodeMath", 1.0, flaque, op="SUBTRACT")
     usure = bruit(1.7, 4)
@@ -647,7 +647,7 @@ def construis(dossier):
         cadre_noir=matiere("cadre_noir", (.012, .012, .014), .35), cadre_clair=matiere("cadre_clair", (.36, .35, .36), .5),
         fenetres=matiere_image("fenetres", f"{dossier}/fenetres.png", 2.1), vitrines=matiere_image("vitrines", f"{dossier}/vitrines.png", 3.2),
         stores=[matiere("store_r", (.32, .02, .03), .7), matiere("store_v", (.02, .13, .08), .7), matiere("store_b", (.03, .05, .22), .7)],
-        bitume=sol_mouille(), peinture_sol=matiere("peinture_sol", (.42, .42, .41), .42, relief=(120, .35)))
+        bitume=sol_mouille(voie=.18), peinture_sol=matiere("peinture_sol", (.42, .42, .41), .42, relief=(120, .35)))
     chaussee(M); rue(M, al); lampadaires(M); boulevard(M); pont_erasme(M); eau(); skyline(dossier, M); croix_pharmacie(); ciel()
     for y in np.arange(312, 640, 17.0):                  # alignement d'arbres côté ville
         objet("arbre", arbre_maille(), None, None, (13.6, y, 0), (0, 0, al.uniform(0, 6.3))).scale = (1.25,) * 3
