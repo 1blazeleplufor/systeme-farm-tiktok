@@ -42,6 +42,11 @@ Chaque nouvelle remarque de Noë qui n'est pas propre à une seule planche est a
 - Ambiance chill : écouteurs, 2 potes, une clope.
 - Un monument doit avoir sa VRAIE silhouette, vue sous l'angle où on le reconnaît (22 déc., « le pont est bizarre » :
   pont Érasme = un mât coudé, harpe de haubans d'un seul côté, vu de côté).
+- Viser PARTOUT plus de détail et de réalisme (24 déc., « essaye de faire mieux ») : partir de vraies photos,
+  montrer les petites pièces (étriers, câbles, coutures, joints), pas de volume lisse et vide.
+- Cheveux : mèches fines, denses et souples, qui bougent ensemble. Jamais une plaque ni des fils raides (24 déc.).
+- Route mouillée : bitume avec du grain, reflets étirés et discrets, flaques seulement par endroits.
+  Pas de grosses taches brillantes floues (24 déc., « la rue brille bizarrement »).
 
 ## 5. Contenu et publication
 - JAMAIS de paroles ni de sous-titres à l'écran (faits dans TikTok). La signalétique (panneau de quai) est permise.

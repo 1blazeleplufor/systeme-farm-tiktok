@@ -16,143 +16,210 @@ AV, AR, R = 0.80, -0.78, 0.285          # axes des roues et rayon
 
 
 # ------------------------------------------------------------------ scooter
-def carrosserie():
-    g = Grille((-0.42, -1.12, 0.2), (0.42, 1.06, 1.14), 0.006)
+# Profils relevés sur la photo studio de profil du T-Max 560 (en pixels), convertis en mètres.
+def P(*pts):
+    return [((x - 898) / 350 - 0.78, (493 - z) / 340) for x, z in pts]
+
+
+def lin(x, xs, ys):
+    """Interpolation linéaire : donne des carrosseries à facettes, avec des arêtes nettes."""
+    return np.interp(x, xs, ys).astype(np.float32)
+
+
+def panneau(g, pts, w, x0=0.0, k=0.010, rond=0.006, epais=None):
+    """Panneau extrudé ; epais = simple coque de cette épaisseur, ouverte vers l'intérieur."""
+    ax = np.abs(g.X) if x0 == 0 else np.abs(g.X - x0)
+    d = smax(polygone(g.Y, g.Z, pts) + rond, ax - w + rond, k) - rond
+    return d if epais is None else smax(d, (w - epais) - ax, 0.004)
+
+
+def rainure(g, pts, prof=0.005, larg=0.004):
+    c = np.full(np.broadcast_shapes(g.Y.shape, g.Z.shape), 9.0, np.float32)
+    for a, b in zip(pts, pts[1:]):
+        a, b = np.array(a), np.array(b)
+        ab = b - a
+        t = np.clip(((g.Y - a[0]) * ab[0] + (g.Z - a[1]) * ab[1]) / (ab @ ab), 0, 1)
+        c = np.minimum(c, np.hypot(g.Y - a[0] - t * ab[0], g.Z - a[1] - t * ab[1]))
+    return prof * np.exp(-(c / larg) ** 2) * (np.abs(g.X) > 0.05)
+
+
+def capot():
+    """Face avant peinte, large et à facettes, avec le bec et les yeux creusés."""
+    g = Grille((-0.28, 0.24, 0.50), (0.28, 0.90, 1.02), 0.0045)
+    w = lin(g.Y, [0.26, 0.42, 0.62, 0.76, 0.87], [0.250, 0.240, 0.200, 0.135, 0.050])
+    w = w * lin(g.Z, [0.54, 0.70, 0.84, 0.98], [0.74, 0.94, 1.0, 0.84])
+    d = panneau(g, P((1281, 168), (1310, 157), (1385, 157), (1425, 186), (1468, 220), (1471, 242), (1447, 268), (1440, 292),
+                     (1400, 305), (1345, 264), (1291, 228)), w, k=0.014)
+    # yeux : creux inclinés, plus hauts vers l'extérieur
     ax = np.abs(g.X)
-    # face avant : bec, phares, flancs qui descendent vers le marchepied
-    w = courbe(g.Y, [0.18, 0.40, 0.66, 0.86, 1.0], [0.29, 0.285, 0.235, 0.15, 0.035])
-    w = w * courbe(g.Z, [0.25, 0.5, 0.85, 1.1], [0.72, 0.92, 1.0, 0.80])
-    avant = profil(g, [(1.0, 0.80), (0.93, 0.90), (0.72, 1.03), (0.50, 1.10), (0.38, 1.06),
-                       (0.36, 0.80), (0.30, 0.42), (0.20, 0.30), (0.42, 0.27), (0.50, 0.42),
-                       (0.60, 0.62), (0.78, 0.72)], w, 0.035, 0.018)
-    # flanc bas en boomerang
-    w = courbe(g.Y, [-0.62, -0.25, 0.15, 0.45], [0.215, 0.27, 0.29, 0.26])
-    bas = profil(g, [(0.44, 0.30), (0.36, 0.44), (0.12, 0.40), (-0.16, 0.41), (-0.36, 0.60),
-                     (-0.60, 0.70), (-0.56, 0.60), (-0.34, 0.40), (-0.22, 0.25), (0.30, 0.235)],
-                 w, 0.03, 0.015)
-    # coque arrière : monte vers une queue fine
-    w = courbe(g.Y, [-1.08, -0.92, -0.6, -0.2, 0.1], [0.085, 0.155, 0.205, 0.20, 0.14])
-    w = w * courbe(g.Z, [0.55, 0.78, 0.95], [0.80, 1.0, 0.90])
-    arriere = profil(g, [(0.10, 0.46), (0.06, 0.74), (-0.10, 0.79), (-0.42, 0.82), (-0.50, 0.89),
-                         (-0.90, 0.945), (-1.07, 0.95), (-1.05, 0.90), (-0.86, 0.76),
-                         (-0.55, 0.66), (-0.30, 0.52), (-0.10, 0.44)], w, 0.03, 0.015)
-    d = smin(smin(avant, bas, 0.02), arriere, 0.02)
-    # lignes de carrosserie creusées, seulement sur les flancs
-    creux = []
-    for pts in ([(0.86, 0.80), (0.55, 0.72), (0.40, 0.50), (0.34, 0.30)],
-                [(0.02, 0.62), (-0.40, 0.72), (-0.98, 0.90)],
-                [(0.30, 0.34), (-0.16, 0.33), (-0.40, 0.52), (-0.56, 0.64)]):
-        c = np.full(np.broadcast_shapes(g.Y.shape, g.Z.shape), 9.0, np.float32)
-        for a, b in zip(pts, pts[1:]):
-            a, b = np.array(a), np.array(b)
-            ab = b - a
-            t = np.clip(((g.Y - a[0]) * ab[0] + (g.Z - a[1]) * ab[1]) / (ab @ ab), 0, 1)
-            c = np.minimum(c, np.hypot(g.Y - a[0] - t * ab[0], g.Z - a[1] - t * ab[1]))
-        creux.append(c)
-    c = np.minimum.reduce(creux)
-    d = d + 0.007 * np.exp(-(c / 0.007) ** 2) * (ax > 0.06)
-    # flanc légèrement creusé (deux volumes, pas une planche)
-    d = d + 0.012 * np.exp(-((g.Z - (0.60 - 0.12 * g.Y)) / 0.045) ** 2) * (ax > 0.1) * (g.Y > 0.2)
-    # passage de la roue avant
-    d = smax(d, -(np.hypot(g.Y - AV, g.Z - R) - 0.345), 0.02)
-    return g.maillage(d)
+    oeil = np.maximum(np.maximum(0.028 - ax, ax - 0.172), np.abs(g.Z - (0.752 + 0.34 * (ax - 0.03))) - 0.010 - 0.16 * ax)
+    d = d + 0.016 * (1 / (1 + np.exp(np.clip(oeil / 0.0022, -30, 30)))) * (g.Y > 0.52)
+    d = d + rainure(g, P((1300, 172), (1352, 228), (1432, 262)), 0.004) + rainure(g, P((1385, 158), (1372, 196), (1300, 172)), 0.003)
+    return g.maillage(d - 0.004 * np.exp(-(g.X / 0.02) ** 2) * (g.Y > 0.6))
 
 
-def plastique():
-    """Tablier, tunnel central, marchepieds, bavette, garde-boue, compteur."""
-    g = Grille((-0.42, -1.2, 0.12), (0.42, 1.14, 1.2), 0.007)
-    tunnel = profil(g, [(0.42, 0.95), (0.33, 0.93), (0.16, 0.62), (0.02, 0.62), (-0.06, 0.74),
-                        (-0.2, 0.6), (-0.1, 0.3), (0.4, 0.3)],
-                    courbe(g.Z, [0.3, 0.6, 0.95], [0.16, 0.12, 0.22]), 0.04, 0.02)
-    marche = boite(g, (0, 0.10, 0.375), (0.285, 0.30, 0.022), 0.015)
-    moteur = profil(g, [(0.1, 0.42), (-0.3, 0.52), (-0.5, 0.50), (-0.42, 0.26), (-0.2, 0.2), (0.1, 0.22)],
-                    0.17, 0.03, 0.02)
-    # garde-boue avant : coque autour du pneu
-    r = np.hypot(g.Y - AV, g.Z - R)
-    ang = np.arctan2(g.Z - R, g.Y - AV)
-    aile = smax(np.abs(r - 0.315) - 0.006, np.abs(g.X) - 0.075 + 0.6 * np.maximum(r - 0.31, 0), 0.01)
-    aile = smax(aile, np.maximum(0.75 - ang, ang - 2.75) * 0.3, 0.01)
-    # bavette et support de plaque
-    bav = boite(g, (0, -1.045, 0.70), (0.035, 0.012, 0.18), 0.008, 0.25)
-    supp = boite(g, (0, -1.095, 0.585), (0.115, 0.008, 0.075), 0.006, 0.2)
-    hug = smax(np.abs(np.hypot(g.Y - AR, g.Z - R) - 0.318) - 0.006, np.abs(g.X) - 0.085, 0.01)
-    a2 = np.arctan2(g.Z - R, g.Y - AR)
-    hug = smax(hug, np.maximum(0.5 - a2, a2 - 2.3) * 0.3, 0.01)
-    cadran = boite(g, (0, 0.47, 1.10), (0.12, 0.05, 0.035), 0.02, 0.9)
-    # poignées passager
-    poi = union([capsule(g, (s * 0.175, -0.62, 0.90), (s * 0.185, -0.88, 0.955), 0.013) for s in (-1, 1)]
-                + [capsule(g, (s * 0.185, -0.88, 0.955), (s * 0.12, -1.0, 0.965), 0.013) for s in (-1, 1)], 0.01)
-    return g.maillage(np.minimum.reduce(np.broadcast_arrays(
-        tunnel, marche, moteur, aile, bav, supp, hug, cadran, poi)))
+def corps_noir():
+    """Tunnel central, tablier, planchers, bavolets : plastique noir mat."""
+    g = Grille((-0.31, -0.62, 0.13), (0.31, 0.78, 0.98), 0.0055)
+    tunnel = panneau(g, P((995, 294), (1070, 262), (1135, 234), (1160, 223), (1195, 226), (1230, 272), (1245, 330), (1210, 396), (1120, 390), (1040, 347)),
+                     lin(g.Z, [0.28, 0.50, 0.70, 0.80], [0.165, 0.165, 0.150, 0.085]) + 0.03 * lin(g.Y, [-0.5, -0.25], [1, 0]), k=0.022, rond=0.012)
+    tunnel = tunnel + rainure(g, P((1010, 300), (1090, 268), (1165, 246), (1222, 276))) + rainure(g, P((1120, 352), (1165, 330), (1228, 318)), 0.007, 0.006)
+    noyau = panneau(g, P((1262, 262), (1290, 246), (1385, 318), (1345, 372), (1337, 440), (1240, 440), (1205, 392), (1240, 330), (1236, 280)), 0.225, k=0.02)
+    # jambage en boomerang, qui descend de la face avant jusqu'au plancher
+    jambage = panneau(g, P((1262, 256), (1277, 172), (1288, 230), (1345, 268), (1402, 308), (1440, 294), (1412, 330), (1362, 376), (1345, 442), (1316, 443),
+                           (1326, 372), (1364, 322), (1290, 262)), lin(g.Z, [0.15, 0.38, 0.60, 0.95], [0.272, 0.288, 0.270, 0.246]), k=0.012)
+    plancher = panneau(g, P((1108, 372), (1140, 359), (1215, 359), (1335, 366), (1338, 440), (1240, 443), (1150, 412)), 0.284, k=0.012)
+    plancher = np.minimum(plancher, np.minimum.reduce([boite(g, (s * 0.225, 0.02 + 0.045 * i, 0.397), (0.045, 0.012, 0.006), 0.005) for s in (-1, 1) for i in range(5)]))
+    sous = panneau(g, P((900, 240), (965, 272), (1050, 276), (1010, 335), (950, 300)), 0.150, k=0.02)
+    menton = panneau(g, P((1440, 262), (1464, 246), (1452, 288), (1412, 322), (1395, 312)), 0.115, k=0.012)
+    d = np.minimum.reduce(np.broadcast_arrays(tunnel, noyau, jambage, plancher, sous, menton))
+    return g.maillage(smax(d, -(np.hypot(g.Y - AV, g.Z - R) - 0.325), 0.012))
+
+
+def coque_ar():
+    """Queue peinte, effilée, et les deux poignées passager."""
+    g = Grille((-0.24, -1.06, 0.60), (0.24, -0.26, 1.02), 0.0045)
+    w = lin(g.Y, [-1.03, -0.92, -0.72, -0.46, -0.30], [0.108, 0.142, 0.188, 0.205, 0.180]) * lin(g.Z, [0.62, 0.76, 0.93], [0.88, 1.0, 0.86])
+    d = panneau(g, P((820, 180), (852, 178), (885, 184), (945, 214), (1064, 260), (1045, 281), (965, 275), (905, 240), (862, 227), (816, 211), (811, 192)), w, k=0.012)
+    d = d + rainure(g, P((850, 206), (925, 232), (1040, 270)), 0.004)
+    rails = [capsule(g, a, b, 0.0115, aplat=(1, 1, 1.25)) for s in (-1, 1) for a, b in
+             (((s * 0.165, -0.60, 0.90), (s * 0.192, -0.72, 0.965)), ((s * 0.192, -0.72, 0.965), (s * 0.165, -0.93, 0.985)), ((s * 0.165, -0.93, 0.985), (s * 0.095, -0.97, 0.945)))]
+    return g.maillage(np.minimum(d, union(rails, 0.012)))
+
+
+def lame():
+    """Lame peinte au bas de caisse et aile avant."""
+    g = Grille((-0.31, -0.22, 0.13), (0.31, 1.06, 0.68), 0.005)
+    bas = panneau(g, P((1111, 380), (1205, 392), (1308, 440), (1238, 446), (1150, 414)), 0.291, k=0.008, rond=0.004)
+    r, ang = np.hypot(g.Y - AV, g.Z - R), np.arctan2(g.Z - R, g.Y - AV)
+    aile = smax(np.abs(r - 0.313 - 0.022 * np.exp(-((ang - 0.75) / 0.35) ** 2)) - 0.006,
+                np.abs(g.X) - lin(ang, [0.60, 1.2, 2.3], [0.022, 0.066, 0.074]), 0.008)
+    aile = smax(aile, np.maximum(0.60 - ang, ang - 2.2) * 0.3, 0.006)
+    return g.maillage(np.minimum(bas, aile))
 
 
 def selle():
-    g = Grille((-0.26, -1.02, 0.7), (0.26, 0.1, 1.05), 0.006)
-    w = courbe(g.Y, [-1.0, -0.8, -0.5, -0.25, 0.06], [0.08, 0.15, 0.175, 0.17, 0.09])
-    d = profil(g, [(0.07, 0.76), (0.02, 0.815), (-0.12, 0.835), (-0.34, 0.835), (-0.44, 0.89),
-                   (-0.50, 0.945), (-0.70, 0.955), (-0.95, 0.975), (-0.99, 0.95), (-0.5, 0.85),
-                   (-0.42, 0.79)], w, 0.05, 0.02)
-    cout = np.minimum(np.abs(np.abs(g.X) - w * 0.72), np.abs(g.Y + 0.47))
-    return g.maillage(d + 0.003 * np.exp(-(cout / 0.005) ** 2))
+    """Selle à deux étages, dosseret du pilote, surpiqûres."""
+    g = Grille((-0.21, -0.94, 0.66), (0.21, -0.08, 1.0), 0.0045)
+    w = lin(g.Y, [-0.92, -0.72, -0.52, -0.32, -0.10], [0.105, 0.165, 0.150, 0.172, 0.105])
+    d = panneau(g, P((853, 186), (870, 176), (930, 177), (962, 185), (1000, 214), (1080, 223), (1136, 226), (1131, 240), (1070, 265), (985, 236), (930, 208), (880, 194)), w, k=0.035, rond=0.016)
+    dos = panneau(g, P((962, 188), (985, 178), (1003, 188), (1022, 216), (985, 222)), 0.105, k=0.03, rond=0.012)
+    d = smin(d, dos, 0.012)
+    cout = np.minimum(np.abs(np.abs(g.X) - w * 0.70), np.abs(g.Y + 0.61))
+    return g.maillage(d + 0.0035 * np.exp(-(cout / 0.004) ** 2))
 
 
 def mecanique():
-    """Fourche, bras oscillant, amortisseurs, guidon, rétros, repose-pieds."""
-    g = Grille((-0.52, -0.95, 0.1), (0.52, 1.0, 1.36), 0.007)
-    p = []
+    """Moteur, bras oscillant, guidon, leviers, maîtres-cylindres, béquille, repose-pieds."""
+    g = Grille((-0.48, -0.86, 0.10), (0.48, 0.84, 1.16), 0.006)
+    p = [panneau(g, P((985, 338), (1130, 372), (1165, 428), (1080, 440), (1010, 428), (980, 385)), 0.135, k=0.02)]
     for s in (-1, 1):
-        p += [capsule(g, (s * 0.095, AV, R), (s * 0.095, 0.62, 0.82), 0.026, 0.022),
-              capsule(g, (s * 0.12, AR, R), (s * 0.13, -0.25, 0.36), 0.032, 0.045, (1.5, 1, 1)),
-              capsule(g, (s * 0.06, 0.44, 1.05), (s * 0.24, 0.42, 1.085), 0.014),
-              capsule(g, (s * 0.24, 0.42, 1.085), (s * 0.40, 0.35, 1.075), 0.017),
-              capsule(g, (s * 0.27, 0.455, 1.085), (s * 0.37, 0.43, 1.075), 0.006),
-              capsule(g, (s * 0.24, 0.50, 1.08), (s * 0.36, 0.53, 1.24), 0.009),
-              capsule(g, (s * 0.20, -0.36, 0.44), (s * 0.32, -0.36, 0.44), 0.014)]
-    p += [capsule(g, (-0.13, AR, R), (0.13, AR, R), 0.022), capsule(g, (-0.1, AV, R), (0.1, AV, R), 0.018)]
+        ep = 0.030 if s > 0 else 0.042                    # carter de courroie plus gros à gauche
+        p += [smax(capsule(g, (s * 0.135, -0.30, 0.345), (s * 0.128, AR, R), 0.062, 0.036), np.abs(g.X - s * 0.132) - ep, 0.008),
+              capsule(g, (s * 0.10, -0.42, 0.42), (s * 0.115, -0.66, 0.33), 0.024),
+              capsule(g, (s * 0.030, 0.30, 1.01), (s * 0.20, 0.255, 1.085), 0.013),
+              capsule(g, (s * 0.20, 0.255, 1.085), (s * 0.40, 0.18, 1.075), 0.0125),
+              boite(g, (s * 0.225, 0.245, 1.085), (0.034, 0.022, 0.024), 0.008),
+              boite(g, (s * 0.175, 0.300, 1.118), (0.032, 0.022, 0.020), 0.006),
+              capsule(g, (s * 0.20, 0.300, 1.09), (s * 0.27, 0.318, 1.078), 0.0075, 0.006),
+              capsule(g, (s * 0.27, 0.318, 1.078), (s * 0.385, 0.262, 1.070), 0.006, 0.0075),
+              capsule(g, (s * 0.15, -0.50, 0.44), (s * 0.31, -0.535, 0.445), 0.013, 0.015),
+              capsule(g, (s * 0.10, -0.42, 0.40), (s * 0.17, -0.50, 0.445), 0.016)]
+    p += [capsule(g, (-0.13, AR, R), (0.13, AR, R), 0.024), capsule(g, (-0.105, AV, R), (0.105, AV, R), 0.020),
+          capsule(g, (-0.13, -0.18, 0.20), (-0.17, -0.36, 0.19), 0.011), capsule(g, (0.10, -0.26, 0.21), (0.10, -0.42, 0.20), 0.014),
+          capsule(g, (-0.10, -0.30, 0.17), (0.12, -0.30, 0.17), 0.016)]
     return g.maillage(np.minimum.reduce(np.broadcast_arrays(*p)))
 
 
+def carters():
+    """Carters ronds de part et d'autre du moteur, à trois branches."""
+    g = Grille((-0.21, -0.36, 0.23), (0.21, -0.14, 0.46), 0.004)
+    y, z = g.Y + 0.25, g.Z - 0.345
+    r, a = np.hypot(y, z), np.arctan2(z, y)
+    ax = np.abs(g.X)
+    b = (a + np.pi / 3) % (2 * np.pi / 3) - np.pi / 3
+    fond = smax(r - 0.092, np.abs(ax - 0.15) - 0.030, 0.006)
+    bras = smax(smax(np.abs(r * np.sin(b)) - 0.014, np.maximum(r - 0.086, -np.cos(b)), 0.004), np.abs(ax - 0.17) - 0.022, 0.004)
+    return g.maillage(np.minimum(np.minimum(fond, bras), smax(r - 0.030, np.abs(ax - 0.17) - 0.026, 0.006)))
+
+
+def fourche():
+    g = Grille((-0.13, 0.58, 0.22), (0.13, 0.86, 0.66), 0.004)
+    p = []
+    for s in (-1, 1):
+        haut, bas = np.array([s * 0.098, 0.655, 0.62]), np.array([s * 0.098, AV - 0.012, R])
+        p += [capsule(g, haut + (bas - haut) * 0.55, bas, 0.028, 0.024), capsule(g, bas - [0, 0.0, 0.004], bas + [0, 0.012, 0.0], 0.034)]
+    # flasques noirs de l'aile, fixés à la fourche
+    flasque = smax(polygone(g.Y, g.Z, [(0.66, 0.58), (0.80, 0.60), (0.79, 0.50), (0.755, 0.37), (0.725, 0.40), (0.70, 0.50)]) + 0.004, np.abs(np.abs(g.X) - 0.076) - 0.005, 0.004)
+    return g.maillage(np.minimum.reduce(np.broadcast_arrays(*p, flasque)))
+
+
 def retros():
-    g = Grille((-0.56, 0.42, 1.14), (0.56, 0.68, 1.38), 0.005)
-    d = [smax(ellipsoide(g, (s * 0.41, 0.55, 1.26), (0.10, 0.06, 0.052)), 0.525 - g.Y, 0.008) for s in (-1, 1)]
-    return g.maillage(np.minimum(*d))
+    """Rétroviseurs en losange sur bras fins."""
+    g = Grille((-0.54, 0.44, 0.93), (0.54, 0.66, 1.30), 0.0045)
+    ax = np.abs(g.X)
+    tete = polygone(ax, g.Z, [(0.315, 1.185), (0.345, 1.262), (0.475, 1.268), (0.505, 1.232), (0.440, 1.158), (0.350, 1.150)]) + 0.008
+    tete = smax(tete, np.abs(g.Y - 0.555 - 0.10 * (ax - 0.4)) - lin(tete, [-0.05, 0.0], [0.030, 0.012]), 0.010) - 0.006
+    bras = [capsule(g, a, b, r1, r2) for s in (-1, 1) for a, b, r1, r2 in
+            (((s * 0.205, 0.555, 0.955), (s * 0.255, 0.565, 1.02), 0.015, 0.010), ((s * 0.255, 0.565, 1.02), (s * 0.385, 0.570, 1.175), 0.010, 0.010))]
+    return g.maillage(np.minimum(tete, union(bras, 0.010)))
 
 
-def echappement():
-    g = Grille((0.08, -1.12, 0.2), (0.36, 0.0, 0.62), 0.005)
-    d = capsule(g, (0.215, -0.42, 0.36), (0.235, -0.94, 0.49), 0.058, 0.068, (1.15, 1, 1))
-    d = smin(d, capsule(g, (0.16, -0.12, 0.27), (0.21, -0.42, 0.35), 0.026, 0.04), 0.04)
-    ax = np.array([0.02, -0.52, 0.13]); ax = ax / np.linalg.norm(ax)
-    s = (g.X - 0.235) * ax[0] + (g.Y + 0.94) * ax[1] + (g.Z - 0.49) * ax[2]
-    d = smax(d, s - 0.03, 0.01)
-    trou = capsule(g, (0.234, -0.90, 0.48), (0.24, -1.1, 0.53), 0.034)
-    d = smax(d, -trou, 0.006)
-    return g.maillage(d + 0.004 * np.exp(-((s + 0.09) / 0.006) ** 2))
+def pot():
+    """Silencieux anguleux relevé le long de la roue arrière, côté droit."""
+    g = Grille((0.09, -1.0, 0.26), (0.29, -0.40, 0.76), 0.004)
+    corps_ = panneau(g, P((838, 246), (878, 252), (992, 352), (986, 379), (952, 374), (862, 294), (836, 264)), 0.052, x0=0.195, k=0.024, rond=0.010)
+    sortie = capsule(g, tuple([0.195, *P((850, 262))[0]]), tuple([0.195, *P((822, 244))[0]]), 0.026)
+    return g.maillage(smax(corps_, -sortie, 0.004))
+
+
+def pot_garde():
+    """Pare-chaleur en deux plaques, vissées sur le silencieux."""
+    g = Grille((0.22, -1.0, 0.30), (0.275, -0.42, 0.74), 0.0035)
+    a = panneau(g, P((846, 252), (876, 258), (925, 302), (905, 318), (866, 284), (846, 264)), 0.010, x0=0.250, k=0.006, rond=0.004)
+    b = panneau(g, P((930, 307), (985, 354), (978, 368), (955, 364), (910, 322)), 0.010, x0=0.250, k=0.006, rond=0.004)
+    return g.maillage(np.minimum(a, b))
+
+
+def bavette():
+    """Support de plaque, garde-boue de roue, clignotants."""
+    g = Grille((-0.17, -1.16, 0.44), (0.17, -0.44, 0.82), 0.0045)
+    bras = panneau(g, P((842, 226), (874, 240), (826, 284), (800, 336), (786, 334), (800, 268)), lin(g.Z, [0.45, 0.62, 0.78], [0.095, 0.040, 0.075]), k=0.010)
+    r, a = np.hypot(g.Y - AR, g.Z - R), np.arctan2(g.Z - R, g.Y - AR)
+    hug = smax(smax(np.abs(r - 0.312) - 0.005, np.abs(g.X) - 0.082, 0.008), np.maximum(0.65 - a, a - 1.9) * 0.3, 0.008)
+    cl = [capsule(g, (s * 0.04, -1.02, 0.615), (s * 0.125, -1.04, 0.625), 0.010, 0.017, (1, 0.8, 1.2)) for s in (-1, 1)]
+    return g.maillage(np.minimum.reduce(np.broadcast_arrays(bras, hug, *cl)))
+
+
+def tete_fourche():
+    """Casquette noire sous la bulle et tableau de bord."""
+    g = Grille((-0.22, 0.26, 0.92), (0.22, 0.72, 1.13), 0.005)
+    w = lin(g.Y, [0.30, 0.45, 0.66], [0.17, 0.185, 0.10]) * lin(g.Z, [0.93, 1.10], [1.0, 0.72])
+    return g.maillage(panneau(g, P((1290, 160), (1300, 142), (1330, 128), (1352, 122), (1400, 160), (1388, 168)), w, k=0.02))
 
 
 def jante():
-    g = Grille((-0.09, -0.24, -0.24), (0.09, 0.24, 0.24), 0.004)
-    r, a = np.hypot(g.Y, g.Z), np.arctan2(g.Z, g.Y)
-    ax = np.abs(g.X)
-    cercle = smax(np.abs(r - 0.196) - 0.012, ax - 0.06, 0.008)
-    moyeu = smax(r - 0.045, ax - 0.05, 0.01)
+    """Dix branches fines groupées par deux."""
+    g = Grille((-0.075, -0.215, -0.215), (0.075, 0.215, 0.215), 0.0035)
+    r, a, ax = np.hypot(g.Y, g.Z), np.arctan2(g.Z, g.Y), np.abs(g.X)
+    cercle = smax(np.abs(r - 0.196) - 0.009, ax - 0.058, 0.006)
+    moyeu = smax(r - 0.040, ax - 0.052, 0.008)
     n = 5
     b = (a + np.pi / n) % (2 * np.pi / n) - np.pi / n
-    bras = np.abs(np.abs(r * np.sin(b)) - 0.010 - 0.13 * r) - 0.010
-    bras = smax(smax(bras, ax - 0.022, 0.008), np.maximum(r - 0.196, -np.cos(b)), 0.008)
-    return g.maillage(smin(smin(cercle, moyeu, 0.01), bras, 0.012))
+    bras = np.abs(np.abs(r * np.sin(b)) - 0.012 - 0.17 * r) - 0.0065
+    bras = smax(smax(bras, ax - lin(r, [0.03, 0.19], [0.030, 0.016]), 0.005), np.maximum(r - 0.196, -np.cos(b)), 0.005)
+    return g.maillage(smin(smin(cercle, moyeu, 0.008), bras, 0.009))
 
 
 def pneu(large):
-    g = Grille((-0.10, -0.30, -0.30), (0.10, 0.30, 0.30), 0.004)
+    g = Grille((-0.10, -0.30, -0.30), (0.10, 0.30, 0.30), 0.0035)
     r, a = np.hypot(g.Y, g.Z), np.arctan2(g.Z, g.Y)
-    q = np.hypot(np.maximum(np.abs(g.X) - large * 0.35, 0), (r - 0.235) * 1.0)
-    d = smax(q - 0.05, 0.198 - r, 0.006)
-    d = smax(d, np.abs(g.X) - large, 0.01)
-    # sculptures en flèche
-    ph = (a * 16 / (2 * np.pi) + np.abs(g.X) * 9) % 1 - 0.5
-    d = d + 0.004 * np.exp(-(ph / 0.07) ** 2) * (r > 0.255) * (np.abs(g.X) > 0.01)
-    return g.maillage(d)
+    ax = np.abs(g.X)
+    q = np.hypot(np.maximum(ax - large * 0.42, 0), (r - 0.232))
+    d = smax(smax(q - 0.053, 0.200 - r, 0.005), ax - large, 0.01)
+    # sculptures sport : longues entailles en biais, décalées d'un côté à l'autre
+    ph = (a * 11 / (2 * np.pi) + ax * 7.5 + 0.5 * (g.X > 0)) % 1 - 0.5
+    return g.maillage(d + 0.0045 * np.exp(-(ph / 0.045) ** 2) * (r > 0.252) * (ax > 0.010) * (ax < large * 0.86))
 
 
 # --------------------------------------------------------------- personnages
@@ -326,7 +393,7 @@ def casque():
 
 # ------------------------------------------------------------------ voitures
 def voiture(genre):
-    g = Grille((-1.02, -2.45, 0.1), (1.02, 2.45, 2.0), 0.02)
+    g = Grille((-1.02, -2.45, 0.1), (1.02, 2.45, 2.0), 0.014)
     ax = np.abs(g.X)
     if genre == "berline":
         car = [(-2.25, 0.42), (-2.3, 0.70), (-2.22, 0.98), (-1.6, 1.04), (0.75, 0.98), (1.7, 0.86), (2.2, 0.70), (2.28, 0.42), (2.1, 0.22), (-2.1, 0.24)]
@@ -345,6 +412,11 @@ def voiture(genre):
     e = 1.42 if genre != "compacte" else 1.25
     for y in (-e, e):
         bas = smax(bas, -(np.maximum(np.hypot(g.Y - y, g.Z - 0.33) - 0.37, 0.62 - ax)), 0.02)
+    # joints de portes, poignées, bas de caisse
+    fente = np.minimum(np.abs(g.Y + 0.28 + 0.05 * (g.Z - 0.6)), np.abs(g.Y - 0.78 + 0.10 * (g.Z - 0.6)))
+    bas = bas + 0.014 * np.exp(-(fente / 0.012) ** 2) * (ax > 0.70) * (g.Z > 0.40) * (g.Z < 1.0)
+    bas = np.minimum(bas, np.minimum.reduce([boite(g, (s * 0.885, y, 0.86), (0.03, 0.09, 0.018), 0.012) for s in (-1, 1) for y in (-0.42, 0.55)]))
+    bas = smin(bas, boite(g, (0, 0, 0.27), (0.90, e * 0.72, 0.05), 0.03), 0.03)
     ret = np.minimum.reduce([ellipsoide(g, (s * 0.98, 0.72, 1.02), (0.11, 0.07, 0.07)) for s in (-1, 1)])
     # vitres : bandes creusées dans l'habitacle
     vit = profil(g, toit, 2.0, 0.05, 0.02) + 0.06
@@ -400,9 +472,9 @@ def passant(i):
 
 
 PIECES = {
-    "carrosserie": (carrosserie, ()), "plastique": (plastique, ()), "selle": (selle, ()),
-    "mecanique": (mecanique, ()), "retros": (retros, ()), "echappement": (echappement, ()),
-    "jante": (jante, ()), "pneu_av": (pneu, (0.062,)), "pneu_ar": (pneu, (0.080,)),
+    **{f.__name__: (f, ()) for f in (capot, corps_noir, coque_ar, lame, selle, mecanique, carters, fourche, retros, pot, pot_garde, bavette,
+                                     tete_fourche, jante)},
+    "pneu_av": (pneu, (0.062,)), "pneu_ar": (pneu, (0.080,)),
     "gants": (gants, ()), "chaussures,semelles": (chaussures, ()), "coque,visiere": (casque, ()),
     "veste_h,pantalon_h": (corps, tuple(PILOTE.values())),
     "veste_f,pantalon_f": (corps, tuple(PASSAGERE.values())),

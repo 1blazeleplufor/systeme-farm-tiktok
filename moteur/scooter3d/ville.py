@@ -1,6 +1,7 @@
 """La ville : rue commerçante de Rotterdam, quai, pont Érasme, eau et skyline. Tout est en vraie 3D."""
 import math
 
+import bmesh
 import bpy
 import numpy as np
 
@@ -60,22 +61,65 @@ def tuile(i, col, lig):
     return ((c / col + e, l / lig + e), ((c + 1) / col - e, l / lig + e), ((c + 1) / col - e, (l + 1) / lig - e), (c / col + e, (l + 1) / lig - e))
 
 
-def sol_mouille():
-    """Bitume mouillé : flaques lisses et grain plus rugueux, selon un bruit."""
-    m = matiere("bitume", (0.018, 0.018, 0.022), 0.2)
+def sol_mouille(nom="bitume", couleur=(.030, .030, .034), caniveau=5.9, seuil=.60, paves=False):
+    """Bitume mouillé d'après photo de nuit : granulats en relief, film d'eau qui étire les reflets,
+    et de vraies flaques lisses seulement par endroits, surtout le long du caniveau."""
+    m = matiere(nom, couleur, .36)
     nt = m.node_tree
     p = nt.nodes["Principled BSDF"]
+
+    def bruit(echelle, detail):
+        n = nt.nodes.new("ShaderNodeTexNoise")
+        n.inputs["Scale"].default_value, n.inputs["Detail"].default_value = echelle, detail
+        nt.links.new(co.outputs["Object"], n.inputs["Vector"])
+        return n.outputs[0]
+
+    def calcul(genre, *entrees, op=None):
+        n = nt.nodes.new(genre)
+        if op:
+            n.operation = op
+        for i, e in enumerate(entrees):
+            if hasattr(e, "links"):
+                nt.links.new(e, n.inputs[i])
+            elif e is not None:
+                n.inputs[i].default_value = e
+        return n.outputs[0]
+
+    plage = lambda v, a, b, c, d: calcul("ShaderNodeMapRange", v, a, b, c, d)
+    fois = lambda a, b: calcul("ShaderNodeMath", a, b, op="MULTIPLY")
     co = nt.nodes.new("ShaderNodeTexCoord")
-    n1 = nt.nodes.new("ShaderNodeTexNoise"); n1.inputs["Scale"].default_value = 0.42; n1.inputs["Detail"].default_value = 4
-    rp = nt.nodes.new("ShaderNodeMapRange")
-    for k, v in zip((1, 2, 3, 4), (0.42, 0.60, 0.05, 0.27)):
-        rp.inputs[k].default_value = v
-    n2 = nt.nodes.new("ShaderNodeTexNoise"); n2.inputs["Scale"].default_value = 26; n2.inputs["Detail"].default_value = 2
-    b = nt.nodes.new("ShaderNodeBump"); b.inputs["Strength"].default_value = 0.16; b.inputs["Distance"].default_value = 0.02
-    for a, c in ((co.outputs["Object"], n1.inputs["Vector"]), (co.outputs["Object"], n2.inputs["Vector"]), (n1.outputs[0], rp.inputs[0]),
-                 (rp.outputs[0], p.inputs["Roughness"]), (n2.outputs[0], b.inputs["Height"]), (b.outputs[0], p.inputs["Normal"])):
-        nt.links.new(a, c)
-    p.inputs["Specular IOR Level"].default_value = 0.8
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(co.outputs["Object"], sep.inputs[0])
+    bord = plage(calcul("ShaderNodeMath", sep.outputs[0], op="ABSOLUTE"), caniveau, caniveau + 1.0, 0, .17)
+    flaque = plage(calcul("ShaderNodeMath", bruit(.30, 2.5), bord, op="ADD"), seuil, seuil + .10, 0, 1)
+    sec = calcul("ShaderNodeMath", 1.0, flaque, op="SUBTRACT")
+    usure = bruit(1.7, 4)
+    grain = bruit(150, 2)
+    # rugosité : film d'eau irrégulier partout, miroir seulement dans les flaques
+    rug = plage(usure, .3, .7, .19, .34)
+    nt.links.new(calcul("ShaderNodeMath", fois(rug, sec), fois(flaque, .05), op="ADD"), p.inputs["Roughness"])
+    # teinte : granulats clairs et foncés, plaques d'usure
+    clair = fois(plage(grain, .32, .68, .45, 1.65), plage(usure, .3, .7, .75, 1.25))
+    teinte = nt.nodes.new("ShaderNodeVectorMath")
+    teinte.operation = "SCALE"
+    teinte.inputs[0].default_value = couleur
+    nt.links.new(fois(clair, plage(flaque, 0, 1, 1, .45)), teinte.inputs["Scale"])
+    nt.links.new(teinte.outputs[0], p.inputs["Base Color"])
+    haut = grain
+    if paves:                                            # dalles 30 x 30, joints creusés
+        br = nt.nodes.new("ShaderNodeTexBrick")
+        br.inputs["Scale"].default_value = 1.0
+        br.inputs["Mortar Size"].default_value = .012
+        br.inputs["Brick Width"].default_value, br.inputs["Row Height"].default_value = .45, .30
+        br.inputs["Color1"].default_value = br.inputs["Color2"].default_value = (1, 1, 1, 1)
+        br.inputs["Mortar"].default_value = (0, 0, 0, 1)
+        nt.links.new(co.outputs["Object"], br.inputs["Vector"])
+        haut = calcul("ShaderNodeMath", fois(grain, .25), br.outputs[0], op="ADD")
+    b = nt.nodes.new("ShaderNodeBump")
+    b.inputs["Distance"].default_value = .006
+    nt.links.new(fois(sec, .55), b.inputs["Strength"])
+    nt.links.new(haut, b.inputs["Height"])
+    nt.links.new(b.outputs[0], p.inputs["Normal"])
     return m
 
 
@@ -103,6 +147,14 @@ def neon(texte, pos, taille, coul, cote, vertical=False, force=9):
     c.materials.append(m)
     # le texte se lit en venant de derrière (perpendiculaire) ou depuis la rue (à plat)
     rot = (math.pi / 2, 0, 0) if vertical else (math.pi / 2, 0, -cote * math.pi / 2)
+    if vertical:                              # double face : caisson noir, texte lisible dans les deux sens
+        x, y, z = pos
+        h, l = len(texte) * taille * .82 / 2 + .18, taille * .52
+        caisson = Lot()
+        caisson.boite((x - l, y - .07, z - h), (x + l, y + .07, z + h), matiere("caisson_neon", (.012, .012, .015), .35))
+        caisson.fin("caisson")
+        objet("neon", c, None, None, (x, y + .1, z), (math.pi / 2, 0, math.pi))
+        pos = (x, y - .1, z)
     return objet("neon", c, None, None, pos, rot)
 
 
@@ -155,6 +207,15 @@ def immeuble(L, al, cote, y0, larg, M):
     for u in (0, larg):
         L.quad([P(u, 0), P(u, 0, 12), P(u, top, 12), P(u, top)], mur)
     L.quad([P(0, top), P(larg, top), P(larg, top, 12), P(0, top, 12)], M["beton"])
+    if al.random() < 0.55:                               # pignons à redents, typiques des Pays-Bas
+        np_ = max(2, int(round(larg / 5.8)))
+        lp = larg / np_
+        for i in range(np_):
+            for k, (l, h0, h1) in enumerate(((.92, 0, 1.0), (.66, 1.0, 1.95), (.40, 1.95, 2.8), (.18, 2.8, 3.5))):
+                m0 = (i + .5) * lp
+                bloc(m0 - l * lp / 2, m0 + l * lp / 2, top + .35 + h0, top + .35 + h1, -.10, .35, mur)
+                bloc(m0 - l * lp / 2 - .06, m0 + l * lp / 2 + .06, top + .35 + h1 - .02, top + .35 + h1 + .12, -.18, .42, M["cadre_clair"])
+            rect(m0 - .42, m0 + .42, top + .75, top + 1.85, M["fenetres"], -.12, tuile(int(al.integers(0, 17)), 8, 4))
     for _ in range(3):
         u, d = al.uniform(1, larg - 2), al.uniform(1, 6)
         bloc(u, u + al.uniform(.6, 1.4), top, top + al.uniform(.7, 1.9), d, d + 1, M["beton"])
@@ -275,7 +336,23 @@ def chaussee(M):
     for y in (64, 168):                                  # passages piétons
         for x in np.arange(-6.4, 6.4, 1.0):
             L.quad([(x, y, z + .002), (x + .5, y, z + .002), (x + .5, y + 3.2, z + .002), (x, y + 3.2, z + .002)], M["peinture_sol"])
+    # rustines de goudron, joints et plaques d'égout
+    al = np.random.default_rng(31)
+    rustine, fonte = matiere("rustine", (.014, .014, .016), .30, relief=(110, .4)), matiere("fonte", (.05, .048, .045), .34, .8, relief=(60, .5))
+    for y in np.arange(RUE[0], PONT[1], 19.0):
+        x, l, q = al.uniform(-6.2, 4.6), al.uniform(.6, 1.7), al.uniform(1.2, 5)
+        L.quad([(x, y, .002), (x + l, y, .002), (x + l, y + q, .002), (x, y + q, .002)], rustine)
+    for x in (-3.42, 3.42, .0):                          # joint longitudinal entre deux bandes d'enrobé
+        L.quad([(x - .018, RUE[0], .0025), (x + .018, RUE[0], .0025), (x + .018, PONT[1], .0025), (x - .018, PONT[1], .0025)], rustine)
     L.fin("chaussee")
+    for k, y in enumerate(np.arange(RUE[0] + 7, PONT[1], 23.0)):
+        x = (-1.9, 4.9, 1.7, -5.1)[k % 4]
+        v, f = [(x, y, .005)], []
+        for r_, z in ((.24, .005), (.25, .001), (.27, .001), (.28, .006), (.34, .006)):
+            v += [(x + r_ * math.cos(a), y + r_ * math.sin(a), z) for a in np.linspace(0, 2 * math.pi, 28, False)]
+        f += [(0, 1 + i, 1 + (i + 1) % 28) for i in range(28)]
+        f += [(1 + c * 28 + i, 29 + c * 28 + i, 29 + c * 28 + (i + 1) % 28, 1 + c * 28 + (i + 1) % 28) for c in range(4) for i in range(28)]
+        objet("plaque_egout", maille(f"egout{k}", v, f, False), fonte)
 
 
 def lampadaires(M):
@@ -324,57 +401,129 @@ def boulevard(M):
         lumiere("lampadaire", "SPOT", ((-1) ** i * 6.6, y, 7.2), (1.0, 0.58, 0.30), 1500, taille=.15, angle=2.5)
 
 
+def projete(nom, couleur, force, bas=-13.0, haut=140.0, joints=0.0):
+    """Acier blanc éclairé par des projecteurs : la lumière dépend de l'orientation de chaque face et
+    de la hauteur, avec des joints de soudure. Calculé dans la matière, donc sans grain."""
+    m = matiere(nom, tuple(.8 * c for c in couleur), .4, emis=couleur, force=force)
+    nt = m.node_tree
+
+    def noeud(genre, op=None, **val):
+        n = nt.nodes.new(genre)
+        if op:
+            n.operation = op
+        for k, v in val.items():
+            n.inputs[int(k[1:])].default_value = v
+        return n
+
+    geo, sep = noeud("ShaderNodeNewGeometry"), noeud("ShaderNodeSeparateXYZ")
+    dot = noeud("ShaderNodeVectorMath", "DOT_PRODUCT", _1=(-.80, -.58, .12))
+    face = noeud("ShaderNodeMapRange", _1=-.75, _2=.95, _3=.10, _4=1.0)
+    haut_ = noeud("ShaderNodeMapRange", _1=bas, _2=haut, _3=1.15, _4=.72)
+    prod = noeud("ShaderNodeMath", "MULTIPLY")
+    total = noeud("ShaderNodeMath", "MULTIPLY", _1=force)
+    liens = [(geo.outputs["Normal"], dot.inputs[0]), (dot.outputs["Value"], face.inputs[0]), (geo.outputs["Position"], sep.inputs[0]),
+             (sep.outputs[2], haut_.inputs[0]), (face.outputs[0], prod.inputs[0]), (haut_.outputs[0], prod.inputs[1]), (prod.outputs[0], total.inputs[0])]
+    fin = total
+    if joints:
+        mod = noeud("ShaderNodeMath", "PINGPONG", _1=joints / 2)
+        trait = noeud("ShaderNodeMapRange", _1=.05, _2=.16, _3=.62, _4=1.0)
+        fin = noeud("ShaderNodeMath", "MULTIPLY")
+        liens += [(sep.outputs[2], mod.inputs[0]), (mod.outputs[0], trait.inputs[0]), (trait.outputs[0], fin.inputs[1]), (total.outputs[0], fin.inputs[0])]
+    for x, y in liens:
+        nt.links.new(x, y)
+    nt.links.new(fin.outputs[0], nt.nodes["Principled BSDF"].inputs["Emission Strength"])
+    return m
+
+
+def effile(nom, stations, mat, parent, coupe=((-1, .30), (-.52, 1), (.52, 1), (1, .30), (.50, -1), (-.50, -1))):
+    """Volume à facettes tendu entre des sections (centre x, y, z, demi-largeur x, demi-largeur y)."""
+    n = len(coupe)
+    v = [(x + u * ex, y + w * ey, z) for x, y, z, ex, ey in stations for u, w in coupe]
+    f = [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for k in range(len(stations) - 1) for i in range(n)]
+    f += [tuple(range((len(stations) - 1) * n, len(stations) * n)), tuple(range(n))[::-1]]
+    me = maille(nom, v, f, False)
+    me.validate()
+    o = objet(nom, me, mat, parent)
+    # normales vers l'extérieur, indispensables à l'éclairage par facette
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me)
+    bm.free()
+    return o
+
+
 def pont_erasme(M):
-    """Le vrai dessin du « Cygne » : un seul mât coudé, une harpe de haubans d'un côté, deux
-    gros câbles de retenue de l'autre. Repère local : le tablier suit Y, le mât est en 0."""
+    """Le « Cygne » d'après photo : deux jambes inclinées qui se rejoignent à mi-hauteur, un mât qui se
+    redresse et s'effile jusqu'à une pointe arrondie, une harpe de haubans d'un côté, deux paires de
+    câbles de retenue de l'autre. Repère local : le tablier suit Y, le mât est en 0."""
     rac = objet("pont_erasme", None)
     ZT = 15.0                                            # hauteur du tablier
-    clair = matiere("mat_clair", (.8, .8, .85), .45, emis=(.60, .66, 1.0), force=.95)
-    ombre = matiere("mat_ombre", (.6, .6, .7), .45, emis=(.34, .34, .85), force=.42)
-    cable = matiere("hauban", (.6, .6, .7), .4, emis=(.60, .64, 1.0), force=.62)
+    acier = projete("mat_acier", (.70, .80, 1.0), 1.05, joints=9.0)
+    cable = matiere("hauban", (.6, .6, .7), .4, emis=(.62, .72, 1.0), force=.46)
+    ancre = matiere("ancrage", (.35, .38, .48), .4, emis=(.30, .38, .70), force=.30)
 
-    def poutre(nom, a, b, ea, eb):
-        v = []
-        for p, e in ((a, ea), (b, eb)):
-            v += [(p[0] + sx * e[0], p[1] + sy * e[1], p[2]) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-        o = objet(nom, maille(nom, v, [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7)], False), None, rac)
-        o.data.materials.append(clair)
-        o.data.materials.append(ombre)
-        o.data.polygons.foreach_set("material_index", [1, 0, 1, 0, 0])
-
-    # deux jambes inclinées vers l'arrière, qui se rejoignent au coude, puis la flèche redressée
+    axe = lambda z: float(np.interp(z, [-13, 66, 74, 139.5], [-7, 16.0, 17.0, 8.0]))
     for c in (-1, 1):
-        poutre(f"mat_jambe{c}", (c * 15.0, -5, -13), (c * 2.6, 17, 66), (1.6, 3.4), (2.6, 4.2))
-    poutre("mat_coude", (0, 17, 65), (0, 16, 84), (4.4, 4.2), (2.4, 3.6))
-    poutre("mat_fleche", (0, 16, 84), (0, 7, 139), (2.4, 3.6), (1.3, 1.9))
-    objet("balise", maille("balise", [(-1, 6, 140), (1, 6, 140), (1, 8, 140), (-1, 8, 140), (0, 7, 142)], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)], False),
-          matiere("feu_avion", (0, 0, 0), emis=(1, .02, .02), force=40), rac)
+        # pied élargi, jambe, puis les deux moitiés filent côte à côte dans le mât
+        effile(f"mat_jambe{c}", [(c * 16.4, axe(-13), -13, 3.4, 5.4), (c * 15.3, axe(-6), -6, 2.5, 4.3), (c * 11.6, axe(16), 16, 2.0, 3.5),
+                                 (c * 6.4, axe(44), 44, 1.9, 3.5), (c * 2.7, axe(66), 66, 1.9, 3.8), (c * 1.65, axe(74), 74, 1.6, 3.8),
+                                 (c * 1.30, axe(92), 92, 1.25, 3.2), (c * 1.05, axe(108), 108, .9, 2.5)], acier, rac)
+    effile("mat_fleche", [(0, axe(70), 70, 1.5, 3.1), (0, axe(92), 92, 1.7, 2.9), (0, axe(112), 112, 1.75, 2.5), (0, axe(128), 128, 1.40, 1.95),
+                          (0, axe(135), 135, 1.15, 1.55), (0, axe(137.6), 137.6, .92, 1.20), (0, axe(138.9), 138.9, .55, .72), (0, axe(139.5), 139.5, .16, .2)], acier, rac)
+    # entretoise basse entre les jambes, sous le tablier
+    L = Lot()
+    L.boite((-16, axe(6) - 2.2, 7), (16, axe(6) + 2.2, 11), M["beton"])
+    L.boite((-21, -16, -13.5), (21, 6, -9), M["beton"])
+    # balises discrètes : pointe et coude
+    feu = matiere("balise_mat", (0, 0, 0), emis=(1, .03, .02), force=16)
+    for x, y, z, q in ((0, axe(139.5), 139.6, .34), (-3.6, axe(72) - 2, 72, .26), (3.6, axe(72) - 2, 72, .26)):
+        L.boite((x - q, y - q, z), (x + q, y + q, z + 2 * q), feu)
+    tube("paratonnerre", [(0, axe(139.5), 140.2), (0, axe(139.5), 143.6)], .07, ancre, rac)
+    # harpe : seize paires régulières, chacune avec son ancrage sur le mât et sur le tablier
     for c in (-1, 1):
         for i in range(16):
             t = i / 15
-            tube("hauban", [(c * 1.2, 14.5 - 7.0 * t, 88 + 48 * t), (c * 14.5, -42 - 238 * t, ZT + 1)], .16, cable, rac)
-        for d in (0, 5):
-            tube("retenue", [(c * 1.2, 8 + d * .3, 134 - d), (c * 14.5, 92 + d, ZT + 1)], .34, cable, rac)
-    # tablier, liseré, piles
-    L = Lot()
-    L.boite((-16, -330, ZT - 2.6), (16, 330, ZT), M["beton"])
-    led = matiere("led_tablier", (0, 0, 0), emis=(.50, .55, 1.0), force=2.2)
+            z = 80 + 53 * t
+            hx = float(np.interp(z, [74, 108, 134], [2.2, 1.4, .8]))
+            h = np.array([c * hx, axe(z) - float(np.interp(z, [74, 112, 134], [3.4, 2.4, 1.6])), z])
+            b = np.array([c * 14.6, -40 - 240 * t, ZT + .6])
+            d = (b - h) / np.linalg.norm(b - h)
+            tube("hauban", [tuple(h), tuple(b)], .17, cable, rac)
+            tube("ancre_h", [tuple(h - d * .3), tuple(h + d * 2.6)], [.42, .24], ancre, rac)
+            tube("ancre_b", [tuple(b - d * 5.0), tuple(b)], [.24, .40], ancre, rac)
+        for z, y in ((131, 104), (127, 98)):
+            h, b = np.array([c * .8, axe(z) + 1.4, z]), np.array([c * 14.6, y, ZT + .4])
+            d = (b - h) / np.linalg.norm(b - h)
+            tube("retenue", [tuple(h), tuple(b)], .27, cable, rac)
+            tube("ancre_r", [tuple(b - d * 9.0), tuple(b)], [.36, .60], ancre, rac)
+    # tablier fin en caisson, rives inclinées
+    prof = [(-17, ZT - .5), (-17, ZT), (17, ZT), (17, ZT - .5), (9, ZT - 2.7), (-9, ZT - 2.7)]
+    for i in range(6):
+        (x0, z0), (x1, z1) = prof[i], prof[(i + 1) % 6]
+        L.quad([(x0, -330, z0), (x1, -330, z1), (x1, 330, z1), (x0, 330, z0)], M["beton"])
+    led = matiere("led_tablier", (0, 0, 0), emis=(.42, .58, 1.0), force=1.5)
     lampe = matiere("lampe_pont")
     for c in (-1, 1):
-        a, b = sorted((c * 16, c * 16.3))
-        L.boite((a, -330, ZT - .5), (b, 330, ZT - .1), led)
-        for y in np.arange(-320, 330, 22):
-            L.boite((c * 15 - .06, y - .06, ZT), (c * 15 + .06, y + .06, ZT + 8), M["cadre_noir"])
-            L.boite((c * 14 - .5, y - .2, ZT + 8), (c * 14 + .5, y + .2, ZT + 8.3), lampe)
-    for y in (-300, 105, 165, 225, 285):
-        L.boite((-13, y - 2.5, -13), (13, y + 2.5, ZT - 2.6), M["beton"])
-    L.boite((-18, -11, -13), (18, 6, -6), M["beton"])
-    # circulation sur le pont
-    for y in np.arange(-310, 320, 27):
-        L.boite((-15.6, y, ZT + .5), (-15.4, y + 1.6, ZT + .9), feux_auto()[0])
+        a, b = sorted((c * 17.0, c * 17.15))
+        L.boite((a, -330, ZT - .42), (b, 330, ZT - .12), led)
+        a, b = sorted((c * 16.7, c * 16.8))
+        L.boite((a, -330, ZT + 1.05), (b, 330, ZT + 1.15), M["cadre_noir"])
+        for y in np.arange(-330, 330, 5):
+            L.boite((a, y, ZT), (b, y + .12, ZT + 1.1), M["cadre_noir"])
+        for y in np.arange(-318, 330, 24):
+            L.boite((c * 15.6 - .07, y - .07, ZT), (c * 15.6 + .07, y + .07, ZT + 8), M["cadre_noir"])
+            L.boite((c * 14.7 - .9, y - .06, ZT + 7.9), (c * 14.7 + .9, y + .06, ZT + 8.0), M["cadre_noir"])
+            L.boite((c * 13.9 - .4, y - .15, ZT + 7.75), (c * 13.9 + .4, y + .15, ZT + 7.9), lampe)
+    for y in (-300, 112, 172, 232, 292):
+        L.boite((-10, y - 1.6, -13), (-6, y + 1.6, ZT - 2.6), M["beton"])
+        L.boite((6, y - 1.6, -13), (10, y + 1.6, ZT - 2.6), M["beton"])
+    # circulation sur le pont : petits feux rouges et blancs
+    for k, y in enumerate(np.arange(-310, 320, 23)):
+        L.boite((-12, y, ZT + .6), (-10.6, y + .1, ZT + .8), feux_auto()[k % 2])
     L.fin("tablier").parent = rac
     rac.location = (*PYLONE, 0)
-    rac.rotation_euler = (0, 0, math.radians(-90 + 9))   # travée principale vers la gauche
+    rac.rotation_euler = (0, 0, math.radians(-90 + 27))  # vu de trois quarts : on distingue les deux jambes
 
 
 def eau():
@@ -393,7 +542,9 @@ def eau():
 def skyline(dossier, M):
     al = np.random.default_rng(5)
     T = [matiere_image(f"tour{i}", f"{dossier}/tour{i}.png", 2.6, 0.0) for i in range(3)]
-    rouge = matiere("feu_avion")
+    rouge = matiere("feu_avion", (0, 0, 0), emis=(1, .02, .02), force=22)
+    couronnes = [matiere("couronne_%d" % i, (0, 0, 0), emis=c, force=f) for i, (c, f) in
+                 enumerate((((.35, .55, 1.0), 1.6), ((1.0, .62, .30), 1.3), ((.75, .20, 1.0), 1.5)))]
     L = Lot()
 
     def tour(x, y, lx, ly, h, z=-10, t=None):
@@ -404,6 +555,16 @@ def skyline(dossier, M):
             U, V_ = max(1, round(l / 3.4)) / 22, max(1, round(h / 3.4)) / 64
             L.quad([(*a, z), (*b, z), (*b, z + h), (*a, z + h)], t, ((u0, v0), (u0 + U, v0), (u0 + U, v0 + V_), (u0, v0 + V_)))
         L.quad([(x0, y0, z + h), (x1, y0, z + h), (x1, y1, z + h), (x0, y1, z + h)], M["beton"])
+        if h > 55 and z < 0:                             # retrait, local technique, antenne, couronne lumineuse
+            k = int(al.integers(0, 4))
+            if k == 0:
+                L.boite((x0 + lx * .22, y0 + ly * .22, z + h), (x1 - lx * .22, y1 - ly * .22, z + h + 7), M["beton"])
+                L.boite((x - .25, y - .25, z + h + 7), (x + .25, y + .25, z + h + 21), M["cadre_noir"])
+            elif k == 1:
+                L.boite((x0 - .2, y0 - .2, z + h - 1.6), (x1 + .2, y1 + .2, z + h - .8), couronnes[al.integers(0, 3)])
+            elif k == 2:
+                for a, b in ((x0, y0), (x1, y0), (x0, y1), (x1, y1)):
+                    L.boite((a - .3, b - .3, z + 4), (a + .3, b + .3, z + h), couronnes[al.integers(0, 3)])
         if h > 75:
             for q in ((x0, y0), (x1, y0)):
                 L.boite((q[0] - .5, q[1] - .5, z + h), (q[0] + .5, q[1] + .5, z + h + 1), rouge)
@@ -412,6 +573,9 @@ def skyline(dossier, M):
     for x in np.arange(-420, 421, 30):
         if abs(x) > 22:
             tour(x + al.uniform(-6, 6), 950 + al.uniform(-10, 60), al.uniform(17, 27), 22, al.uniform(28, 135) * (1.1 if x > 0 else .85))
+    # front bas continu le long de l'eau, pour qu'il n'y ait pas de trou à l'horizon
+    for x in np.arange(-430, 431, 15):
+        tour(x, 925 + al.uniform(-4, 4), 15.2, 14, al.uniform(20, 36))
     # De Rotterdam : trois tours décalées sur un socle
     for i, x in enumerate((70, 98, 126)):
         tour(x, 930, 24, 26, 78, t=T[0]); tour(x + (5 if i % 2 else -5), 927, 24, 26, 72, 68, T[2])
@@ -479,11 +643,11 @@ def construis(dossier):
     M = dict(
         murs=[matiere("brique", (.105, .038, .028), .8, relief=(9, .3)), matiere("brique_brune", (.060, .036, .030), .8, relief=(9, .3)),
               matiere("ardoise", (.035, .037, .055), .6), matiere("creme", (.20, .17, .14), .7), matiere("gris", (.10, .10, .12), .7)],
-        beton=matiere("beton", (.085, .082, .09), .7), trottoir=matiere("trottoir", (.045, .044, .05), .22, relief=(6, .15)),
+        beton=matiere("beton", (.085, .082, .09), .7), trottoir=sol_mouille("trottoir", (.052, .050, .054), 99, .66, True),
         cadre_noir=matiere("cadre_noir", (.012, .012, .014), .35), cadre_clair=matiere("cadre_clair", (.36, .35, .36), .5),
         fenetres=matiere_image("fenetres", f"{dossier}/fenetres.png", 2.1), vitrines=matiere_image("vitrines", f"{dossier}/vitrines.png", 3.2),
         stores=[matiere("store_r", (.32, .02, .03), .7), matiere("store_v", (.02, .13, .08), .7), matiere("store_b", (.03, .05, .22), .7)],
-        bitume=sol_mouille(), peinture_sol=matiere("peinture_sol", (.55, .55, .55), .25))
+        bitume=sol_mouille(), peinture_sol=matiere("peinture_sol", (.42, .42, .41), .42, relief=(120, .35)))
     chaussee(M); rue(M, al); lampadaires(M); boulevard(M); pont_erasme(M); eau(); skyline(dossier, M); croix_pharmacie(); ciel()
     for y in np.arange(312, 640, 17.0):                  # alignement d'arbres côté ville
         objet("arbre", arbre_maille(), None, None, (13.6, y, 0), (0, 0, al.uniform(0, 6.3))).scale = (1.25,) * 3

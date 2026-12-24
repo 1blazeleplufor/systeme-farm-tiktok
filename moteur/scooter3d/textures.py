@@ -106,7 +106,7 @@ def atlas(fn, n, col):
     return o
 
 
-def tour(graine, w=256, h=768):
+def tour(graine, w=512, h=1536):
     """Façade de tour lointaine : grille de bureaux, étages entiers allumés ou non."""
     al = np.random.default_rng(graine)
     nx, ny = 22, 64
@@ -117,7 +117,7 @@ def tour(graine, w=256, h=768):
         for i in range(nx):
             if al.random() < (0.75 if etage < .16 else 0.24):
                 c = np.array([(255, 205, 140), (255, 180, 105), (180, 205, 255)][al.choice(3, p=[.5, .25, .25])])
-                a[int(j * cy) + 3:int((j + 1) * cy) - 2, int(i * cx) + 2:int((i + 1) * cx) - 1] = c * al.uniform(.25, 1)
+                a[int(j * cy) + 8:int((j + 1) * cy) - 5, int(i * cx) + 3:int((i + 1) * cx) - 3] = c * al.uniform(.25, 1)
     return Image.fromarray(a.clip(0, 255).astype(np.uint8))
 
 
