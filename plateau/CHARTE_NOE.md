@@ -47,6 +47,11 @@ Chaque nouvelle remarque de Noë qui n'est pas propre à une seule planche est a
 - Cheveux : mèches fines, denses et souples, qui bougent ensemble. Jamais une plaque ni des fils raides (24 déc.).
 - Route mouillée : bitume avec du grain, reflets étirés et discrets, flaques seulement par endroits.
   Pas de grosses taches brillantes floues (24 déc., « la rue brille bizarrement »).
+- Une femme a un corps de femme : épaules étroites et rondes, taille marquée, hanches, bras et jambes fins,
+  posture féminine (dos cambré). Jamais le corps de l'homme en plus petit. Rester naturel, « une femme normale » (24 déc.).
+- Chaussures : vraie forme de basket (col, languette, lacets, semelle), jamais un sabot plat (24 déc.).
+- Rien ne flotte : chaque pièce (guidon, écran, rétros) doit être visiblement rattachée, même vue de profil (24 déc.).
+- Il AIME : le flou de vitesse sur les néons des vitrines en vue de profil (24 déc., « c'est joli »). À garder.
 
 ## 5. Contenu et publication
 - JAMAIS de paroles ni de sous-titres à l'écran (faits dans TikTok). La signalétique (panneau de quai) est permise.

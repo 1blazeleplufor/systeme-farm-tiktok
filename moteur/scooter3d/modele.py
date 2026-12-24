@@ -320,6 +320,7 @@ def corps(hanche, genou, cheville, epaule, coude, main, cou, k, muscle):
     bassin = capsule(g, (-0.065, hanche[1] - 0.015, hanche[2] + 0.03), (0.065, hanche[1] - 0.015, hanche[2] + 0.03),
                      0.118 * k)
     pant = smin(smin(jambes[0], jambes[1], 0.02), bassin, 0.05)
+    pant = smax(pant, cheville[2] + 0.010 - g.Z, 0.010)    # ourlet au-dessus de la chaussure
     v = g.maillage(veste + plis(g, 3 if k >= 1 else 8, 0.005))
     p = g.maillage(pant + plis(g, 5 if k >= 1 else 9, 0.006))
     return v, p
@@ -328,9 +329,54 @@ def corps(hanche, genou, cheville, epaule, coude, main, cou, k, muscle):
 PILOTE = dict(hanche=(0.085, -0.15, 0.905), genou=(0.215, 0.215, 0.845), cheville=(0.205, 0.105, 0.475),
               epaule=(0.205, -0.035, 1.395), coude=(0.325, 0.125, 1.175), main=(0.335, 0.365, 1.095),
               cou=(0, 0.01, 1.50), k=1.03, muscle=1.0)
-PASSAGERE = dict(hanche=(0.085, -0.60, 1.025), genou=(0.265, -0.20, 0.90), cheville=(0.265, -0.355, 0.525),
-                 epaule=(0.174, -0.44, 1.46), coude=(0.278, -0.255, 1.215), main=(0.165, 0.02, 1.13),
-                 cou=(0, -0.41, 1.555), k=0.90, muscle=0.8)
+
+
+def buste(g, zs, ws, ds, ys):
+    """Volume à sections elliptiques empilées : demi-largeur, demi-profondeur et avancée selon la hauteur."""
+    w, d, y = courbe(g.Z, zs, ws), courbe(g.Z, zs, ds), courbe(g.Z, zs, ys)
+    r = np.sqrt((g.X / w) ** 2 + ((g.Y - y) / d) ** 2)
+    return smax(smax((r - 1) * np.minimum(w, d) * 0.9, zs[0] - g.Z, 0.014), g.Z - zs[-1], 0.014)
+
+
+def femme():
+    """Passagère : épaules étroites, taille marquée, hanches rondes, jambes fines.
+    Dos cambré, bassin en arrière, buste penché vers le pilote."""
+    g = Grille((-0.36, -0.82, 0.46), (0.36, 0.12, 1.60), 0.006)
+    # doudoune courte et cintrée
+    torse = buste(g, [1.075, 1.135, 1.205, 1.27, 1.34, 1.395, 1.435, 1.475, 1.53],
+                  [0.155, 0.135, 0.119, 0.125, 0.141, 0.143, 0.112, 0.066, 0.060],
+                  [0.134, 0.110, 0.092, 0.098, 0.103, 0.095, 0.080, 0.064, 0.058],
+                  [-0.592, -0.565, -0.537, -0.517, -0.492, -0.466, -0.446, -0.428, -0.412])
+    poitrine = [ellipsoide(g, (s * 0.058, -0.425, 1.325), (0.064, 0.060, 0.062)) for s in (-1, 1)]
+    torse = smin(torse, union(poitrine, 0.02), 0.035)
+    h = g.Z + 0.25 * (g.Y + 0.5)                          # coutures qui suivent l'inclinaison du dos
+    torse = torse + 0.48 * boudins(h - 1.02, 0.052) * (g.Z < 1.46)
+    bras = []
+    for s in (-1, 1):
+        e, c, m = (s * 0.144, -0.452, 1.400), (s * 0.222, -0.275, 1.222), (s * 0.172, -0.045, 1.142)
+        haut = capsule(g, e, c, 0.050, 0.041) + 0.34 * boudins(le_long(g, e, c), 0.048)
+        bas = capsule(g, c, m, 0.041, 0.032) + 0.34 * boudins(le_long(g, c, m), 0.046)
+        poignet = capsule(g, np.array(m) + (np.array(c) - m) * 0.09, m, 0.034)
+        bras.append(smin(smin(haut, bas, 0.018), poignet, 0.006))
+    veste = smin(torse, np.minimum(*bras), 0.028)
+    ourlet = np.sqrt((g.X / 0.158) ** 2 + ((g.Y + 0.592) / 0.138) ** 2) - 1
+    veste = smin(veste, smax(ourlet * 0.13, np.abs(g.Z - 1.078) - 0.015, 0.010), 0.006)
+    col = smax(np.hypot(g.X, g.Y + 0.418 - 0.25 * (g.Z - 1.5)) - 0.066, np.abs(g.Z - 1.505) - 0.028, 0.012)
+    veste = smin(veste, col, 0.008)
+    # pantalon taille haute, moulant
+    pant = buste(g, [0.98, 1.03, 1.08, 1.13, 1.17], [0.138, 0.144, 0.136, 0.116, 0.100], [0.105, 0.116, 0.112, 0.094, 0.082],
+                 [-0.625, -0.625, -0.608, -0.572, -0.552])
+    fesses = union([ellipsoide(g, (s * 0.066, -0.622, 1.022), (0.080, 0.082, 0.080)) for s in (-1, 1)], 0.06)
+    pant = smin(pant, fesses, 0.05)
+    jambes = []
+    for s in (-1, 1):
+        a, b, c = np.array([s * 0.095, -0.585, 1.018]), np.array([s * 0.238, -0.205, 0.925]), np.array([s * 0.262, -0.352, 0.530])
+        cuisse = smin(capsule(g, a, b, 0.081, 0.052), capsule(g, a + (b - a) * 0.15, a + (b - a) * 0.55, 0.081, 0.070), 0.03)
+        tibia = capsule(g, b, c, 0.050, 0.032)
+        mollet = ellipsoide(g, b * 0.66 + c * 0.34 + np.array([0, -0.016, 0]), (0.044, 0.050, 0.105))
+        jambes.append(smin(smin(cuisse, tibia, 0.025), mollet, 0.03))
+    pant = smin(pant, np.minimum(*jambes), 0.03)
+    return g.maillage(veste + plis(g, 8, 0.003)), g.maillage(pant + plis(g, 9, 0.0035))
 
 
 def gants():
@@ -359,17 +405,64 @@ def gants():
     return g.maillage(np.minimum.reduce(np.broadcast_arrays(*t)))
 
 
-def chaussures():
-    g = Grille((-0.36, -0.52, 0.36), (0.36, 0.48, 0.60), 0.005)
-    haut, sem = [], []
+def chaussures(lon, x0, y0, z0):
+    """Paire de baskets basses : tige, semelle, renforts, lacets. Talon en y0, dessous en z0."""
+    e = lon / 0.29
+    g = Grille((x0 - 0.075, y0 - 0.02, z0 - 0.01), (x0 + 0.115, y0 + lon + 0.02, z0 + 0.135), 0.0028)
+    a = 0.10                                              # pointes légèrement ouvertes
+    Y, X = g.Y - y0, g.X - x0
+    u, v, h = (Y * np.cos(a) + X * np.sin(a)) / lon, X * np.cos(a) - Y * np.sin(a), (g.Z - z0) / e
+
+    def rond(t1, v1, r1, t2, v2, r2):
+        """Contour au sol : cône arrondi en 2D."""
+        px, py, ax, ay = (u - t1) * lon, v - v1 * e, (t2 - t1) * lon, (v2 - v1) * e
+        t = np.clip((px * ax + py * ay) / (ax * ax + ay * ay), 0, 1)
+        return np.hypot(px - t * ax, py - t * ay) - (r1 + (r2 - r1) * t) * e
+
+    pied = smin(rond(.125, 0, .0335, .68, .004, .0455), rond(.68, .004, .0455, .875, -.004, .034), 0.02)
+    releve = 0.014 * np.clip((u - 0.74) / 0.26, 0, 1) ** 2  # bout de semelle qui remonte
+    dessus = courbe(u, [0, .06, .16, .27, .36, .50, .64, .78, .90, 1.0], [.094, .100, .088, .086, .098, .084, .067, .057, .050, .040])
+    haut = smax(pied + 0.004 + 0.20 * np.maximum(h - 0.03, 0), (h - dessus) * e * 0.9, 0.020)
+    haut = smax(haut, (0.022 - h) * e, 0.003)
+    # col matelassé et ouverture
+    col = np.hypot((u - .215) * lon / 1.25, v)
+    bord = .096 + .10 * (.215 - u)                        # le col monte un peu vers le tendon
+    haut = smin(haut, smax(col - .040 * e, np.maximum(h - bord, .03 - h) * e, 0.010), 0.022)
+    haut = smax(haut, -np.maximum(col - .030 * e, (.055 - h) * e), 0.006)
+    tige = haut + 0.0016 * np.exp(-((v / 0.0012) ** 2)) * (u < .1)
+    # semelle épaisse, rainure et crans
+    ep = courbe(u, [0, .35, .7, 1.0], [.034, .031, .026, .024])
+    sem = smax(pied - 0.0045, np.maximum(h - ep - releve, releve - h) * e, 0.005)
+    sem = sem + 0.0022 * np.exp(-((h - ep * .62 - releve) / 0.0016) ** 2) + 0.0008 * np.sin(u * 260) * (h < 0.008 + releve)
+    # renforts posés sur la tige : talon, bout, oeillets, bande latérale
+    talon = np.maximum(u - .20 - .9 * (.075 - h), h - .078)
+    bout = np.maximum(.735 + 1.1 * (h - .03) - u, h - .052)
+    oeillet = np.maximum(np.abs(u - .47) - .135, np.maximum(np.abs(np.abs(v) - .0235 * e) - .0075 * e, .05 - h))
+    lateral = np.maximum(np.abs(h - .036 - .10 * (.70 - u)) - .0075, np.abs(u - .47) - .25)
+    zone = np.minimum.reduce(np.broadcast_arrays(talon, bout, oeillet, lateral))
+    renf = np.maximum(tige - 0.0020, np.clip(zone, -.01, .01))
+    lac = [np.maximum(np.hypot((u - .375 - .052 * i) * lon - .10 * v * (-1) ** i, (h - dessus - .0015) * e) - .0040, np.abs(v) - .0235 * e) for i in range(5)]
+    lac = np.minimum.reduce(np.broadcast_arrays(*lac))
+    sortie = []
+    for d in (tige, sem, renf, lac):
+        vv, f = g.maillage(d)
+        n = len(vv)
+        sortie.append((np.concatenate([vv, vv * [-1, 1, 1]]), np.concatenate([f, f[:, ::-1] + n])))
+    return sortie
+
+
+def guidon():
+    """Carénage de guidon : potence, capot central et bras larges jusqu'aux commodos, relié au tablier."""
+    g = Grille((-0.27, 0.18, 0.90), (0.27, 0.56, 1.15), 0.004)
+    p = [boite(g, (0, 0.375, 0.985), (0.075, 0.060, 0.085), 0.025, 0.25),
+         capsule(g, (-0.055, 0.345, 1.060), (0.055, 0.345, 1.060), 0.042, None, (1, 0.85, 1.15)),
+         boite(g, (0, 0.415, 1.050), (0.105, 0.050, 0.050), 0.018, 0.30)]
     for s in (-1, 1):
-        for x, y, z in ((0.21, 0.10, 0.402), (0.275, -0.35, 0.462)):
-            pied = smin(capsule(g, (s * x, y - 0.045, z + 0.045), (s * x, y - 0.03, z + 0.075), 0.043, 0.043),
-                        capsule(g, (s * x, y - 0.03, z + 0.038), (s * (x + 0.012), y + 0.165, z + 0.028), 0.046, 0.036), 0.04)
-            haut.append(smax(pied, z + 0.012 - g.Z, 0.008))
-            c = capsule(g, (s * x, y - 0.045, z + 0.01), (s * (x + 0.012), y + 0.170, z + 0.01), 0.054, 0.046)
-            sem.append(smax(c, np.abs(g.Z - z - 0.012) - 0.015, 0.006))
-    return g.maillage(np.minimum.reduce(np.broadcast_arrays(*haut))), g.maillage(np.minimum.reduce(np.broadcast_arrays(*sem)))
+        p.append(capsule(g, (s * 0.05, 0.340, 1.060), (s * 0.205, 0.258, 1.083), 0.040, 0.025, (1, 0.8, 1.1)))
+    d = union(p, 0.025)
+    com = [union([boite(g, (s * 0.222, 0.250, 1.083), (0.022, 0.030, 0.028), 0.009), boite(g, (s * 0.222, 0.222, 1.092), (0.012, 0.010, 0.010), 0.004)], 0.006)
+           for s in (-1, 1)]
+    return g.maillage(np.minimum(d, np.minimum(*com)))
 
 
 def casque():
@@ -475,9 +568,11 @@ PIECES = {
     **{f.__name__: (f, ()) for f in (capot, corps_noir, coque_ar, lame, selle, mecanique, carters, fourche, retros, pot, pot_garde, bavette,
                                      tete_fourche, jante)},
     "pneu_av": (pneu, (0.062,)), "pneu_ar": (pneu, (0.080,)),
-    "gants": (gants, ()), "chaussures,semelles": (chaussures, ()), "coque,visiere": (casque, ()),
+    "gants": (gants, ()), "tige_h,semelle_h,renfort_h,lacet_h": (chaussures, (0.285, 0.208, 0.030, 0.400)),
+    "tige_f,semelle_f,renfort_f,lacet_f": (chaussures, (0.250, 0.262, -0.408, 0.462)), "guidon": (guidon, ()),
+    "coque,visiere": (casque, ()),
     "veste_h,pantalon_h": (corps, tuple(PILOTE.values())),
-    "veste_f,pantalon_f": (corps, tuple(PASSAGERE.values())),
+    "veste_f,pantalon_f": (femme, ()),
     "berline,berline_v": (voiture, ("berline",)), "compacte,compacte_v": (voiture, ("compacte",)),
     "van,van_v": (voiture, ("van",)), "pneu_auto,jante_auto": (roue_auto, ()),
     **{f"buste{i},jambe{i},bras{i}": (passant, (i,)) for i in range(4)},

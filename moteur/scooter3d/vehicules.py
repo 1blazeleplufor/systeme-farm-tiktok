@@ -226,7 +226,7 @@ def scooter():
     caisse = vide("caisse", pivot)              # pompage des suspensions
     for n, m in (("capot", peint), ("coque_ar", peint), ("lame", peint), ("corps_noir", mat_), ("selle", cuir), ("mecanique", meca), ("carters", satin),
                  ("fourche", satin), ("retros", satin), ("pot", satin), ("pot_garde", matiere("garde_pot", (0.020, 0.020, 0.022), 0.25, 0.3, 0.6)),
-                 ("bavette", mat_), ("tete_fourche", satin)):
+                 ("bavette", mat_), ("tete_fourche", satin), ("guidon", satin)):
         objet(n, maille(n), m, caisse)
     av, queue = Projecteur("capot"), Projecteur("coque_ar")
     H = lambda x: .752 + .34 * (x - .03)        # axe des yeux, même droite que dans le modèle
@@ -337,8 +337,7 @@ def scooter():
     jean = matiere("jean", (0.007, 0.007, 0.010), 0.75, relief=(420, 0.18))
     gant = matiere("gant", (0.012, 0.012, 0.012), 0.42, relief=(200, 0.08))
     for n, m in (("veste_h", tissu), ("pantalon_h", jean), ("veste_f", tissu2), ("pantalon_f", jean),
-                 ("gants", gant), ("chaussures", matiere("basket", (0.42, 0.42, 0.45), 0.45)),
-                 ("semelles", matiere("semelle", (0.8, 0.8, 0.8), 0.5))):
+                 ("gants", gant)):
         objet(n, maille(n), m, assise)
     # bande réfléchissante grise sur la poitrine du pilote, posée sur le tissu
     pv = Projecteur("veste_h")
@@ -347,26 +346,21 @@ def scooter():
         xs = np.linspace(-0.155, 0.155, 24)
         bande(f"bande_dos{sens}", pv([(x, 0, 1.335 - 0.5 * abs(x) ** 1.5) for x in xs], (0, sens, 0), 0.004),
               pv([(x, 0, 1.312 - 0.5 * abs(x) ** 1.5) for x in xs], (0, sens, 0), 0.004), refl, assise)
-    # baskets bicolores : talon, languette et bout noirs, le reste blanc
-    me = maille("chaussures")
-    me.materials.append(matiere("basket_noir", (.012, .012, .014), .4))
-    ce = np.empty(len(me.polygons) * 3, np.float32)
-    me.polygons.foreach_get("center", ce)
-    ce = ce.reshape(-1, 3)
-    pilote = ce[:, 1] > -.12
-    dy = np.where(pilote, ce[:, 1] - .10, ce[:, 1] + .35)
-    dz = np.where(pilote, ce[:, 2] - .402, ce[:, 2] - .462)
-    dx = np.abs(np.abs(ce[:, 0]) - np.where(pilote, .216, .281))
-    noir_ = (dz > .088) | ((dy < -.045) & (dz > .03)) | ((dx < .016) & (dy > -.01) & (dy < .10) & (dz > .05)) | ((dy > .145) & (dz < .045)) \
-        | ((np.abs(dz - .035 - .25 * (dy - .03)) < .009) & (dy > -.03) & (dy < .09))
-    me.polygons.foreach_set("material_index", noir_.astype(np.int32))
+    # baskets : blanches et noires pour lui, blanches et beige rosé pour elle
+    blanche = matiere("basket", (.50, .50, .53), .42, relief=(500, .05))
+    lui, elle = matiere("basket_noir", (.014, .014, .017), .38, relief=(500, .06)), matiere("basket_rose", (.42, .20, .20), .40, relief=(500, .06))
+    for q, r in (("h", lui), ("f", elle)):
+        for n, m in (("tige", blanche), ("semelle", matiere("semelle", (.66, .66, .68), .5)), ("renfort", r), ("lacet", matiere("lacet", (.7, .7, .7), .8))):
+            objet(f"{n}_{q}", maille(f"{n}_{q}"), m, assise)
     laque = matiere("casque", (0.010, 0.010, 0.013), 0.12, 0.0, 1.0)
     vis = matiere("visiere", (0.10, 0.05, 0.30), 0.05, 1.0, 1.0)
     tetes = {}
-    for q, p in (("h", (0, 0.035, 1.622)), ("f", (0.03, -0.385, 1.680))):
+    for q, p in (("h", (0, 0.035, 1.622)), ("f", (0.028, -0.352, 1.625))):
         t = vide("tete_" + q, assise, p)
         objet("coque_" + q, maille("coque"), laque, t)
         objet("visiere_" + q, maille("visiere"), vis, t)
+        if q == "f":
+            t.scale = (.94,) * 3
         tetes[q] = t
     ch = cheveux(tetes["f"])
     return dict(racine=rac, roulis=pivot, caisse=caisse, roues=roues, tetes=tetes, cheveux=ch)
