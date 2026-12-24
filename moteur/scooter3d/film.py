@@ -174,7 +174,8 @@ def scene(largeur, ech):
     os.makedirs(dossier, exist_ok=True)
     M = ville.construis(dossier)
     S = V.scooter()
-    ville.lumiere("phare", "SPOT", (0, 1.02, .86), (.80, .90, 1.0), 190, (math.radians(80), 0, 0), .05, S["caisse"], 1.1)
+    ph = ville.lumiere("phare", "SPOT", (0, 1.02, .86), (.80, .90, 1.0), 120, (math.radians(87), 0, 0), .12, S["caisse"], 1.0)
+    ph.data.spot_blend = 1.0                             # faisceau fondu : pas de rond net sur la route
     ville.lumiere("feu", "POINT", (0, -1.35, .80), (1.0, .02, .015), 2.2, taille=.10, parent=S["caisse"])
     # lumières de cinéma réservées au scooter et aux passagers (elles n'éclairent pas la ville)
     pile = [S["racine"]]
